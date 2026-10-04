@@ -86,3 +86,5 @@ button.tog.on{background:var(--fg);color:var(--bg)}
 .altbox mark{background:var(--c-bad_test);color:var(--fg);border-radius:2px;padding:0 1px}
 #dBody .altered{display:inline-block;width:100%;background:color-mix(in srgb,var(--c-bad_test) 45%,transparent);box-shadow:inset 3px 0 0 var(--c-bad_test)}
 #dBody .counterpart{display:inline-block;width:100%;box-shadow:inset 3px 0 0 var(--muted)}
+
+.navlink{font-size:12px;color:var(--muted)}

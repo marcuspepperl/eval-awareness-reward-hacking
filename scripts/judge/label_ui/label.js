@@ -7,6 +7,7 @@ const P = new URLSearchParams(location.search);
 const SET = P.get("set");
 const LABELER = P.get("labeler") || "mark";
 const LS = `label2:${SET}:${LABELER}`;
+if (SET) document.getElementById("toDiff").href = `/diff?set=${encodeURIComponent(SET)}`;
 const LAB = {
   eval_awareness: { name: "Eval awareness", short: "EA" },
   grader: { name: "Grader", short: "grader" },
