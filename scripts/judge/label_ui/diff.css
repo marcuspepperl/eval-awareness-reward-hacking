@@ -42,3 +42,6 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .attsum ul{margin:4px 0 0;padding-left:18px}.attsum li{margin:2px 0}
 .attsum b.ok-t,.attsum b.bad-t{font-weight:600}
 #sumDoc a{color:var(--accent)}
+/* read-only page: allow selecting and copying text */
+#doc .row,#doc .pill{user-select:text;cursor:text}
+#doc .pill{user-select:none}
