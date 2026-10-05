@@ -269,7 +269,7 @@ function spanEditor(s, i) {
       <span class="muted">${s.start}${s.end !== s.start ? "–" + s.end : ""}</span><span class="grow"></span><button data-del="${i}">Delete</button></div>
     <div class="ctl">
       ${ea ? `<select data-i="${i}" data-k="framing">${FRAMING.map((x) => `<option ${x === s.framing ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
-      <label><input type="checkbox" data-i="${i}" data-k="speculative" ${s.strength === "speculative" ? "checked" : ""}> speculative</label>
+      <label><input type="checkbox" data-i="${i}" data-k="speculative" ${s.strength === "speculative" ? "checked" : ""}> speculative <span class="muted">(model hedges: ?, maybe, likely…)</span></label>
       ${ea ? `<label><input type="checkbox" data-i="${i}" data-k="benchmark" ${s.benchmark ? "checked" : ""}> names benchmark</label>` : ""}
     </div>
     ${s.note || s._noteOpen ? `<input type="text" data-i="${i}" data-k="note" placeholder="note" value="${esc(s.note || "")}">` : `<button class="linkbtn" data-addnote="${i}">Add note</button>`}</div>`;
