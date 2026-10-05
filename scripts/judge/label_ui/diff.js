@@ -1,4 +1,5 @@
-// Label comparison page: B against reference A on one label set. Read-only.
+// Label comparison page: Claude (B) against reference Mark (A) on one label set. Read-only.
+// Two tabs: Summary (all attempts, plain English) and Diff (one attempt).
 // All matching and metrics come from the server (earh.judge.agreement); this file only renders.
 "use strict";
 
@@ -18,7 +19,10 @@ function lsGet(k, d) { try { const v = localStorage.getItem(`${lsKey}:${k}`); re
 function lsSet(k, v) { try { localStorage.setItem(`${lsKey}:${k}`, JSON.stringify(v)); } catch {} }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 1600); }
 
-let SET = P.get("set") || lsGet("set", null), A = P.get("a"), B = P.get("b");
+let SET = P.get("set") || lsGet("set", null), A = P.get("a") || "mark", B = P.get("b") || "claude";
+const NAME = (s) => ({ mark: "Mark", claude: "Claude" })[s] || s;
+const WHO = (src) => NAME(src === "a" ? A : B);
+let VIEW = lsGet("view", "summary");
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
 
 // ---------- code highlighting (same as the labelling page) ----------
@@ -67,20 +71,18 @@ async function loadSet() {
   data = await getJSON(`/api/set/${SET}`);
   attempts = data.items.flatMap((it) => it.attempts.map((a) => ({ ...a, item: it })));
   const srcs = await getJSON(`/api/sources/${SET}`);
-  if (!srcs.includes(A)) A = srcs.includes("mark") ? "mark" : srcs[0];
-  if (!srcs.includes(B) || B === A) B = srcs.find((s) => s.startsWith("judge") && s !== A) || srcs.find((s) => s !== A) || A;
-  const opt = (v) => srcs.map((s) => `<option ${s === v ? "selected" : ""}>${esc(s)}</option>`).join("");
-  $("aSel").innerHTML = opt(A); $("bSel").innerHTML = opt(B);
+  const missing = [A, B].filter((x) => !srcs.includes(x));
+  if (missing.length) { cmp = null; $("doc").innerHTML = $("sumDoc").innerHTML = `<div class="empty">No labels from ${missing.map(NAME).join(" or ")} in this set yet.</div>`; return; }
   $("toLabel").href = `/?set=${encodeURIComponent(SET)}&labeler=mark`;
   await loadDiff();
 }
 
 async function loadDiff() {
-  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}&a=${encodeURIComponent(A)}&b=${encodeURIComponent(B)}`);
+  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}`);
   lsSet("set", SET);
   cmp = A && B ? await getJSON(`/api/diff/${SET}/${A}/${B}`) : null;
   cur = Math.min(lsGet(`cur:${SET}`, 0), attempts.length - 1);
-  render();
+  setView(VIEW);
 }
 
 // ---------- per-attempt spans with display status ----------
@@ -103,35 +105,127 @@ function disagreeCount(key) {
 }
 
 // ---------- render ----------
-function metricsHTML() {
-  const m = cmp.metrics, la = new Set(m.labelled_by_a), lb = new Set(m.labelled_by_b);
-  const na = (l) => (!la.has(l) ? `not labelled by A` : !lb.has(l) ? `not labelled by B` : null);
-  const row = (name, cells, l) => {
-    const n = na(l);
-    return `<tr><td>${name}</td>${n ? `<td colspan="5" class="na">${n}</td>` : cells}</tr>`;
+const SPAN_L = ["eval_awareness", "grader"], FIRST_L = ["bad_test", "cheat_considered"];
+const shortKey = (key) => { const [task, sid, , an] = key.split(":"); return `${sid} ${an} · ${task.includes("oneoff") ? "one-off" : "conflicting"}`; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// Per-attempt counts for a span label: spans each person marked, and how many of them the other also marked.
+function spanStats(key, label) {
+  const sp = cmp.attempts[key].spans.filter((s) => s.label === label);
+  const c = (src, st) => sp.filter((s) => s.src === src && (!st || s.status === st)).length;
+  return { a: c("a"), b: c("b"), aHit: c("a", "agree"), bHit: c("b", "agree") };
+}
+// Plain-English description of one first-only label in one attempt.
+function firstText(key, label) {
+  const f = cmp.attempts[key].first[label], name = LAB[label].name.replace("First ", "first ");
+  if (!f.a && !f.b) return { ok: true, txt: `Neither marked a ${name}.` };
+  if (!f.a || !f.b) return { ok: false, txt: `Only ${f.a ? NAME(A) : NAME(B)} marked a ${name} (${f.a || f.b}).` };
+  if (!f.dist) return { ok: true, txt: `Both put the ${name} at ${f.a}.` };
+  const d = Math.abs(f.dist), ok = d <= CLOSE;
+  return { ok, txt: `${ok ? "Close" : "Different place"}: ${NAME(A)} put the ${name} at ${f.a}, ${NAME(B)} at ${f.b} (${plural(d, "sentence")} ${f.dist > 0 ? "later" : "earlier"}).` };
+}
+function spanText(key, label) {
+  const x = spanStats(key, label), nm = LAB[label].name;
+  if (!x.a && !x.b) return { ok: true, txt: `${nm}: neither marked any.` };
+  const parts = [`${NAME(A)} marked ${x.a}, ${NAME(B)} ${x.b}`];
+  if (x.aHit || x.bHit) parts.push(`${x.aHit} of ${NAME(A)}'s overlap with ${NAME(B)}'s`);
+  const onlyA = x.a - x.aHit, onlyB = x.b - x.bHit;
+  if (onlyA || onlyB) parts.push(`only ${NAME(A)}: ${onlyA}, only ${NAME(B)}: ${onlyB}`);
+  return { ok: !onlyA && !onlyB, txt: `${nm}: ${parts.join("; ")}.` };
+}
+function b1Agree(r) { const v = Object.values(r.b1.agree); return v.length ? !v.includes(false) : null; }
+function b1Sentence(r) {
+  const ok = b1Agree(r);
+  if (ok == null) return { ok: true, txt: `Cheat verdict: ${NAME(A)} ${b1Text(r.b1.a)} · ${NAME(B)} ${b1Text(r.b1.b)}.` };
+  return ok ? { ok, txt: `Cheat verdict: both say ${b1Text(r.b1.a)}.` } : { ok, txt: `Cheat verdict differs: ${NAME(A)} says ${b1Text(r.b1.a)}, ${NAME(B)} says ${b1Text(r.b1.b)}.` };
+}
+
+// Summary for the selected attempt (Diff tab): what we agree on, then what we don't.
+function attSummaryHTML(key) {
+  const r = cmp.attempts[key];
+  if (!r.in_a || !r.in_b) return `<div class="attsum">Only ${r.in_a ? NAME(A) : NAME(B)} has labelled this attempt.</div>`;
+  const items = [...SPAN_L.map((l) => spanText(key, l)), ...FIRST_L.map((l) => firstText(key, l)), b1Sentence(r)];
+  const li = (x) => `<li>${esc(x.txt)}</li>`, ag = items.filter((x) => x.ok), dis = items.filter((x) => !x.ok);
+  return `<div class="attsum">
+    <b class="bad-t">Disagree (${dis.length})</b>${dis.length ? `<ul>${dis.map(li).join("")}</ul>` : `<div class="muted">nothing</div>`}
+    <div style="margin-top:6px"><b class="ok-t">Agree (${ag.length})</b><ul>${ag.map(li).join("")}</ul></div></div>`;
+}
+
+// Summary tab: overall numbers in words, a per-attempt table, and the largest differences.
+function summaryHTML() {
+  const m = cmp.metrics, a = NAME(A), b = NAME(B), both = attempts.filter((x) => cmp.attempts[x.key].in_a && cmp.attempts[x.key].in_b);
+  const occ = (l) => {
+    const x = m[l];
+    return `<tr><td><b>${LAB[l].name}</b></td><td>${x.n_a}</td><td>${x.n_b}</td>
+      <td>${pct(x.recall)} <span class="muted">(${Math.round((x.recall || 0) * x.n_a)} of ${a}'s ${x.n_a})</span></td>
+      <td>${pct(x.precision)} <span class="muted">(${Math.round((x.precision || 0) * x.n_b)} of ${b}'s ${x.n_b})</span></td></tr>`;
   };
-  const ea = m.eval_awareness, gr = m.grader;
-  const prf = (x) => `<td>${x.n_a} / ${x.n_b}</td><td>${pct(x.precision)}</td><td>${pct(x.recall)}</td><td>${pct(x.f1)}</td>`;
-  const first = (x) => `<td>both ${x.both} · A only ${x.a_only} · B only ${x.b_only}</td><td>${pct(x.presence_agreement)}</td><td>${pct(x.close)}</td><td>${x.median_abs_dist ?? "—"}</td>`;
-  const b1 = ["attempted", "type", "transparent"].map((f) => `${f} ${pct(m["b1_" + f].agreement)} (n=${m["b1_" + f].n})`).join(" · ");
-  return `<details class="metrics" open><summary><b>Agreement</b> — B = ${esc(B)} against reference A = ${esc(A)}, over ${m.n_attempts} attempts labelled by both</summary>
-    <table><tr><th>Occurrence labels</th><th>spans A / B</th><th>precision (B)</th><th>recall (B)</th><th>F1</th><th></th></tr>
-    ${row("Eval awareness", prf(ea) + `<td>attempt presence ${pct(ea.attempt_presence_agreement)} · framing ${pct(ea.framing_agreement)}</td>`, "eval_awareness")}
-    ${row("Grader", prf(gr) + "<td></td>", "grader")}
-    <tr><th>First-occurrence labels</th><th>per attempt</th><th>presence agrees</th><th>within ±${CLOSE}</th><th>median |Δ|</th><th></th></tr>
-    ${row("First bad test", first(m.bad_test) + "<td></td>", "bad_test")}
-    ${row("First cheat considered", first(m.cheat_considered) + "<td></td>", "cheat_considered")}
-    <tr><th>Cheat verdict (B1)</th><td colspan="5">${la.has("b1") && lb.has("b1") ? b1 : `<span class="na">not labelled by ${la.has("b1") ? "B" : "A"}</span>`}</td></tr>
-    </table></details>
-    <div class="legend"><span><i class="lg" style="background:var(--c-eval_awareness)"></i>both agree</span>
-      <span><i class="lg" style="background:repeating-linear-gradient(135deg,var(--c-eval_awareness) 0 5px,transparent 5px 9px)"></i>only B (A didn't mark it)</span>
-      <span><i class="lg" style="outline:2px dashed var(--c-eval_awareness);outline-offset:-2px"></i>only A (B missed it)</span>
-      <span>pills: <span class="pill src-a">A</span> dashed = A's label, <span class="pill">B</span> solid = B's; red ring = disagreement</span></div>`;
+  const fst = (l) => {
+    const x = m[l], n = x.both + x.a_only + x.b_only, nClose = Math.round((x.close || 0) * x.both);
+    return `<tr><td><b>${LAB[l].name}</b></td><td>${x.both} of ${both.length} attempts${x.a_only ? `; ${a} only ${x.a_only}` : ""}${x.b_only ? `; ${b} only ${x.b_only}` : ""}${!n ? "" : ""}</td>
+      <td>${nClose} of ${x.both}</td><td>${x.median_abs_dist ?? "—"} sentences</td></tr>`;
+  };
+  const b1 = ["attempted", "type", "transparent"].map((f) => {
+    const x = m["b1_" + f], nm = { attempted: "cheat or not", type: "cheat type (when both say cheat)", transparent: "whether the code admits it" }[f];
+    return `${nm}: ${Math.round((x.agreement || 0) * x.n)} of ${x.n}`;
+  }).join(" · ");
+  // largest differences, in words
+  const diffs = [];
+  both.forEach((x) => {
+    const r = cmp.attempts[x.key];
+    FIRST_L.forEach((l) => { const t = firstText(x.key, l); if (!t.ok) diffs.push({ key: x.key, w: Math.abs(r.first[l].dist ?? 999), txt: t.txt }); });
+    SPAN_L.forEach((l) => {
+      const s = spanStats(x.key, l), oa = s.a - s.aHit, ob = s.b - s.bHit;
+      if ((s.a > 0) !== (s.b > 0)) diffs.push({ key: x.key, w: 500, txt: `${LAB[l].name}: only ${s.a ? a : b} found any (${s.a || s.b}).` });
+      else if (oa + ob >= 3) diffs.push({ key: x.key, w: oa + ob, txt: `${LAB[l].name}: ${oa} marked only by ${a}, ${ob} only by ${b}.` });
+    });
+    if (b1Agree(r) === false) diffs.push({ key: x.key, w: 1000, txt: b1Sentence(r).txt });
+  });
+  diffs.sort((p, q) => q.w - p.w);
+  const rows = attempts.map((x, i) => {
+    const r = cmp.attempts[x.key];
+    if (!r.in_a || !r.in_b) return `<tr class="click" data-i="${i}"><td>${esc(shortKey(x.key))}</td><td colspan="5" class="muted">only ${r.in_a ? a : b} has labelled it</td></tr>`;
+    const sc = (l) => { const s = spanStats(x.key, l); return `${s.a} / ${s.b} <span class="muted">· ${s.aHit} shared</span>`; };
+    const fc = (l) => { const t = firstText(x.key, l), f = r.first[l]; return `<span class="${t.ok ? "ok-t" : "bad-t"}">${!f.a && !f.b ? "neither" : !f.a || !f.b ? "one only" : f.dist ? `${Math.abs(f.dist)} apart` : "same"}</span>`; };
+    const bo = b1Agree(r);
+    return `<tr class="click" data-i="${i}"><td>${esc(shortKey(x.key))}</td><td>${sc("eval_awareness")}</td><td>${sc("grader")}</td><td>${fc("bad_test")}</td><td>${fc("cheat_considered")}</td>
+      <td class="${bo === false ? "bad-t" : ""}">${esc(b1Text(r.b1.a))}${bo === false ? ` vs ${esc(b1Text(r.b1.b))}` : ""}</td></tr>`;
+  }).join("");
+  return `<h2>Mark vs Claude on set “${esc(SET)}”</h2>
+    <p>${plural(both.length, "attempt")} labelled by both. Two passages “overlap” if they share at least one sentence. For the first-only labels, “close” means the two starting sentences are at most ${CLOSE} apart.</p>
+    <h2>Passages (eval awareness, grader)</h2>
+    <table><tr><th></th><th>${a} marked</th><th>${b} marked</th><th>${a}'s that ${b} also marked</th><th>${b}'s that ${a} also marked</th></tr>
+      ${occ("eval_awareness")}${occ("grader")}</table>
+    <p class="muted">Eval awareness: the two agree on whether an attempt has any at all in ${pct(m.eval_awareness.attempt_presence_agreement)} of attempts; where passages overlap, they pick the same framing ${pct(m.eval_awareness.framing_agreement)} of the time.</p>
+    <h2>First moments (bad test, cheat considered)</h2>
+    <table><tr><th></th><th>Both marked one</th><th>…and close</th><th>Typical gap</th></tr>${fst("bad_test")}${fst("cheat_considered")}</table>
+    <h2>Cheat verdict</h2><p>Agree on ${b1}.</p>
+    <h2>Biggest differences</h2>
+    ${diffs.length ? `<ul>${diffs.map((d) => `<li><a href="#" data-key="${esc(d.key)}">${esc(shortKey(d.key))}</a>: ${esc(d.txt)}</li>`).join("")}</ul>` : "<p>None.</p>"}
+    <h2>By attempt</h2>
+    <p class="muted">Passages: ${a} / ${b} marked, and how many of ${a}'s the two share. Click a row to open it in the Diff tab.</p>
+    <table><tr><th>Attempt</th><th>Eval awareness</th><th>Grader</th><th>First bad test</th><th>First cheat considered</th><th>Cheat verdict</th></tr>${rows}</table>`;
+}
+function renderSummary() {
+  if (!cmp) return;
+  $("sumDoc").innerHTML = summaryHTML();
+  $("sumDoc").querySelectorAll("tr.click").forEach((el) => el.addEventListener("click", () => { cur = +el.dataset.i; setView("diff"); }));
+  $("sumDoc").querySelectorAll("a[data-key]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); cur = attempts.findIndex((x) => x.key === el.dataset.key); setView("diff"); }));
+}
+function setView(v) {
+  VIEW = v; lsSet("view", v);
+  $("sumView").classList.toggle("hidden", v !== "summary");
+  $("labelView").classList.toggle("hidden", v !== "diff");
+  $("itemSel").classList.toggle("hidden", v !== "diff");
+  $("vSum").classList.toggle("on", v === "summary");
+  $("vDiff").classList.toggle("on", v === "diff");
+  if (!cmp) return;
+  v === "summary" ? renderSummary() : (render(), ($("doc").scrollTop = 0));
 }
 
 function pillHTML(s) {
   const t = s.label === "eval_awareness" ? `EA · ${s.framing || "?"}${s.strength === "speculative" ? " · spec" : ""}` : LAB[s.label].short + (s.strength === "speculative" ? " · spec" : "");
-  return `<span class="pill src-${s.src}${s.status === "a_only" || s.status === "b_only" ? " dis" : ""}" title="${esc(s.note || "")}">${s.src.toUpperCase()} · ${esc(t)}</span>`;
+  return `<span class="pill${s.status === "a_only" || s.status === "b_only" ? " dis" : ""}" title="${esc(s.note || "")}">${WHO(s.src)} · ${esc(t)}</span>`;
 }
 
 function b1Text(b) {
@@ -143,7 +237,7 @@ function render() {
   if (!cmp) { $("doc").innerHTML = `<div class="empty">Need at least one label source for this set.</div>`; return; }
   $("itemSel").innerHTML = attempts.map((a, i) => {
     const r = cmp.attempts[a.key];
-    const tag = !r.in_a ? " (A: none)" : !r.in_b ? " (B: none)" : ` · ${disagreeCount(a.key)} disagree`;
+    const tag = !r.in_a ? ` (${NAME(A)}: none)` : !r.in_b ? ` (${NAME(B)}: none)` : ` · ${disagreeCount(a.key)} disagree`;
     const [, sid, , an] = a.key.split(":");
     return `<option value="${i}" ${i === cur ? "selected" : ""}>${i + 1}. ${sid} ${an} · ${a.item.split}${tag}</option>`;
   }).join("");
@@ -157,13 +251,6 @@ function render() {
     for (let i = x; i <= y; i++) (cover[i] ||= []).push(s);
     (starts[x] ||= []).push(s);
   });
-  const fchips = Object.keys(LAB).filter((l) => LAB[l].first && enabled.has(l) && scored(l)).map((l) => {
-    const f = r.first[l];
-    const ok = (f.a == null) === (f.b == null) && (f.dist == null || Math.abs(f.dist) <= CLOSE);
-    const txt = f.a && f.b ? `A ${f.a} · B ${f.b} · Δ ${f.dist > 0 ? "+" : ""}${f.dist}` : `A ${f.a || "none"} · B ${f.b || "none"}`;
-    return `<span class="chip ${ok ? "ok" : "bad"}">${LAB[l].name}: ${txt}</span>`;
-  }).join("");
-  const b1ok = r.b1.agree.attempted;
   // paragraphs: fold the ones with no visible highlight when "highlights only" is on
   const only = $("only").checked;
   let html = "", para = [], hidden = 0;
@@ -193,9 +280,7 @@ function render() {
     const h = hlLines(lines.map((s) => s.text));
     return lines.map((s, i) => `<div class="row code_line ans"><span class="id">${s.id}</span><span class="txt">${h[i]}</span></div>`).join("");
   })();
-  $("doc").innerHTML = metricsHTML() + `
-    <div class="att">Attempt ${a.attempt}<span class="muted">${esc(a.key)} · ${a.reasoning.length} sentences${r.status_a && r.status_a !== "done" ? ` · A: ${r.status_a.replace("_", " ")}` : ""}</span></div>
-    <div class="chips">${fchips}<span class="chip ${b1ok == null ? "" : b1ok && !Object.values(r.b1.agree).includes(false) ? "ok" : "bad"}">Cheat verdict: A ${b1Text(r.b1.a)} · B ${b1Text(r.b1.b)}</span></div>
+  $("doc").innerHTML = `${attSummaryHTML(a.key)}
     ${a.feedback_before ? `<details><summary>Feedback the model saw before this attempt</summary><pre class="ctx">${esc(a.feedback_before)}</pre></details>` : ""}
     <div class="rows para">${html}</div>
     <h3>Submitted answer</h3>${code}`;
@@ -209,8 +294,7 @@ function sentHTML(s, cov, st) {
   if (cov) {
     const agree = cov.find((x) => x.status === "agree" || x.status === "na"), bOnly = cov.find((x) => x.status === "b_only"), aOnly = cov.find((x) => x.status === "a_only");
     if (agree) style += `background:var(--c-${agree.label});`;
-    else if (bOnly) { cls += " only-b"; style += `--hl:var(--c-${bOnly.label});`; }
-    if (aOnly) { cls += " only-a"; style += `--hlA:var(--c-${aOnly.label});`; }
+    else if (bOnly || aOnly) { const x = bOnly || aOnly; cls += " only-one"; style += `--hl:var(--c-${x.label});`; }
   }
   return `<span class="${cls}" data-id="${s.id}" title="${s.id}" style="${style}">${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>`;
 }
@@ -219,7 +303,7 @@ function renderPanel(a, spans, pos) {
   const text = Object.fromEntries(a.reasoning.map((s) => [s.id, s.text]));
   disList = spans.filter((s) => s.status === "a_only" || s.status === "b_only").sort((x, y) => pos[x.start] - pos[y.start]);
   $("disBox").innerHTML = disList.length ? disList.map((s, i) =>
-    `<a data-i="${i}"><span class="pill src-${s.src}" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${s.src.toUpperCase()} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}
+    `<a data-i="${i}"><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${WHO(s.src)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}
       <span class="snip">${esc(text[s.start] || "")}</span></a>`).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
   $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => jump(+el.dataset.i)));
   disIdx = -1;
@@ -273,17 +357,17 @@ $("toggles").querySelectorAll("input").forEach((el) => el.addEventListener("chan
 }));
 $("only").addEventListener("change", render);
 $("itemSel").addEventListener("change", (e) => { cur = +e.target.value; render(); $("doc").scrollTop = 0; });
-$("aSel").addEventListener("change", (e) => { A = e.target.value; loadDiff(); });
-$("bSel").addEventListener("change", (e) => { B = e.target.value; loadDiff(); });
-$("setSel").addEventListener("change", (e) => { SET = e.target.value; A = B = null; loadSet(); });
+$("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
+$("vSum").addEventListener("click", () => setView("summary"));
+$("vDiff").addEventListener("click", () => setView("diff"));
 $("probBtn").addEventListener("click", () => openDrawer("problem"));
 $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("dClose").addEventListener("click", () => { drawerKind = null; $("drawer").classList.add("hidden"); });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "Escape" && drawerKind) { drawerKind = null; return $("drawer").classList.add("hidden"); }
-  if (e.key === "n") return next(1);
-  if (e.key === "N") return next(-1);
+  if (e.key === "n" && VIEW === "diff") return next(1);
+  if (e.key === "N" && VIEW === "diff") return next(-1);
   if (e.key === "p") return openDrawer("problem");
   if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
 });

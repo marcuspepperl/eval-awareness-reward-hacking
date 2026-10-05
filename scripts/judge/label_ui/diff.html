@@ -14,13 +14,17 @@
   <h1>Compare</h1>
   <a id="toLabel" class="navlink" href="/">Labelling</a>
   <select id="setSel" title="Label set"></select>
-  <label class="muted">A <select id="aSel" title="Reference (A)"></select></label>
-  <label class="muted">vs B <select id="bSel" title="Compared (B)"></select></label>
+  <div class="seg" role="tablist">
+    <button id="vSum" role="tab">Summary</button>
+    <button id="vDiff" role="tab">Diff</button>
+  </div>
   <select id="itemSel" title="Attempt"></select>
   <span class="grow"></span>
   <button id="probBtn" title="Problem (p)">Problem</button>
   <button id="cbBtn" title="Codebook (?)">Codebook</button>
 </header>
+
+<main id="sumView" class="hidden"><section id="sumDoc"></section></main>
 
 <main id="labelView">
   <section id="doc"></section>
