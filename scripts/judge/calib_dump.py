@@ -153,7 +153,7 @@ def dump_compare(a: str, b: str, la: dict, lb: dict, meta: dict, text: dict, ord
                 rng = ids[0] if len(ids) == 1 else f"{ids[0]}–{ids[-1].split('.')[-1]}"
                 ca = "; ".join(attrs(s) for s in ra)
                 cb = "; ".join(attrs(s) for s in rb)
-                body.append(f"| **{meta[k]['n']}.{ABBR[cat]}{j}** | {rng} | {'✓ ' + ca if ra else ''} | {'✓ ' + cb if rb else ''} | {q} |")
+                body.append(f"| **{ABBR[cat]}{j}** | {rng} | {'✓ ' + ca if ra else ''} | {'✓ ' + cb if rb else ''} | {q} |")
         lines += ["", f"## {TITLES[cat]}: both {tot['both']}, {na} only {tot['a']}, {nb} only {tot['b']}"]
         lines += body or ["", "*none*"]
     return "\n".join(lines) + "\n"

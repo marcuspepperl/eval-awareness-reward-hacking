@@ -45,3 +45,4 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 /* read-only page: allow selecting and copying text */
 #doc .row,#doc .pill{user-select:text;cursor:text}
 #doc .pill{user-select:none}
+.ref{display:inline-block;font:700 11px ui-monospace,monospace;padding:0 5px;margin-right:5px;border-radius:5px;border:1px solid var(--fg);color:var(--fg);background:var(--bg);vertical-align:1px;user-select:all}

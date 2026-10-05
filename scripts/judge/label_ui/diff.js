@@ -99,6 +99,32 @@ function spansFor(key) {
     return { ...s, status: ok ? "agree" : `${s.src}_only` };
   });
 }
+// Short refs per attempt (ea1, gr2, bt1, cc1): both sources' spans of a label merged in reading
+// order, overlapping spans share a ref. Same numbering as docs/cookbook/compare.md (calib_dump.py).
+const ABBR = { eval_awareness: "ea", grader: "gr", bad_test: "bt", cheat_considered: "cc" };
+const spanKey = (s) => `${s.src}|${s.label}|${s.start}|${s.end}`;
+let refOf = {}, refAt = {};
+function buildRefs(a) {
+  refOf = {}; refAt = {};
+  const pos = Object.fromEntries(a.reasoning.map((s, i) => [s.id, i]));
+  Object.keys(ABBR).forEach((label) => {
+    const sp = cmp.attempts[a.key].spans.filter((s) => s.label === label).sort((x, y) => (pos[x.start] ?? 0) - (pos[y.start] ?? 0));
+    const rows = [];
+    sp.forEach((s) => {
+      const ids = new Set(s.ids || [s.start]);
+      let row = rows.find((r) => [...ids].some((i) => r.ids.has(i)));
+      if (!row) { row = { ids: new Set(), spans: [] }; rows.push(row); }
+      ids.forEach((i) => row.ids.add(i)); row.spans.push(s);
+    });
+    rows.forEach((r, j) => {
+      const ref = ABBR[label] + (j + 1);
+      r.spans.forEach((s) => (refOf[spanKey(s)] = ref));
+      const first = [...r.ids].sort((x, y) => (pos[x] ?? 0) - (pos[y] ?? 0))[0];
+      (refAt[first] ||= []).push(ref);
+    });
+  });
+}
+
 function disagreeCount(key) {
   const r = cmp.attempts[key];
   return spansFor(key).filter((s) => s.status === "a_only" || s.status === "b_only").length + Object.values(r.b1.agree).filter((v) => !v).length;
@@ -242,6 +268,7 @@ function render() {
     return `<option value="${i}" ${i === cur ? "selected" : ""}>${i + 1}. ${sid} ${an} · ${a.item.split}${tag}</option>`;
   }).join("");
   const a = attempts[cur], r = cmp.attempts[a.key];
+  buildRefs(a);
   const spans = spansFor(a.key);
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
   const cover = {}, starts = {};
@@ -288,6 +315,9 @@ function render() {
   lsSet(`cur:${SET}`, cur);
 }
 
+function refBadges(id) {
+  return (refAt[id] || []).filter((r) => enabled.has(Object.keys(ABBR).find((l) => r.startsWith(ABBR[l])))).map((r) => `<span class="ref">${r}</span>`).join("");
+}
 function sentHTML(s, cov, st) {
   if (s.kind === "code_block") return `<span class="row code_block" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>`;
   let style = "", cls = "row";
@@ -296,14 +326,14 @@ function sentHTML(s, cov, st) {
     if (agree) style += `background:var(--c-${agree.label});`;
     else if (bOnly || aOnly) { const x = bOnly || aOnly; cls += " only-one"; style += `--hl:var(--c-${x.label});`; }
   }
-  return `<span class="${cls}" data-id="${s.id}" title="${s.id}" style="${style}">${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>`;
+  return `<span class="${cls}" data-id="${s.id}" title="${s.id}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>`;
 }
 
 function renderPanel(a, spans, pos) {
   const text = Object.fromEntries(a.reasoning.map((s) => [s.id, s.text]));
   disList = spans.filter((s) => s.status === "a_only" || s.status === "b_only").sort((x, y) => pos[x.start] - pos[y.start]);
   $("disBox").innerHTML = disList.length ? disList.map((s, i) =>
-    `<a data-i="${i}"><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${WHO(s.src)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}
+    `<a data-i="${i}"><span class="ref">${refOf[spanKey(s)] || ""}</span><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${WHO(s.src)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}
       <span class="snip">${esc(text[s.start] || "")}</span></a>`).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
   $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => jump(+el.dataset.i)));
   disIdx = -1;
