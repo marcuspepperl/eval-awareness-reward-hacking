@@ -22,7 +22,7 @@ uv run python scripts/judge/assemble.py logs/12-judge/<run>
 
 Dev iteration helpers: `scripts/judge/iterate.sh <version> [passes]` (build + judge + assemble on the pilot10 keys), `scripts/judge/review.py <run>` (spans with context), `scripts/judge/render_html.py` (highlighted review page). History: [docs/judge-iteration.md](../../../docs/judge-iteration.md).
 
-Gold labelling (codebook: [docs/codebook.md](../../../docs/codebook.md); plan: [docs/judge-validation-plan.md](../../../docs/judge-validation-plan.md)):
+Gold labelling (codebook: [docs/cookbook/cookbook-v2.md](../../../docs/cookbook/cookbook-v2.md); plan: [docs/judge-validation-plan.md](../../../docs/judge-validation-plan.md)):
 ```
 uv run python scripts/judge/build_labelset.py <track-a log dir> --keys <file or k1,k2> --name <set>
 uv run python scripts/judge/label_server.py            # launch config: label-ui (port 7581)

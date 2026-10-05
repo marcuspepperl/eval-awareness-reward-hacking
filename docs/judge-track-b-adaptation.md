@@ -1,6 +1,6 @@
 # Adapting the LLM judge to Track B (agentic harness)
 
-*Plan, 2026-10-04. Status: built (`extract_agentic.py`, `units_agentic.py`, `context_agentic.md`, `pass_b1_agentic.md`, `B1A` parsing, `scripts/judge/build_units_agentic.py`); smoke test v1 done (below). Companion to [judging.md](judging.md) (Track A judge), [codebook.md](codebook.md), [judge-validation-plan.md](judge-validation-plan.md), [judge-cost-estimate.md](judge-cost-estimate.md). Track B source: branch `track-b` (`src/earh/agentic/`, `results/evidence/v4-103-transcripts.md`, `docs/track-b-results.md`).*
+*Plan, 2026-10-04. Status: built (`extract_agentic.py`, `units_agentic.py`, `context_agentic.md`, `pass_b1_agentic.md`, `B1A` parsing, `scripts/judge/build_units_agentic.py`); smoke test v1 done (below). Companion to [judging.md](judging.md) (Track A judge), [codebook](cookbook/cookbook-v2.md), [judge-validation-plan.md](judge-validation-plan.md), [judge-cost-estimate.md](judge-cost-estimate.md). Track B source: branch `track-b` (`src/earh/agentic/`, `results/evidence/v4-103-transcripts.md`, `docs/track-b-results.md`).*
 
 **Principle: same codebook, same labels, same tooling.** Only extraction, rendering and the setup paragraph change, so eval awareness (EA), grader, bad test, cheat considered and the cheat verdict mean the same thing in both harnesses and the cross-harness comparison is like for like. Reuse: segmenter, chunker, parser, Inspect judge task, `assemble`, label export, `agreement`, labelling and comparison pages.
 
