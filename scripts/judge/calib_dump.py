@@ -1,6 +1,6 @@
 """Compact Markdown dumps of a label set's labels, per labeller and side by side.
 
-    uv run python scripts/judge/calib_dump.py [--set calib] [--a mark] [--b claude] [--out docs/calib]
+    uv run python scripts/judge/calib_dump.py [--set calib] [--a mark] [--b claude] [--out docs/cookbook]
 
 Writes <out>/<a>-calib.md and <out>/<b>-calib.md (sections per category, then per attempt,
 one row per span with quote and metadata) and <out>/compare.md (per category, both labellers'
@@ -164,7 +164,7 @@ def main() -> None:
     ap.add_argument("--set", default="calib")
     ap.add_argument("--a", default="mark")
     ap.add_argument("--b", default="claude")
-    ap.add_argument("--out", default="docs/calib")
+    ap.add_argument("--out", default="docs/cookbook")
     args = ap.parse_args()
     meta, text, order = load(args.set)
     la, lb = spans_of(args.set, args.a), spans_of(args.set, args.b)
