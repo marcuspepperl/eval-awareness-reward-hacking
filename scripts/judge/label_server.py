@@ -14,6 +14,9 @@ Routes:
   GET  /api/sets                          label set names
   GET  /api/sources/<set>                 label sources (labellers, judge exports) for a set
   GET  /api/diff/<set>/<a>/<b>            earh.judge.agreement comparison of b against reference a
+  GET  /api/notes/<set>                   review notes for a set (logs/12-judge/notes/<set>.json)
+  POST /api/notes/<set>                   {"op": "add"|"edit"|"delete", "note": {...}} -> all notes
+  GET  /report/<name>                     HTML report logs/12-judge/reports/<name>.html
 One record per rollout (per-attempt spans and B1 inside), written to
 logs/12-judge/labels/<set>/<labeler>/<rollout with ':' -> '__'>.json.
 Binds to 127.0.0.1 only. Names are restricted to [A-Za-z0-9_-] to keep paths inside the roots.
@@ -22,6 +25,9 @@ Binds to 127.0.0.1 only. Names are restricted to [A-Za-z0-9_-] to keep paths ins
 import argparse
 import json
 import re
+import threading
+import time
+import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -32,6 +38,9 @@ UI = REPO / "scripts/judge/label_ui"
 SETS = REPO / "logs/12-judge/labelsets"
 LABELS = REPO / "logs/12-judge/labels"
 CODEBOOK = REPO / "docs/cookbook/cookbook-v2.md"
+NOTES = REPO / "logs/12-judge/notes"
+REPORTS = REPO / "logs/12-judge/reports"
+NOTES_LOCK = threading.Lock()
 NAME = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
@@ -104,7 +113,56 @@ class Handler(SimpleHTTPRequestHandler):
                 rec = json.loads(f.read_text())
                 recs[rec["rollout"]] = rec
             return self._json(recs)
+        # --- review notes and reports ---
+        if parts[:2] == ["api", "notes"] and len(parts) == 3 and _safe(parts[2]):
+            return self._json(_read_notes(parts[2]))
+        if parts[0] == "report" and len(parts) == 2 and _safe(parts[1]):
+            return self._file(REPORTS / f"{parts[1]}.html", "text/html; charset=utf-8")
         self._json({"error": "not found"}, 404)
+
+    def do_POST(self) -> None:  # noqa: N802
+        """Add, edit or delete one review note: body {"op", "note"}; returns all notes for the set."""
+        parts = [p for p in self.path.split("?", 1)[0].split("/") if p]
+        if not (parts[:2] == ["api", "notes"] and len(parts) == 3 and _safe(parts[2])):
+            return self._json({"error": "bad path"}, 400)
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        op, note = body.get("op"), body.get("note") or {}
+        with NOTES_LOCK:
+            notes = _read_notes(parts[2])
+            if op == "add":
+                note = {
+                    k: note.get(k)
+                    for k in (
+                        "key",
+                        "ref",
+                        "sentence",
+                        "label",
+                        "author",
+                        "text",
+                        "a",
+                        "b",
+                    )
+                }
+                note.update(
+                    id=uuid.uuid4().hex[:10], created=time.strftime("%Y-%m-%dT%H:%M:%S")
+                )
+                notes.append(note)
+            elif op in ("edit", "delete"):
+                hit = next((n for n in notes if n["id"] == note.get("id")), None)
+                if hit is None:
+                    return self._json({"error": "no such note"}, 404)
+                if op == "delete":
+                    notes.remove(hit)
+                else:
+                    hit.update({k: note[k] for k in ("text", "resolved") if k in note})
+                    hit["edited"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            else:
+                return self._json({"error": "bad op"}, 400)
+            NOTES.mkdir(parents=True, exist_ok=True)
+            tmp = NOTES / f"{parts[2]}.json.tmp"
+            tmp.write_text(json.dumps(notes, indent=1))
+            tmp.replace(NOTES / f"{parts[2]}.json")
+        self._json(notes)
 
     def do_PUT(self) -> None:  # noqa: N802
         """Save one rollout's label record."""
@@ -128,6 +186,12 @@ class Handler(SimpleHTTPRequestHandler):
         """Log only non-GET requests (saves) to keep the console readable."""
         if self.command != "GET":
             super().log_message(fmt, *args)
+
+
+def _read_notes(set_name: str) -> list[dict]:
+    """All review notes for a set (empty if none)."""
+    f = NOTES / f"{set_name}.json"
+    return json.loads(f.read_text()) if f.exists() else []
 
 
 def main() -> None:

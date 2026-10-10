@@ -46,3 +46,17 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 #doc .row,#doc .pill{user-select:text;cursor:text}
 #doc .pill{user-select:none}
 .ref{display:inline-block;font:700 11px ui-monospace,monospace;padding:0 5px;margin-right:5px;border-radius:5px;border:1px solid var(--fg);color:var(--fg);background:var(--bg);vertical-align:1px;user-select:all}
+
+/* review notes */
+.ref[data-ref]{cursor:pointer}
+.notes{display:block;margin:4px 0 8px}
+.note{display:block;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;background:var(--card);padding:4px 8px;margin:4px 0;font-size:12.5px;white-space:normal}
+.note.resolved{opacity:.55}
+.note .nh{display:flex;gap:6px;align-items:center;font-size:12px}
+.note .nt{margin-top:2px}
+#notesBox a{display:block;padding:4px 6px;border-radius:6px;cursor:pointer;color:inherit;text-decoration:none;margin:3px 0;border:1px solid var(--line)}
+#notesBox .snip{color:var(--muted);font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#composer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px;z-index:20}
+#composer textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;margin:6px 0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
+#composer .cBtns{display:flex;justify-content:flex-end;gap:8px}
+#composer input{font:inherit;font-size:12px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:1px 4px}

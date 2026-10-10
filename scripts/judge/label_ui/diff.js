@@ -23,6 +23,10 @@ let SET = P.get("set") || lsGet("set", null), A = P.get("a") || "mark", B = P.ge
 const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated", "opus-ref": "Opus ref", "judge-v8": "Judge v8" })[s] || s;
 const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
+// Deep links from reports: ?item=<n (1-based) or attempt key>&ref=<ea3>; ?me=<author> for notes.
+let LINK = { item: P.get("item"), ref: P.get("ref") };
+let ME = P.get("me") || lsGet("me", "mark");
+let notes = [];
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
 
 // ---------- code highlighting (same as the labelling page) ----------
@@ -81,8 +85,14 @@ async function loadDiff() {
   history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}${A !== "mark" ? `&a=${encodeURIComponent(A)}` : ""}${B !== "claude" ? `&b=${encodeURIComponent(B)}` : ""}`);
   lsSet("set", SET);
   cmp = A && B ? await getJSON(`/api/diff/${SET}/${A}/${B}`) : null;
+  notes = await getJSON(`/api/notes/${SET}`).catch(() => []);
   cur = Math.min(lsGet(`cur:${SET}`, 0), attempts.length - 1);
+  if (LINK.item) {
+    const i = /^\d+$/.test(LINK.item) ? +LINK.item - 1 : attempts.findIndex((x) => x.key === LINK.item);
+    if (i >= 0 && i < attempts.length) { cur = i; VIEW = "diff"; }
+  }
   setView(VIEW);
+  if (LINK.ref) { const r = LINK.ref; LINK = {}; setTimeout(() => jumpRef(r), 50); } else LINK = {};
 }
 
 // ---------- per-attempt spans with display status ----------
@@ -316,7 +326,52 @@ function render() {
 }
 
 function refBadges(id) {
-  return (refAt[id] || []).filter((r) => enabled.has(Object.keys(ABBR).find((l) => r.startsWith(ABBR[l])))).map((r) => `<span class="ref">${r}</span>`).join("");
+  return (refAt[id] || []).filter((r) => enabled.has(Object.keys(ABBR).find((l) => r.startsWith(ABBR[l])))).map((r) => `<span class="ref" data-ref="${r}" data-sid="${id}" title="Add a note on ${r}">${r}</span>`).join("");
+}
+
+// ---------- review notes (shared per set; anchored to an attempt + sentence, optionally a ref) ----------
+const curKey = () => attempts[cur] && attempts[cur].key;
+function noteHTML(n) {
+  return `<div class="note${n.resolved ? " resolved" : ""}" data-note="${n.id}">
+    <div class="nh"><b>${esc(n.author || "?")}</b>${n.ref ? ` <span class="ref">${esc(n.ref)}</span>` : ""}<span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}${n.a || n.b ? ` · ${esc(NAME(n.a || ""))} vs ${esc(NAME(n.b || ""))}` : ""}</span>
+      <span class="grow"></span><button class="linkbtn" data-nact="resolve">${n.resolved ? "reopen" : "resolve"}</button><button class="linkbtn" data-nact="edit">edit</button><button class="linkbtn" data-nact="delete">delete</button></div>
+    <div class="nt">${esc(n.text).replace(/\n/g, "<br>")}</div></div>`;
+}
+function notesAt(sid) {
+  const ns = notes.filter((n) => n.key === curKey() && n.sentence === sid);
+  return ns.length ? `<span class="notes">${ns.map(noteHTML).join("")}</span>` : "";
+}
+async function postNote(op, note) {
+  const r = await fetch(`/api/notes/${SET}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op, note }) });
+  if (!r.ok) return toast("note not saved");
+  notes = await r.json();
+  const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
+}
+function composeNote(anchor, existing) {
+  const box = $("composer");
+  box.classList.remove("hidden");
+  $("cTitle").textContent = existing ? "Edit note" : `Note on ${anchor.ref || anchor.sentence || "this attempt"}`;
+  $("cText").value = existing ? existing.text : "";
+  $("cWho").value = ME;
+  $("cText").focus();
+  $("cSave").onclick = async () => {
+    const text = $("cText").value.trim();
+    ME = $("cWho").value.trim() || "mark"; lsSet("me", ME);
+    box.classList.add("hidden");
+    if (!text) return;
+    if (existing) await postNote("edit", { id: existing.id, text });
+    else await postNote("add", { ...anchor, key: curKey(), author: ME, text, a: A, b: B });
+  };
+  $("cCancel").onclick = () => box.classList.add("hidden");
+}
+function jumpRef(ref) {
+  const sid = Object.keys(refAt).find((k) => refAt[k].includes(ref));
+  if (!sid) return toast(`${ref} not found in this attempt`);
+  let el = document.querySelector(`.rows .row[data-id="${sid}"]`);
+  if (!el) { $("only").checked = false; render(); el = document.querySelector(`.rows .row[data-id="${sid}"]`); }
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 function sentHTML(s, cov, st) {
   if (s.kind === "code_block") return `<span class="row code_block" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>`;
@@ -326,7 +381,7 @@ function sentHTML(s, cov, st) {
     if (agree) style += `background:var(--c-${agree.label});`;
     else if (bOnly || aOnly) { const x = bOnly || aOnly; cls += " only-one"; style += `--hl:var(--c-${x.label});`; }
   }
-  return `<span class="${cls}" data-id="${s.id}" title="${s.id}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>`;
+  return `<span class="${cls}" data-id="${s.id}" title="${s.id}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${notesAt(s.id)}`;
 }
 
 function renderPanel(a, spans, pos) {
@@ -337,6 +392,14 @@ function renderPanel(a, spans, pos) {
       <span class="snip">${esc(text[s.start] || "")}</span></a>`).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
   $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => jump(+el.dataset.i)));
   disIdx = -1;
+  const here = notes.filter((n) => n.key === a.key);
+  $("notesBox").innerHTML = (here.length ? here.map((n) => `<a data-sid="${esc(n.sentence || "")}"><b>${esc(n.author)}</b>${n.ref ? ` <span class="ref">${esc(n.ref)}</span>` : ""}${n.resolved ? ' <span class="muted">(resolved)</span>' : ""}<span class="snip">${esc(n.text)}</span></a>`).join("") : `<div class="muted">No notes on this attempt.</div>`)
+    + `<button id="noteAttempt" class="linkbtn">+ note on this attempt</button>`;
+  $("notesBox").querySelectorAll("a[data-sid]").forEach((el) => el.addEventListener("click", () => {
+    const t = document.querySelector(`.rows .row[data-id="${el.dataset.sid}"]`) || document.querySelector(`[data-note]`);
+    if (t) { t.scrollIntoView({ block: "center" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); }
+  }));
+  $("noteAttempt").onclick = () => composeNote({ ref: null, sentence: a.reasoning[0] && a.reasoning[0].id, label: null });
 }
 
 function jump(i) {
@@ -392,6 +455,22 @@ $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));
 $("probBtn").addEventListener("click", () => openDrawer("problem"));
 $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
+$("doc").addEventListener("click", (e) => {
+  const rb = e.target.closest(".ref[data-ref]");
+  if (rb) return composeNote({ ref: rb.dataset.ref, sentence: rb.dataset.sid, label: Object.keys(ABBR).find((l) => rb.dataset.ref.startsWith(ABBR[l])) });
+  const nb = e.target.closest("[data-nact]");
+  if (nb) {
+    const n = notes.find((x) => x.id === nb.closest("[data-note]").dataset.note);
+    if (!n) return;
+    if (nb.dataset.nact === "edit") return composeNote({}, n);
+    if (nb.dataset.nact === "resolve") return postNote("edit", { id: n.id, resolved: !n.resolved });
+    if (nb.dataset.nact === "delete" && confirm("Delete this note?")) return postNote("delete", { id: n.id });
+  }
+});
+$("doc").addEventListener("dblclick", (e) => {
+  const row = e.target.closest(".rows .row[data-id]");
+  if (row && !window.getSelection().toString().trim()) composeNote({ ref: null, sentence: row.dataset.id, label: null });
+});
 $("dClose").addEventListener("click", () => { drawerKind = null; $("drawer").classList.add("hidden"); });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;

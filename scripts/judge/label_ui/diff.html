@@ -35,6 +35,9 @@
     <h3>Disagreements here</h3>
     <div class="muted">Jump: <kbd>n</kbd> next · <kbd>N</kbd> previous (across attempts)</div>
     <div id="disBox"></div>
+    <h3>Notes here</h3>
+    <div class="muted">Click a ref badge (ea1, gr2…) to note on it; double-click any sentence to note on it.</div>
+    <div id="notesBox"></div>
   </aside>
 </main>
 
@@ -43,6 +46,11 @@
   <div id="dBody"></div>
 </div>
 <div id="toast" class="hidden"></div>
+<div id="composer" class="hidden">
+  <div class="dHead"><b id="cTitle">Note</b><span class="grow"></span><label class="muted">as <input id="cWho" size="8"></label></div>
+  <textarea id="cText" rows="4" placeholder="Your note (shared with everyone viewing this set)"></textarea>
+  <div class="cBtns"><button id="cCancel">Cancel</button><button id="cSave">Save</button></div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script src="/static/diff.js"></script>
