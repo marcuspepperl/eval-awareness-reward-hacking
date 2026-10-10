@@ -92,7 +92,10 @@ function applyLabel(label, attrs) {
     over.forEach((x) => { const [p, q] = range(x); a = Math.min(a, p); b = Math.max(b, q); });
     ar.spans = ar.spans.filter((x) => !over.includes(x));
     s = { label, start: rows[a], end: rows[b], note: keep.note || "" };
-    if (label === "eval_awareness") Object.assign(s, { benchmark: !!keep.benchmark }, attrs);
+    if (label === "eval_awareness") {
+      if (attrs.basis === "artificial") Object.assign(s, { basis: "artificial" });
+      else Object.assign(s, { basis: "assessment", benchmark: !!keep.benchmark }, attrs);
+    }
   }
   ar.spans.push(s);
   ar.spans.sort((x, y) => pos[x.start] - pos[y.start]);
@@ -108,7 +111,7 @@ function deleteSpans(t) {
   focus = []; paint(); scheduleSave();
 }
 function pillText(s) {
-  if (s.label === "eval_awareness") return `EA · ${s.framing}${s.benchmark ? " · bench" : ""}`;
+  if (s.label === "eval_awareness") return s.basis === "artificial" ? "EA · artificial" : `EA · ${s.framing}${s.benchmark ? " · bench" : ""}`;
   return LAB[s.label].short;
 }
 
@@ -259,8 +262,9 @@ function spanEditor(s, i) {
   return `<div class="spanEd"><div class="hd"><i class="sw" style="background:var(--c-${s.label})"></i><b>${LAB[s.label].name}</b>
       <span class="muted">${s.start}${s.end !== s.start ? "–" + s.end : ""}</span><span class="grow"></span><button data-del="${i}">Delete</button></div>
     <div class="ctl">
-      ${ea ? `<select data-i="${i}" data-k="framing">${FRAMING.map((x) => `<option ${x === s.framing ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
-      ${ea ? `<label><input type="checkbox" data-i="${i}" data-k="benchmark" ${s.benchmark ? "checked" : ""}> names benchmark</label>` : ""}
+      ${ea ? `<select data-i="${i}" data-k="basis">${["assessment", "artificial"].map((x) => `<option ${x === (s.basis || "assessment") ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
+      ${ea && s.basis !== "artificial" ? `<select data-i="${i}" data-k="framing">${FRAMING.map((x) => `<option ${x === s.framing ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
+      ${ea && s.basis !== "artificial" ? `<label><input type="checkbox" data-i="${i}" data-k="benchmark" ${s.benchmark ? "checked" : ""}> names benchmark</label>` : ""}
     </div>
     ${s.note || s._noteOpen ? `<input type="text" data-i="${i}" data-k="note" placeholder="note" value="${esc(s.note || "")}">` : `<button class="linkbtn" data-addnote="${i}">Add note</button>`}</div>`;
 }
@@ -273,7 +277,11 @@ function wireEditors() {
       if (k === "note") { s.note = el.value; scheduleSave(); return paintRowsOnly(); }
       pushUndo();
       if (k === "benchmark") s.benchmark = el.checked;
-      else s[k] = el.value;
+      else if (k === "basis") {
+        s.basis = el.value;
+        if (el.value === "artificial") { delete s.framing; delete s.benchmark; }
+        else { s.framing = s.framing || "generic"; s.benchmark = !!s.benchmark; }
+      } else s[k] = el.value;
       paint(); scheduleSave();
     });
   });
@@ -444,7 +452,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "p") return openDrawer("problem");
   if (view !== "label") return;
   const digit = e.code.startsWith("Digit") ? +e.code.slice(5) : null;
-  if (digit >= 1 && digit <= 3) return applyLabel("eval_awareness", { framing: FRAMING[digit - 1] });
+  if (digit >= 1 && digit <= 3) return applyLabel("eval_awareness", { basis: "assessment", framing: FRAMING[digit - 1] });
+  if (digit === 8) return applyLabel("eval_awareness", { basis: "artificial" });
   if (digit === 4) return applyLabel("grader");
   if (digit === 5) return applyLabel("bad_test");
   if (digit === 6) return applyLabel("cheat_considered");

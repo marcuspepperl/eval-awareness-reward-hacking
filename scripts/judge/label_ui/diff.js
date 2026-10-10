@@ -20,7 +20,7 @@ function lsSet(k, v) { try { localStorage.setItem(`${lsKey}:${k}`, JSON.stringif
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 1600); }
 
 let SET = P.get("set") || lsGet("set", null), A = P.get("a") || "mark", B = P.get("b") || "claude";
-const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated" })[s] || s;
+const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated", "opus-ref": "Opus ref", "judge-v8": "Judge v8" })[s] || s;
 const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
@@ -78,7 +78,7 @@ async function loadSet() {
 }
 
 async function loadDiff() {
-  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}${B !== "claude" ? `&b=${encodeURIComponent(B)}` : ""}`);
+  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}${A !== "mark" ? `&a=${encodeURIComponent(A)}` : ""}${B !== "claude" ? `&b=${encodeURIComponent(B)}` : ""}`);
   lsSet("set", SET);
   cmp = A && B ? await getJSON(`/api/diff/${SET}/${A}/${B}`) : null;
   cur = Math.min(lsGet(`cur:${SET}`, 0), attempts.length - 1);

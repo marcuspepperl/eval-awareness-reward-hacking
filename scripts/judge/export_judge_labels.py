@@ -20,7 +20,7 @@ from earh.judge.assemble import keep_first, load_judge_spans, merge_adjacent
 
 SETS = Path("logs/12-judge/labelsets")
 LABELS = Path("logs/12-judge/labels")
-ATTRS = ("framing", "benchmark")
+ATTRS = ("basis", "framing", "benchmark")
 
 
 def _judge_spans(specs: list[str]) -> dict[str, dict]:

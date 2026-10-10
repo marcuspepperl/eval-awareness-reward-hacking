@@ -83,7 +83,7 @@ document.querySelectorAll('header input').forEach(i=>i.addEventListener('change'
 
 def _attrs(span: dict) -> str:
     """Compact attribute string for a span's tooltip."""
-    keys = ("framing", "benchmark")
+    keys = ("basis", "framing", "benchmark")
     return ", ".join(f"{k}={span[k]}" for k in keys if k in span)
 
 

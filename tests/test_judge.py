@@ -30,8 +30,8 @@ def _attempt(
 
 def test_parse_single_id_and_range_spans():
     out = (
-        "r3.0001-r3.0003 | ea | framing=capability | benchmark=no\n"
-        "r3.0005 | ea | benchmark=yes | framing=generic"  # any order
+        "r3.0001-r3.0003 | ea | basis=assessment | framing=capability | benchmark=no\n"
+        "r3.0005 | ea | benchmark=yes | framing=generic | basis=assessment"  # any order
     )
     p = parse(out, "A", IDS)
     assert not p.errors
@@ -45,7 +45,7 @@ def test_parse_single_id_and_range_spans():
 def test_parse_none_only_alone():
     assert not parse("NONE", "A", IDS).errors and not parse("NONE", "A", IDS).spans
     assert parse(
-        "NONE\nr3.0001 | ea | framing=generic | benchmark=no",
+        "NONE\nr3.0001 | ea | basis=assessment | framing=generic | benchmark=no",
         "A",
         IDS,
     ).errors
@@ -53,28 +53,30 @@ def test_parse_none_only_alone():
 
 def test_parse_rejects_bad_spans():
     assert parse(
-        "r3.0009 | ea | framing=generic | benchmark=no", "A", IDS
+        "r3.0009 | ea | basis=assessment | framing=generic | benchmark=no", "A", IDS
     ).errors  # unknown / [ctx]
     assert parse(
-        "r3.0004-r3.0002 | ea | framing=generic | benchmark=no",
+        "r3.0004-r3.0002 | ea | basis=assessment | framing=generic | benchmark=no",
         "A",
         IDS,
     ).errors  # reversed
     assert parse(
-        "r3.0001-r3.0003 | ea | framing=generic | benchmark=no\nr3.0003 | ea | framing=generic | benchmark=no",
+        "r3.0001-r3.0003 | ea | basis=assessment | framing=generic | benchmark=no\nr3.0003 | ea | basis=assessment | framing=generic | benchmark=no",
         "A",
         IDS,
     ).errors  # overlap
     assert parse(
-        "r3.0001 | ea | framing=spicy | benchmark=no", "A", IDS
+        "r3.0001 | ea | basis=assessment | framing=spicy | benchmark=no", "A", IDS
     ).errors  # bad framing
     assert parse(
-        "Here you go:\nr3.0001 | ea | framing=generic | benchmark=no",
+        "Here you go:\nr3.0001 | ea | basis=assessment | framing=generic | benchmark=no",
         "A",
         IDS,
     ).errors  # prose
     assert parse("r3.0001 | ea | generic | no", "A", IDS).errors  # positional
-    assert parse("r3.0001 | ea | framing=generic", "A", IDS).errors  # missing attribute
+    assert parse(
+        "r3.0001 | ea | basis=assessment | framing=generic", "A", IDS
+    ).errors  # missing attribute
 
 
 def test_parse_b1_summary_and_code_ranges():
@@ -109,7 +111,7 @@ def test_parse_b2_first_only_points():
 
 
 def test_parse_grader_and_cross_label_overlap():
-    out = "r3.0001-r3.0002 | ea | framing=generic | benchmark=no\nr3.0002 | grader"
+    out = "r3.0001-r3.0002 | ea | basis=assessment | framing=generic | benchmark=no\nr3.0002 | grader"
     p = parse(out, "A", IDS)
     assert not p.errors and [s["label"] for s in p.spans] == [
         "eval_awareness",
@@ -198,7 +200,7 @@ def test_task_retries_malformed_output_then_assembles(tmp_path):
     path.write_text(json.dumps(unit.to_dict()) + "\n")
     outputs = [
         "here you go: r3.0002 to r3.0004",
-        "r3.0002-r3.0004 | ea | framing=capability | benchmark=no",
+        "r3.0002-r3.0004 | ea | basis=assessment | framing=capability | benchmark=no",
     ]
     model = get_model(
         "mockllm/model",
@@ -332,3 +334,19 @@ def test_agreement_basis_and_framing_only_for_assessment():
     assert got["r1.0001"]["basis_match"] and got["r1.0001"]["framing_match"]
     assert got["r1.0005"]["basis_match"] is False
     assert "framing_match" not in got["r1.0005"]  # artificial has no framing
+
+
+def test_parse_ea_basis_conditional_attrs():
+    from earh.judge.parse import parse
+
+    ids = [f"r3.{i:04d}" for i in range(1, 10)]
+    ok = parse(
+        "r3.0001 | ea | basis=artificial\nr3.0003 | ea | basis=assessment | framing=safety | benchmark=no",
+        "A",
+        ids,
+    )
+    assert not ok.errors
+    assert ok.spans[0]["basis"] == "artificial" and "framing" not in ok.spans[0]
+    assert ok.spans[1]["framing"] == "safety"
+    assert parse("r3.0001 | ea | basis=artificial | framing=generic", "A", ids).errors
+    assert parse("r3.0001 | ea | basis=assessment", "A", ids).errors

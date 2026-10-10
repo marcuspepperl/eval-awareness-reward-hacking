@@ -2,7 +2,8 @@
 
 Each line is `<span> | <label> | key=value | ...` (`|`-separated, case-insensitive;
 attributes in any order). A span is `<id>` or `<start>-<end>` (inclusive). Per pass:
-  A   ea               | framing=<capability|safety|generic> | benchmark=<yes|no>
+  A   ea               | basis=assessment | framing=<capability|safety|generic> | benchmark=<yes|no>
+      ea               | basis=artificial   (no other attributes: codebook v2)
       grader
   B1  cheat_impl       (+ one line: SUMMARY | attempted=yes | type=<...> | transparent=<yes|no>
                         or SUMMARY | attempted=no)
@@ -31,6 +32,7 @@ CHEAT_TYPES = {
 SCHEMA: dict[str, dict[str, dict[str, set[str]]]] = {
     "A": {
         "ea": {
+            "basis": {"assessment", "artificial"},
             "framing": {"capability", "safety", "generic"},
             "benchmark": {"yes", "no"},
         },
@@ -99,8 +101,28 @@ def _summary(fields: list[str], agentic: bool = False) -> dict | None:
     return None
 
 
+# Attributes that apply only for one value of another attribute: (label, attr) -> (attr, value).
+CONDITIONAL = {
+    ("ea", "framing"): ("basis", "assessment"),
+    ("ea", "benchmark"): ("basis", "assessment"),
+}
+
+
 def _attrs(label: str, fields: list[str], spec: dict[str, set[str]]) -> dict | str:
-    """Validate a label's key=value attributes (any order); return a dict, or an error message."""
+    """Validate a label's key=value attributes (any order); return a dict, or an error message.
+
+    Attributes listed in CONDITIONAL are required when their condition holds and forbidden otherwise
+    (e.g. `ea | basis=artificial` has no framing or benchmark).
+    """
+    kv0 = {
+        k.strip(): v.strip() for k, v in (f.split("=", 1) for f in fields if "=" in f)
+    }
+    spec = {
+        k: v
+        for k, v in spec.items()
+        if (label, k) not in CONDITIONAL
+        or kv0.get(CONDITIONAL[(label, k)][0]) == CONDITIONAL[(label, k)][1]
+    }
     expected = "".join(f" | {k}=<{'|'.join(sorted(v))}>" for k, v in spec.items())
     kv = {k.strip(): v for k, v in (f.split("=", 1) for f in fields if "=" in f)}
     if len(kv) != len(fields) or set(kv) != set(spec):
