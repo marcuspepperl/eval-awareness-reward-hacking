@@ -7,7 +7,7 @@ const P = new URLSearchParams(location.search);
 const SET = P.get("set");
 const LABELER = P.get("labeler") || "mark";
 const LS = `label2:${SET}:${LABELER}`;
-if (SET) document.getElementById("toDiff").href = `/diff?set=${encodeURIComponent(SET)}`;
+try { if (SET) localStorage.setItem("earh:last", JSON.stringify({ set: SET, labeler: LABELER })); } catch {}
 const LAB = {
   eval_awareness: { name: "Eval awareness", short: "EA" },
   grader: { name: "Grader", short: "grader" },
@@ -237,7 +237,7 @@ function paint() {
     el.querySelector(".pills").innerHTML = (starts[i] || []).map((s) =>
       `<span class="pill" title="${esc(s.note || "")}">${esc(pillText(s))}${s.note ? " ✎" : ""}</span>`).join("");
   });
-  renderPanel();
+  renderPanel(); renderBar();
 }
 
 function renderPanel() {
@@ -376,6 +376,7 @@ function setView(v) {
   $("vLabel").classList.toggle("on", v === "label");
   $("vItems").classList.toggle("on", v === "items");
   if (v === "items") renderItems();
+  renderBar();
 }
 
 // ---------- drawers ----------
@@ -412,9 +413,21 @@ function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden");
 
 // ---------- input ----------
 function rowIndex(el) { const r = el.closest(".rows .row"); return r ? pos[r.dataset.id] : null; }
+// Finger input: the first tap selects a sentence, later taps extend the range from that anchor
+// (tapping the lone selected sentence again clears it). Mouse input keeps click/shift-click/drag.
+let lastPointer = "mouse";
+document.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType || "mouse"), true);
 document.addEventListener("mousedown", (e) => {
   const i = rowIndex(e.target);
   if (i == null || e.button !== 0) return;
+  if (lastPointer === "touch") {
+    if (sel && sel.a === i && sel.b === i) sel = null;
+    else if (sel) sel.b = i;
+    else sel = { a: i, b: i };
+    const sr = selRange();
+    focus = sr && sr[0] === sr[1] ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
+    dragging = false; paint(); return;
+  }
   if (e.shiftKey && sel) sel.b = i; else sel = { a: i, b: i };
   dragging = true; moved = false; paint();
 });
@@ -443,7 +456,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (typing) return e.target.blur();
     if (drawerKind) return closeDrawer();
-    sel = null; focus = []; return paint();
+    if (document.body.classList.contains("sheetopen")) return toggleSheet(false);
+    return clearSel();
   }
   if (typing) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
@@ -464,6 +478,53 @@ document.addEventListener("keydown", (e) => {
     rec().read_marker = rows[sr[1]]; paint(); return scheduleSave();
   }
 });
+
+// ---------- touch / narrow screens ----------
+// Action bar (label buttons for the current selection) and the sidebar bottom sheet.
+const narrowMQ = matchMedia("(max-width: 767px)"), coarseMQ = matchMedia("(pointer: coarse)");
+function clearSel() { sel = null; focus = []; paint(); }
+function toggleSheet(on) { document.body.classList.toggle("sheetopen", on ?? !document.body.classList.contains("sheetopen")); }
+function renderBar() {
+  const sr = selRange(), show = !!sr && view === "label" && document.body.classList.contains("touchui");
+  $("actbar").classList.toggle("hidden", !show);
+  if (!show) return;
+  const n = sr[1] - sr[0] + 1, crossing = rowAtt[sr[0]] !== rowAtt[sr[1]];
+  $("abCount").textContent = crossing ? "crosses attempts" : `${n} selected`;
+  $("abDetails").classList.toggle("hidden", !focus.length);
+  const has = inSelection().length > 0;
+  $("actbar").querySelector('[data-l="delete"]').disabled = !has && !focus.length;
+  $("actbar").querySelector('[data-l="undo"]').disabled = !undoStack.length;
+}
+$("actbar").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-l]");
+  if (!b) return;
+  const l = b.dataset.l;
+  if (l === "undo") undo();
+  else if (l === "delete") deleteSpans(targets());
+  else if (l.startsWith("ea")) applyLabel("eval_awareness", +l[2] === 8 ? { basis: "artificial" } : { basis: "assessment", framing: FRAMING[+l[2] - 1] });
+  else applyLabel(l);
+  renderBar();
+});
+$("abClear").addEventListener("click", clearSel);
+$("abDetails").addEventListener("click", () => toggleSheet(true));
+$("sheetBtn").addEventListener("click", () => toggleSheet());
+$("sheetClose").addEventListener("click", () => toggleSheet(false));
+function layoutMode() {
+  const narrow = narrowMQ.matches;
+  document.body.classList.toggle("narrow", narrow);
+  document.body.classList.toggle("touchui", narrow || coarseMQ.matches);
+  // On narrow screens the view toggle, paragraph toggle and save status live in the sheet.
+  const dest = narrow ? $("sheetTools") : $("rowSeg");
+  if ($("segBox").parentNode !== dest) {
+    if (narrow) ["segBox", "paraBtn", "saved"].forEach((id) => dest.appendChild($(id)));
+    else { $("rowSeg").prepend($("segBox")); $("itemSel").after($("paraBtn")); $("probBtn").before($("saved")); }
+  }
+  if (!narrow) toggleSheet(false);
+  document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
+  renderBar();
+}
+[narrowMQ, coarseMQ].forEach((m) => m.addEventListener("change", layoutMode));
+new ResizeObserver(() => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px")).observe(document.querySelector("header"));
 
 $("paraBtn").addEventListener("click", () => {
   paraMode = !paraMode; lsSet("para", paraMode); renderParaBtn();
@@ -489,6 +550,7 @@ setInterval(() => {
 }, 1000);
 
 // ---------- boot ----------
+layoutMode();
 (async function boot() {
   if (!SET) { $("doc").innerHTML = "<p>Add <code>?set=&lt;name&gt;&amp;labeler=&lt;you&gt;</code> to the URL.</p>"; return; }
   const res = await fetch(`/api/set/${SET}`);
@@ -505,4 +567,5 @@ setInterval(() => {
   paraMode = lsGet("para", true); renderParaBtn();
   renderDoc();
   setView(lsGet("view", "label"));
+  layoutMode();
 })();
