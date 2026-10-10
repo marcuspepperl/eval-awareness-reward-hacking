@@ -101,6 +101,17 @@ def main() -> None:
                     if label in FIRST:
                         if r["a"] and r["b"]:
                             continue
+                        fa = [x for x in a["spans"] if x["label"] == label]
+                        fb = [x for x in b["spans"] if x["label"] == label]
+                        if (
+                            fa
+                            and fb
+                            and abs(
+                                pos.get(fa[0]["start"], 0) - pos.get(fb[0]["start"], 0)
+                            )
+                            <= CLOSE
+                        ):
+                            continue  # starts within CLOSE sentences: agreement
                     elif r["a"] and r["b"]:
                         if label == "eval_awareness":
                             x, y = r["a"][0], r["b"][0]
