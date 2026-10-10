@@ -20,7 +20,6 @@ Routes:
   GET  /api/diff/<set>/<a>/<b>            earh.judge.agreement comparison of b against reference a
   GET  /api/notes/<set>                   review notes for a set (logs/12-judge/notes/<set>.json)
   POST /api/notes/<set>                   {"op": "add"|"edit"|"delete", "note": {...}} -> all notes
-  GET  /report/<name>                     HTML report logs/12-judge/reports/<name>.html
 One record per rollout (per-attempt spans and B1 inside), written to
 logs/12-judge/labels/<set>/<labeler>/<rollout with ':' -> '__'>.json.
 Optional HTTP Basic Auth: set LABEL_UI_PASSWORD (user: LABEL_UI_USER, default: any name accepted).

@@ -8,11 +8,13 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/static/label.css">
 <link rel="stylesheet" href="/static/diff.css">
+<link rel="stylesheet" href="/static/nav.css">
 </head>
 <body>
 <header>
   <h1>Compare</h1>
-  <a id="toLabel" class="navlink" href="/">Labelling</a>
+  <nav id="topnav"></nav>
+  <a id="toLabel" class="navlink" href="/" hidden>Labelling</a>
   <select id="setSel" title="Label set"></select>
   <div class="seg" role="tablist">
     <button id="vSum" role="tab">Summary</button>
@@ -54,5 +56,6 @@
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script src="/static/diff.js"></script>
+<script src="/static/nav.js"></script>
 </body>
 </html>

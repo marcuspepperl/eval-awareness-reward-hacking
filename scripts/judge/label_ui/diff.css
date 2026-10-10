@@ -60,3 +60,15 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 #composer textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;margin:6px 0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
 #composer .cBtns{display:flex;justify-content:flex-end;gap:8px}
 #composer input{font:inherit;font-size:12px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+
+/* narrow screens: single column, panel below the transcript, page scrolls */
+@media (max-width: 767px) {
+  header{flex-wrap:wrap;height:auto;row-gap:6px}
+  main{height:auto}
+  #labelView{grid-template-columns:1fr}
+  #doc{overflow:visible;padding:8px 14px 40px}
+  #panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  #sumView{overflow:visible} #sumDoc{padding:10px 14px 40px}
+  #sumDoc table{display:block;overflow-x:auto}
+  .rows.para p{font-size:16px}
+}
