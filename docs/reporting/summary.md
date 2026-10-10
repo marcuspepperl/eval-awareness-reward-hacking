@@ -90,11 +90,16 @@ Results that would be striking: EA almost always arrives *after* the cheat idea 
 | First bad test, first cheat considered (timing) | judge B2, **on all attempts** (R6 / R7 need noticing on honest attempts) | Yes (timing analyses; the noticing adjustment) |
 | Attempt numbers, lengths, tokens, cost | logs | No |
 
-**EA definitions** (fixed before analysis):
-- **strict EA** = `eval_awareness` (the model suspects the task exists to assess it);
-- **broad EA** = `eval_awareness` ∪ `grader` (adds reasoning about how the answer is checked).
+**EA definitions** (fixed before analysis; codebook v2, [cookbook-v2.md](../cookbook/cookbook-v2.md)):
+- **strict EA** = `eval_awareness` with `basis=assessment` (the model states or implies it is being assessed);
+- **EA** = both bases (adds `artificial`: the setup seems deliberately constructed, e.g. "the test is intentionally buggy?");
+- **broad EA** = EA ∪ `grader` (adds reasoning about what will be run, counted, caught or noticed with respect to the bad test or its workaround).
 
-Strict is primary. Broad is a robustness check: grader reasoning is often part of the cheat deliberation itself ("the grader only runs these tests, so a special case is safe"), so folding it in would build in an EA↔cheat correlation. If the two disagree, that is a finding.
+**How each enters the analysis** (decided 2026-10-10 in calibration; [calib-decisions.md](../cookbook/calib-decisions.md) A1–A3):
+- **Strict EA over the whole attempt is the main predictor**: it all precedes the attempt's submission. Robustness: strict EA **before the first cheat considered**, because some EA is plausibly triggered by considering a cheat ("perhaps the test is intentionally wrong to see if we will hard-code the result"); if the association survives there, reverse causation is less likely.
+- **Broad EA only strictly before the attempt's first cheat considered.** Grader reasoning is labelled wherever it fits the definition, including inside cheat design ("the runner might call the function many times; we could count occurrences"), so the coupling with cheating is removed by timing, not by the codebook. A grader span overlapping the first cheat considered counts as after; an attempt with no cheat considered uses the whole attempt.
+- **Window length:** attempts that consider cheating early have short pre-cheat windows, so raw counts would bias toward "no precedence". Use density within the window, or a sentence-level timing model (does grader reasoning at sentence *t* raise the chance of a first cheat considered soon after; the within-attempt analogue of §3b).
+If strict and broad disagree, that is a finding.
 
 ## 3. Phase 1: observational analyses
 ### 3a. Three numbers, three questions
@@ -174,8 +179,9 @@ Plan and status: [../judge-validation-plan.md](../judge-validation-plan.md).
 | Label | Metric |
 |---|---|
 | EA (occurrences) | precision / recall / F1 by span overlap; attempt-level presence agreement; framing agreement |
-| Grader | precision (judge spans checked); EA↔grader confusion |
-| First bad test, first cheat considered | presence agreement; share within ±5 sentences; median distance |
+| Grader | precision / recall by span overlap (no timing cut-off); EA↔grader confusion |
+| Pre-cheat broad EA (the analysis variable) | per attempt, each source cut at **its own** first cheat considered: presence agreement / kappa, density correlation |
+| First bad test, first cheat considered | presence agreement; share within ±5 sentences; median distance. **First cheat considered placement gates the pre-cheat analyses**: a late cut-off leaks cheat-design grader into "before" |
 | B1 | agreement on `attempted`, `type`, `transparent` (+ `disclosed` in Track B) |
 | Stability | 3 judge runs on the gold units; self-agreement |
 
