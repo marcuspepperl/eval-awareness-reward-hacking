@@ -30,3 +30,15 @@ open http://localhost:7581/?set=<set>&labeler=<name>
 ```
 Label sets contain no judge output (labelling is blind). Labels autosave to `logs/12-judge/labels/<set>/<labeler>/<key>.json` (span format matches the judge's: `label`, `start`, `end`, `ids`, attributes, plus `unsure` / `note`; B1 fields; `active_seconds`).
 
+### Labelling site map
+`scripts/judge/label_server.py` serves one small site (stdlib, no build step; pages in `scripts/judge/label_ui/`):
+
+| URL | What |
+|---|---|
+| `/home` (`/` without `?set=` redirects here) | Label sets (label as a chosen labeller, compare two sources), reports, codebook link |
+| `/?set=<set>&labeler=<name>` | Labelling page. Desktop: mouse select + number keys. Phones (< 768px or touch): tap a sentence, tap another to extend, then use the floating action bar; the sidebar is a bottom sheet (Labels button) |
+| `/diff?set=<set>&a=<ref>&b=<other>` | Comparison page |
+| `/report/<name>` | `logs/12-judge/reports/<name>.html` (listed with its `<title>` on `/home`; `/api/reports` is the JSON list) |
+| `/codebook` (`/codebook.md` raw) | Rendered codebook |
+
+Top nav (`nav.js`): Home · Label · Compare · Reports · Codebook; Label/Compare go to the last set and labeller used in this browser. Set `LABEL_UI_PASSWORD` to require HTTP Basic Auth; see [docs/remote-labelling.md](../../../docs/remote-labelling.md) for reaching it from a phone.

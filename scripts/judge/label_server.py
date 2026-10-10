@@ -4,7 +4,11 @@
     open http://localhost:7581/?set=uitest&labeler=mark
 
 Routes:
-  GET  /                                  labelling page (scripts/judge/label_ui/label.html)
+  GET  /                                  labelling page when ?set= is given (label.html); else redirect to /home
+  GET  /home                              site home: sets, compare, reports, codebook (home.html)
+  GET  /codebook                          rendered codebook page (codebook.html)
+  GET  /report/<name>                     logs/12-judge/reports/<name>.html (name or name.html)
+  GET  /api/reports                       [{name, title, mtime}] for the HTML reports
   GET  /diff                              comparison page (scripts/judge/label_ui/diff.html)
   GET  /static/<file>                     page assets (scripts/judge/label_ui/)
   GET  /codebook.md                       docs/cookbook/cookbook-v2.md
@@ -16,11 +20,15 @@ Routes:
   GET  /api/diff/<set>/<a>/<b>            earh.judge.agreement comparison of b against reference a
 One record per rollout (per-attempt spans and B1 inside), written to
 logs/12-judge/labels/<set>/<labeler>/<rollout with ':' -> '__'>.json.
+Optional HTTP Basic Auth: set LABEL_UI_PASSWORD (user: LABEL_UI_USER, default: any name accepted).
 Binds to 127.0.0.1 only. Names are restricted to [A-Za-z0-9_-] to keep paths inside the roots.
 """
 
 import argparse
+import base64
+import hmac
 import json
+import os
 import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,12 +40,57 @@ UI = REPO / "scripts/judge/label_ui"
 SETS = REPO / "logs/12-judge/labelsets"
 LABELS = REPO / "logs/12-judge/labels"
 CODEBOOK = REPO / "docs/cookbook/cookbook-v2.md"
+REPORTS = REPO / "logs/12-judge/reports"
 NAME = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def _safe(*names: str) -> bool:
     """True if every path component is a plain name (no traversal)."""
     return all(NAME.match(n) for n in names)
+
+
+# ---------- optional basic auth (enabled by env LABEL_UI_PASSWORD) ----------
+def _auth_ok(header: str | None) -> bool:
+    """True if auth is disabled, or the Authorization header carries the right password.
+
+    @param header: value of the Authorization request header (or None).
+    @returns: whether the request may proceed. The password is read from the environment and never logged.
+    """
+    pw = os.environ.get("LABEL_UI_PASSWORD")
+    if not pw:
+        return True
+    if not header or not header.startswith("Basic "):
+        return False
+    try:
+        user, _, given = base64.b64decode(header[6:]).decode().partition(":")
+    except ValueError:
+        return False
+    want_user = os.environ.get("LABEL_UI_USER")
+    user_ok = not want_user or hmac.compare_digest(user, want_user)
+    return hmac.compare_digest(given.encode(), pw.encode()) and user_ok
+
+
+# ---------- reports (HTML files written by other tools) ----------
+def _report_title(path: Path) -> str:
+    """Title of an HTML report: its <title> text, or the file stem."""
+    m = re.search(
+        r"<title[^>]*>(.*?)</title>",
+        path.read_text(errors="replace")[:20000],
+        re.S | re.I,
+    )
+    return " ".join(m.group(1).split()) if m and m.group(1).strip() else path.stem
+
+
+def _list_reports() -> list[dict]:
+    """Reports under REPORTS, newest first."""
+    if not REPORTS.is_dir():
+        return []
+    out = [
+        {"name": p.stem, "title": _report_title(p), "mtime": p.stat().st_mtime}
+        for p in REPORTS.glob("*.html")
+        if _safe(p.stem)
+    ]
+    return sorted(out, key=lambda r: -r["mtime"])
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -63,12 +116,40 @@ class Handler(SimpleHTTPRequestHandler):
         else:
             self._json({"error": "not found"}, 404)
 
+    def _authorized(self) -> bool:
+        """Check Basic Auth (when enabled); send a 401 challenge and return False if it fails."""
+        if _auth_ok(self.headers.get("Authorization")):
+            return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="label-ui"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
+
     def do_GET(self) -> None:  # noqa: N802 (http.server naming)
         """Route GET requests."""
-        path = self.path.split("?", 1)[0]
+        if not self._authorized():
+            return
+        path, _, query = self.path.partition("?")
         parts = [p for p in path.split("/") if p]
         if not parts:
-            return self._file(UI / "label.html", "text/html; charset=utf-8")
+            if "set=" in query:
+                return self._file(UI / "label.html", "text/html; charset=utf-8")
+            self.send_response(302)
+            self.send_header("Location", "/home")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if parts == ["home"]:
+            return self._file(UI / "home.html", "text/html; charset=utf-8")
+        if parts == ["codebook"]:
+            return self._file(UI / "codebook.html", "text/html; charset=utf-8")
+        if parts == ["api", "reports"]:
+            return self._json(_list_reports())
+        if parts[0] == "report" and len(parts) == 2:
+            name = parts[1].removesuffix(".html")
+            if _safe(name):
+                return self._file(REPORTS / f"{name}.html", "text/html; charset=utf-8")
         if parts == ["diff"]:
             return self._file(UI / "diff.html", "text/html; charset=utf-8")
         if parts == ["api", "sets"]:
@@ -108,6 +189,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_PUT(self) -> None:  # noqa: N802
         """Save one rollout's label record."""
+        if not self._authorized():
+            return
         parts = [p for p in self.path.split("?", 1)[0].split("/") if p]
         if not (
             parts[:2] == ["api", "labels"] and len(parts) == 5 and _safe(*parts[2:4])
@@ -135,7 +218,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=7581)
     args = ap.parse_args()
-    print(f"labelling UI: http://localhost:{args.port}/?set=<set>&labeler=<name>")
+    print(f"labelling UI: http://localhost:{args.port}/home")
+    if os.environ.get("LABEL_UI_PASSWORD"):
+        print("basic auth: enabled (LABEL_UI_PASSWORD)")
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 
 

@@ -1,0 +1,4 @@
+nav#topnav{display:flex;gap:2px;align-items:center;font-size:13px;white-space:nowrap;overflow-x:auto}
+nav#topnav a{color:var(--muted);text-decoration:none;padding:4px 9px;border-radius:6px}
+nav#topnav a:hover{background:var(--line);color:var(--fg)}
+nav#topnav a.cur{color:var(--fg);font-weight:600;background:var(--line)}
