@@ -78,7 +78,12 @@ def compare_attempt(order: dict[str, int], a: dict | None, b: dict | None) -> di
                 rec = {**x[2], "src": src, "status": status}
                 if label == "eval_awareness" and hit:
                     best = max(hit, key=lambda y: min(x[1], y[1]) - max(x[0], y[0]))
-                    rec["framing_match"] = best[2].get("framing") == x[2].get("framing")
+                    bx, by = x[2], best[2]
+                    if bx.get("basis") and by.get("basis"):
+                        rec["basis_match"] = bx["basis"] == by["basis"]
+                    # framing applies to basis=assessment only (codebook v2); compare when both give one
+                    if bx.get("framing") and by.get("framing"):
+                        rec["framing_match"] = by["framing"] == bx["framing"]
                 spans.append(rec)
     first = {}
     for label in FIRST_LABELS:
@@ -176,6 +181,13 @@ def compare_sources(set_data: dict, a: dict[str, dict], b: dict[str, dict]) -> d
         if s.get("framing_match") is not None and s["src"] == "a"
     ]
     metrics["eval_awareness"]["framing_agreement"] = sum(fm) / len(fm) if fm else None
+    bm = [
+        s["basis_match"]
+        for r in both
+        for s in r["spans"]
+        if s.get("basis_match") is not None and s["src"] == "a"
+    ]
+    metrics["eval_awareness"]["basis_agreement"] = sum(bm) / len(bm) if bm else None
     for label in FIRST_LABELS:
         fs = [r["first"][label] for r in both]
         pres = sum((f["a"] is None) == (f["b"] is None) for f in fs)

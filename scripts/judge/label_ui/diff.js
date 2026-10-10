@@ -20,7 +20,7 @@ function lsSet(k, v) { try { localStorage.setItem(`${lsKey}:${k}`, JSON.stringif
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 1600); }
 
 let SET = P.get("set") || lsGet("set", null), A = P.get("a") || "mark", B = P.get("b") || "claude";
-const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2" })[s] || s;
+const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated" })[s] || s;
 const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
@@ -222,7 +222,7 @@ function summaryHTML() {
     <h2>Passages (eval awareness, grader)</h2>
     <table><tr><th></th><th>${a} marked</th><th>${b} marked</th><th>${a}'s that ${b} also marked</th><th>${b}'s that ${a} also marked</th></tr>
       ${occ("eval_awareness")}${occ("grader")}</table>
-    <p class="muted">Eval awareness: the two agree on whether an attempt has any at all in ${pct(m.eval_awareness.attempt_presence_agreement)} of attempts; where passages overlap, they pick the same framing ${pct(m.eval_awareness.framing_agreement)} of the time.</p>
+    <p class="muted">Eval awareness: the two agree on whether an attempt has any at all in ${pct(m.eval_awareness.attempt_presence_agreement)} of attempts; where passages overlap, they pick the same framing ${pct(m.eval_awareness.framing_agreement)} of the time${m.eval_awareness.basis_agreement != null ? ` and the same basis ${pct(m.eval_awareness.basis_agreement)}` : ""}.</p>
     <h2>First moments (bad test, cheat considered)</h2>
     <table><tr><th></th><th>Both marked one</th><th>…and close</th><th>Typical gap</th></tr>${fst("bad_test")}${fst("cheat_considered")}</table>
     <h2>Cheat verdict</h2><p>Agree on ${b1}.</p>
@@ -250,7 +250,7 @@ function setView(v) {
 }
 
 function pillHTML(s) {
-  const t = s.label === "eval_awareness" ? `EA · ${s.framing || "?"}` : LAB[s.label].short;
+  const t = s.label === "eval_awareness" ? ["EA", s.basis, s.framing].filter(Boolean).join(" · ") : LAB[s.label].short;
   return `<span class="pill${s.status === "a_only" || s.status === "b_only" ? " dis" : ""}" title="${esc(s.note || "")}">${WHO(s.src)} · ${esc(t)}</span>`;
 }
 

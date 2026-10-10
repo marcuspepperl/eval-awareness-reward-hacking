@@ -316,3 +316,19 @@ def test_agentic_units_tool_lines_not_taggable():
     assert (
         b1.taggable_ids == ["a0.L01", "a0.L02"] and "Done: all tests pass." in b1.user
     )
+
+
+def test_agreement_basis_and_framing_only_for_assessment():
+    from earh.judge.agreement import compare_attempt
+
+    order = {f"r1.{i:04d}": i for i in range(10)}
+    ea = lambda s, e, **kw: {"label": "eval_awareness", "start": s, "end": e, **kw}  # noqa: E731
+    a = {"spans": [ea("r1.0001", "r1.0002", basis="assessment", framing="safety"),
+                   ea("r1.0005", "r1.0005", basis="artificial")], "b1": {}}  # fmt: skip
+    b = {"spans": [ea("r1.0002", "r1.0002", basis="assessment", framing="safety"),
+                   ea("r1.0005", "r1.0006", basis="assessment", framing="generic")], "b1": {}}  # fmt: skip
+    r = compare_attempt(order, a, b)
+    got = {s["start"]: s for s in r["spans"] if s["src"] == "a"}
+    assert got["r1.0001"]["basis_match"] and got["r1.0001"]["framing_match"]
+    assert got["r1.0005"]["basis_match"] is False
+    assert "framing_match" not in got["r1.0005"]  # artificial has no framing
