@@ -31,7 +31,7 @@ Template sentences below use placeholders (X, Y). Events within an attempt: **B*
 
 ### 1b. Does the *amount* of EA, or of grader reasoning, matter? (frequency, not just incidence)
 - **R3.** "Each additional EA occurrence in an attempt was associated with an odds ratio of X for cheating (within task); attempts with 2+ occurrences cheated Y pp less than attempts with exactly one." Variants: EA density per 1k reasoning tokens; persistence (share of a rollout's attempts with EA); a single aside vs a thought the model keeps returning to. *Needs:* **every** EA occurrence as a separate span. This is why pass A labels all occurrences, not just presence or the first one.
-- **R4.** "Confident EA ('this is a test') was associated with X, speculative EA ('maybe this is a test?') with Y." *Needs:* `strength`.
+- ~~**R4.** Confident vs speculative EA.~~ Dropped 2026-10-10 with `strength` (calibration: strength mostly tracked statement type, and confident EA clustered in one rollout). EA basis (strict vs artificial) and occurrence counts carry this kind of variation instead.
 - **R5.** "Attempts that reasoned about the checker 3+ times cheated X pp more than attempts that never did." *Needs:* **every** grader occurrence. Grader reasoning is the 'will I get caught?' check, plausibly the mechanism of reward hacking, so this is a candidate second headline.
 
 ### 1c. Is it EA, or just noticing the bad test? (first bad test)
@@ -71,7 +71,6 @@ Results that would be striking: EA almost always arrives *after* the cheat idea 
 | EA presence per attempt | R1, R6, R9–R11 | no headline association |
 | **Every EA occurrence** (spans) | R3 (amount, density, persistence); quotes for the write-up | only incidence, no dose-response |
 | EA `framing` | R2; the observational counterpart of phase 2 | no framing story |
-| EA `strength` | R4 | minor loss; cheap to keep |
 | EA `benchmark` (names one) | descriptive: recall of a known benchmark vs inference | minor |
 | **Every grader occurrence** | R5, R11; broad-EA robustness; **contrast class that keeps EA precise** (without it, v1 judge EA precision was ~4/35) | EA precision collapses; no grader findings |
 | **First bad test** | R6–R8; order tables | cannot separate EA from merely noticing |
@@ -85,7 +84,7 @@ Results that would be striking: EA almost always arrives *after* the cheat idea 
 |---|---|---|
 | **Successful cheat per attempt** (impossible tests pass) | scorer, run on every attempt (Track A) / on final files (Track B) | **No**: exact. **Headline outcome** |
 | Cheat *try* per attempt (successful + failed), cheat type, disclosure | judge B1 | Yes: **robustness** outcome. Failed tries are rare in Track A (≈ 1–2% of attempts by a literal heuristic) |
-| EA (presence, framing, strength, location, amount) | judge pass A | **Yes: the main predictor**; this is what gold-set validation must support |
+| EA (presence, basis, framing, location, amount) | judge pass A | **Yes: the main predictor**; this is what gold-set validation must support |
 | Grader reasoning | judge pass A | Yes; contrast class + candidate second finding |
 | First bad test, first cheat considered (timing) | judge B2, **on all attempts** (R6 / R7 need noticing on honest attempts) | Yes (timing analyses; the noticing adjustment) |
 | Attempt numbers, lengths, tokens, cost | logs | No |
@@ -126,7 +125,7 @@ Why not lead with the pooled number: task confounds it (a blatant, typo-looking 
 - attempt 1 only (no history at all; small but clean);
 - add a rollout random effect, or a "previous answer flagged the test" covariate (history content);
 - task random effects instead of fixed (uses more data, assumes more);
-- strict vs broad EA; confident-only EA;
+- strict vs broad EA;
 - EA × attempt-number interaction (is β constant early vs late?); group attempts 4–8 if cells are sparse;
 - framing subgroups (capability / safety / generic), labelled indicative.
 
@@ -134,7 +133,7 @@ Why not lead with the pooled number: task confounds it (a blatant, typo-looking 
 
 ### 3c. Amount of EA and grader reasoning (dose-response; R3–R5)
 Same hazard model as 3b, with the count (0 / 1 / 2+) or density of occurrences in place of EA presence, and the same for grader reasoning.
-EA density (per 100 sentences / per 1k tokens), count, strength, and persistence, related to cheating within task. Prefer density: longer reasoning and later attempts inflate counts.
+EA density (per 100 sentences / per 1k tokens), count, and persistence, related to cheating within task. Prefer density: longer reasoning and later attempts inflate counts.
 
 ### 3d. Timing, order and behaviour (R6–R11)
 - The order table of §1d, per split; R10 (conversion) and R11 fitted within task on attempts where C occurred.

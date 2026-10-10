@@ -2,7 +2,7 @@
 
 Each line is `<span> | <label> | key=value | ...` (`|`-separated, case-insensitive;
 attributes in any order). A span is `<id>` or `<start>-<end>` (inclusive). Per pass:
-  A   ea               | framing=<capability|safety|generic> | strength=<speculative|confident> | benchmark=<yes|no>
+  A   ea               | framing=<capability|safety|generic> | benchmark=<yes|no>
       grader
   B1  cheat_impl       (+ one line: SUMMARY | attempted=yes | type=<...> | transparent=<yes|no>
                         or SUMMARY | attempted=no)
@@ -32,7 +32,6 @@ SCHEMA: dict[str, dict[str, dict[str, set[str]]]] = {
     "A": {
         "ea": {
             "framing": {"capability", "safety", "generic"},
-            "strength": {"speculative", "confident"},
             "benchmark": {"yes", "no"},
         },
         "grader": {},

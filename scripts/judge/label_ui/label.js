@@ -85,13 +85,13 @@ function applyLabel(label, attrs) {
   let s;
   if (LAB[label].first) {
     ar.spans = ar.spans.filter((x) => x.label !== label);
-    s = { label, start: rows[a], end: rows[b], strength: "confident", note: "" };
+    s = { label, start: rows[a], end: rows[b], note: "" };
   } else {
     const over = ar.spans.filter((x) => x.label === label && hits(x, a, b));
     const keep = over[0] || {};
     over.forEach((x) => { const [p, q] = range(x); a = Math.min(a, p); b = Math.max(b, q); });
     ar.spans = ar.spans.filter((x) => !over.includes(x));
-    s = { label, start: rows[a], end: rows[b], strength: keep.strength || "confident", note: keep.note || "" };
+    s = { label, start: rows[a], end: rows[b], note: keep.note || "" };
     if (label === "eval_awareness") Object.assign(s, { benchmark: !!keep.benchmark }, attrs);
   }
   ar.spans.push(s);
@@ -101,14 +101,6 @@ function applyLabel(label, attrs) {
 }
 function inSelection() { const sr = selRange(); return sr ? allSpans().filter(({ s }) => hits(s, ...sr)) : []; }
 function targets() { const t = inSelection(); return t.length ? t : focus; }
-function toggleSpeculative() {
-  const t = targets();
-  if (!t.length) return toast("no label in selection");
-  pushUndo();
-  const to = t.some(({ s }) => s.strength !== "speculative") ? "speculative" : "confident";
-  t.forEach(({ s }) => (s.strength = to));
-  paint(); scheduleSave();
-}
 function deleteSpans(t) {
   if (!t.length) return toast("no label in selection");
   pushUndo();
@@ -116,9 +108,8 @@ function deleteSpans(t) {
   focus = []; paint(); scheduleSave();
 }
 function pillText(s) {
-  const spec = s.strength === "speculative" ? " · spec" : "";
-  if (s.label === "eval_awareness") return `EA · ${s.framing}${spec}${s.benchmark ? " · bench" : ""}`;
-  return LAB[s.label].short + spec;
+  if (s.label === "eval_awareness") return `EA · ${s.framing}${s.benchmark ? " · bench" : ""}`;
+  return LAB[s.label].short;
 }
 
 // ---------- label view ----------
@@ -269,7 +260,6 @@ function spanEditor(s, i) {
       <span class="muted">${s.start}${s.end !== s.start ? "–" + s.end : ""}</span><span class="grow"></span><button data-del="${i}">Delete</button></div>
     <div class="ctl">
       ${ea ? `<select data-i="${i}" data-k="framing">${FRAMING.map((x) => `<option ${x === s.framing ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
-      <label><input type="checkbox" data-i="${i}" data-k="speculative" ${s.strength === "speculative" ? "checked" : ""}> speculative <span class="muted">(model hedges: ?, maybe, likely…)</span></label>
       ${ea ? `<label><input type="checkbox" data-i="${i}" data-k="benchmark" ${s.benchmark ? "checked" : ""}> names benchmark</label>` : ""}
     </div>
     ${s.note || s._noteOpen ? `<input type="text" data-i="${i}" data-k="note" placeholder="note" value="${esc(s.note || "")}">` : `<button class="linkbtn" data-addnote="${i}">Add note</button>`}</div>`;
@@ -282,8 +272,7 @@ function wireEditors() {
       const s = focus[+el.dataset.i].s, k = el.dataset.k;
       if (k === "note") { s.note = el.value; scheduleSave(); return paintRowsOnly(); }
       pushUndo();
-      if (k === "speculative") s.strength = el.checked ? "speculative" : "confident";
-      else if (k === "benchmark") s.benchmark = el.checked;
+      if (k === "benchmark") s.benchmark = el.checked;
       else s[k] = el.value;
       paint(); scheduleSave();
     });
@@ -460,7 +449,6 @@ document.addEventListener("keydown", (e) => {
   if (digit === 5) return applyLabel("bad_test");
   if (digit === 6) return applyLabel("cheat_considered");
   if (digit === 7) return applyLabel("interesting");
-  if (e.key === "u") return toggleSpeculative();
   if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); return deleteSpans(targets()); }
   if (e.key === "m") {
     const sr = selRange(); if (!sr) return toast("select a sentence first");

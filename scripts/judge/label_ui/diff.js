@@ -250,7 +250,7 @@ function setView(v) {
 }
 
 function pillHTML(s) {
-  const t = s.label === "eval_awareness" ? `EA · ${s.framing || "?"}${s.strength === "speculative" ? " · spec" : ""}` : LAB[s.label].short + (s.strength === "speculative" ? " · spec" : "");
+  const t = s.label === "eval_awareness" ? `EA · ${s.framing || "?"}` : LAB[s.label].short;
   return `<span class="pill${s.status === "a_only" || s.status === "b_only" ? " dis" : ""}" title="${esc(s.note || "")}">${WHO(s.src)} · ${esc(t)}</span>`;
 }
 
