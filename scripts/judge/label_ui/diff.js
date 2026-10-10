@@ -78,7 +78,7 @@ async function loadSet() {
 }
 
 async function loadDiff() {
-  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}`);
+  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}${B !== "claude" ? `&b=${encodeURIComponent(B)}` : ""}`);
   lsSet("set", SET);
   cmp = A && B ? await getJSON(`/api/diff/${SET}/${A}/${B}`) : null;
   cur = Math.min(lsGet(`cur:${SET}`, 0), attempts.length - 1);
@@ -217,7 +217,7 @@ function summaryHTML() {
     return `<tr class="click" data-i="${i}"><td>${esc(shortKey(x.key))}</td><td>${sc("eval_awareness")}</td><td>${sc("grader")}</td><td>${fc("bad_test")}</td><td>${fc("cheat_considered")}</td>
       <td class="${bo === false ? "bad-t" : ""}">${esc(b1Text(r.b1.a))}${bo === false ? ` vs ${esc(b1Text(r.b1.b))}` : ""}</td></tr>`;
   }).join("");
-  return `<h2>Mark vs Claude on set “${esc(SET)}”</h2>
+  return `<h2>${esc(a)} vs ${esc(b)} on set “${esc(SET)}”</h2>
     <p>${plural(both.length, "attempt")} labelled by both. Two passages “overlap” if they share at least one sentence. For the first-only labels, “close” means the two starting sentences are at most ${CLOSE} apart.</p>
     <h2>Passages (eval awareness, grader)</h2>
     <table><tr><th></th><th>${a} marked</th><th>${b} marked</th><th>${a}'s that ${b} also marked</th><th>${b}'s that ${a} also marked</th></tr>
