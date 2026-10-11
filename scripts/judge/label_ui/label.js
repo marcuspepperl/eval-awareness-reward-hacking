@@ -537,6 +537,20 @@ $("itemSel").addEventListener("change", (e) => go(+e.target.value));
 $("probBtn").addEventListener("click", () => openDrawer("problem"));
 $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("dClose").addEventListener("click", closeDrawer);
+// Phone: the top bar shows only while scrolling up; font size A−/A+ is remembered.
+function setFs(px) { px = Math.max(12, Math.min(28, px)); lsSet("fs", px); document.documentElement.style.setProperty("--fs", px + "px"); }
+setFs(lsGet("fs", 16));
+$("fsUp").addEventListener("click", () => setFs(lsGet("fs", 16) + 1));
+$("fsDn").addEventListener("click", () => setFs(lsGet("fs", 16) - 1));
+["doc", "itemsView"].forEach((id) => {
+  let last = 0;
+  $(id).addEventListener("scroll", () => {
+    const y = $(id).scrollTop, d = y - last;
+    if (Math.abs(d) < 6) return;
+    last = y;
+    document.body.classList.toggle("hdrshow", d < 0);
+  }, { passive: true });
+});
 $("doc").addEventListener("scroll", () => lsSet(`scroll:${item().rollout}`, $("doc").scrollTop));
 
 // Active labelling time is recorded (for planning the gold-set size) but not shown.

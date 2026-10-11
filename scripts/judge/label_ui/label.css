@@ -129,8 +129,8 @@ body.sheetopen #actbar{display:none!important}
     transform:translateY(105%);transition:transform .18s ease;visibility:hidden}
   body.sheetopen #panel{transform:none;visibility:visible}
   .sheetHead{display:flex!important;justify-content:space-between;align-items:center;margin-bottom:6px}
-  .rows.para{font-size:16px;line-height:1.65}
-  .row{font-size:16px}
+  .rows.para{font-size:var(--fs,16px);line-height:1.65}
+  .row{font-size:var(--fs,16px)}
   .row .id{display:none}
   .rows.para .row.code_block .txt,.row.code_block .txt,.row.code_line .txt{font-size:13px;overflow-x:auto;white-space:pre;min-width:0;flex:1}
   #doc>*{max-width:100%}
@@ -145,4 +145,9 @@ body.sheetopen #actbar{display:none!important}
   #drawer{width:100vw;padding:0 12px 24px}
   #toast{bottom:240px}
   pre.ctx{font-size:12.5px;overflow-x:auto;white-space:pre}
+  /* top bar is hidden until you scroll up */
+  body.touchui header{position:fixed;left:0;right:0;top:0;transform:translateY(-100%);transition:transform .18s ease}
+  body.touchui.hdrshow header{transform:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  body.touchui main{height:100vh;height:100dvh}
+  .fsz{display:inline-flex;gap:4px}
 }
