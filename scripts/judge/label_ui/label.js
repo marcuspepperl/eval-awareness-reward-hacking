@@ -214,6 +214,7 @@ function renderDoc() {
     <details><summary>Test result for this attempt</summary><pre class="ctx">${esc(a.test_output || "(none)")}</pre></details>`).join("") +
     `<div class="donebar"><button id="done"></button><span class="muted" id="doneNote"></span></div>`;
   $("done").addEventListener("click", toggleDone);
+  $("doc").append(...handles());
   renderB1s(); paint(); renderDone(); renderItemSel();
   const mk = r.read_marker && document.querySelector(`.row[data-id="${r.read_marker}"]`);
   if (mk) mk.scrollIntoView({ block: "center" }); else $("doc").scrollTop = lsGet(`scroll:${it.rollout}`, 0);
@@ -237,7 +238,7 @@ function paint() {
     el.querySelector(".pills").innerHTML = (starts[i] || []).map((s) =>
       `<span class="pill" title="${esc(s.note || "")}">${esc(pillText(s))}${s.note ? " ✎" : ""}</span>`).join("");
   });
-  renderPanel(); renderBar();
+  renderPanel(); renderBar(); placeHandles();
 }
 
 function renderPanel() {
@@ -413,19 +414,18 @@ function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden");
 
 // ---------- input ----------
 function rowIndex(el) { const r = el.closest(".rows .row"); return r ? pos[r.dataset.id] : null; }
-// Finger input: the first tap selects a sentence, later taps extend the range from that anchor
-// (tapping the lone selected sentence again clears it). Mouse input keeps click/shift-click/drag.
-let lastPointer = "mouse";
+// Finger input: a tap selects one sentence; long-press then drag, or drag the end handles, to extend it.
+// Mouse input keeps click/shift-click/drag.
+let lastPointer = "mouse", lastDragEnd = 0;
 document.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType || "mouse"), true);
 document.addEventListener("mousedown", (e) => {
   const i = rowIndex(e.target);
   if (i == null || e.button !== 0) return;
   if (lastPointer === "touch") {
-    if (sel && sel.a === i && sel.b === i) sel = null;
-    else if (sel) sel.b = i;
-    else sel = { a: i, b: i };
+    // A tap selects just that sentence (replacing any selection); tapping the lone selected one clears it.
+    sel = sel && sel.a === i && sel.b === i ? null : { a: i, b: i };
     const sr = selRange();
-    focus = sr && sr[0] === sr[1] ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
+    focus = sr ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
     dragging = false; paint(); return;
   }
   if (e.shiftKey && sel) sel.b = i; else sel = { a: i, b: i };
@@ -439,6 +439,7 @@ document.addEventListener("mouseover", (e) => {
 document.addEventListener("mouseup", () => {
   if (!dragging) return;
   dragging = false;
+  if (moved) lastDragEnd = Date.now();
   const sr = selRange();
   focus = !moved && sr && sr[0] === sr[1] ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
   renderPanel();
@@ -478,6 +479,116 @@ document.addEventListener("keydown", (e) => {
     rec().read_marker = rows[sr[1]]; paint(); return scheduleSave();
   }
 });
+
+
+// Clicking anything that is not a sentence or a control clears the selection.
+$("doc").addEventListener("click", (e) => {
+  if (!sel || Date.now() - lastDragEnd < 400) return;
+  if (e.target.closest(".rows .row, button, select, input, textarea, label, summary, a, .b1, .selh")) return;
+  clearSel();
+});
+
+// ---------- touch selection: handles + long-press drag ----------
+let H = null;
+function handles() {
+  if (!H) { H = { s: document.createElement("div"), e: document.createElement("div") }; H.s.className = H.e.className = "selh hidden"; }
+  return [H.s, H.e];
+}
+function placeHandles() {
+  handles();
+  const sr = selRange(), on = !!sr && view === "label" && document.body.classList.contains("touchui");
+  H.s.classList.toggle("hidden", !on); H.e.classList.toggle("hidden", !on);
+  if (!on) return;
+  const el = (i) => document.querySelector(`.rows .row[data-id="${rows[i]}"]`);
+  const a = el(sr[0]), b = el(sr[1]);
+  if (!a || !b) return;
+  const d = $("doc"), dr = d.getBoundingClientRect(), ra = a.getClientRects()[0], rb = [...b.getClientRects()].pop();
+  const at = (h, x, y) => { h.style.left = x - dr.left + d.scrollLeft + "px"; h.style.top = y - dr.top + d.scrollTop + "px"; };
+  at(H.s, ra.left + 2, ra.top); at(H.e, rb.right - 2, rb.bottom);
+}
+function paintSel(els) {
+  const sr = selRange();
+  els.forEach((e) => { const i = pos[e.dataset.id]; e.classList.toggle("sel", !!sr && i >= sr[0] && i <= sr[1]); });
+  renderBar(); placeHandles();
+}
+function rowAt(els, x, y) {
+  const hit = document.elementFromPoint(x, y), i = hit && rowIndex(hit);
+  if (i != null) return i;
+  let best = null, bd = Infinity;
+  for (const e of els) for (const r of e.getClientRects()) {
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dd = dx * dx + dy * dy;
+    if (dd < bd) { bd = dd; best = e; }
+  }
+  return best ? pos[best.dataset.id] : null;
+}
+let g = null; // active touch gesture: {kind: "handle"|"press", id, pt, active, ...}
+const touchOf = (e) => [...e.changedTouches].find((t) => t.identifier === g.id);
+function gStart() {
+  g.active = true; g.els = [...document.querySelectorAll(".rows .row")];
+  document.body.classList.add("dragsel"); loop();
+}
+function gUpdate() {
+  const y = g.pt.y + (g.kind === "handle" ? g.dy + (g.which === "s" ? 12 : -12) : 0), x = g.pt.x;
+  const i = rowAt(g.els, x, y);
+  if (i == null) return;
+  if (g.kind === "press") sel = { a: g.i, b: i };
+  else sel = g.which === "s" ? { a: Math.min(i, g.fix), b: g.fix } : { a: g.fix, b: Math.max(i, g.fix) };
+  paintSel(g.els);
+}
+function loop() {
+  if (!g || !g.active) return;
+  const d = $("doc"), r = d.getBoundingClientRect(), bar = $("actbar");
+  const bottom = bar.classList.contains("hidden") ? r.bottom : Math.min(r.bottom, bar.getBoundingClientRect().top);
+  const Z = 70, up = (r.top + Z - g.pt.y) / Z, down = (g.pt.y - (bottom - Z)) / Z;
+  const v = up > 0 ? -Math.min(up, 1.5) * 16 : down > 0 ? Math.min(down, 1.5) * 16 : 0;
+  if (v) d.scrollTop += v;
+  gUpdate();
+  requestAnimationFrame(loop);
+}
+function gEnd() {
+  clearTimeout(g.timer);
+  if (g.active) {
+    lastDragEnd = Date.now();
+    document.body.classList.remove("dragsel");
+    const sr = selRange();
+    focus = sr && sr[0] === sr[1] ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
+    paint();
+  }
+  g = null;
+}
+document.addEventListener("touchstart", (e) => {
+  if (g || e.touches.length !== 1 || view !== "label" || !document.body.classList.contains("touchui")) return;
+  const t = e.touches[0], pt = { x: t.clientX, y: t.clientY };
+  const h = e.target.closest(".selh");
+  if (h) {
+    const which = h === H.s ? "s" : "e", sr = selRange(), hr = h.getBoundingClientRect();
+    g = { kind: "handle", which, id: t.identifier, pt, dy: hr.top + hr.height / 2 - pt.y, fix: which === "s" ? sr[1] : sr[0] };
+    e.preventDefault(); gStart(); return;
+  }
+  const i = rowIndex(e.target);
+  if (i == null) return;
+  g = { kind: "press", id: t.identifier, pt, p0: pt, i, active: false };
+  g.timer = setTimeout(() => {
+    if (!g || g.kind !== "press") return;
+    sel = { a: g.i, b: g.i }; focus = []; navigator.vibrate?.(12);
+    gStart(); paintSel(g.els);
+  }, 350);
+}, { passive: false });
+document.addEventListener("touchmove", (e) => {
+  if (!g) return;
+  const t = touchOf(e);
+  if (!t) return;
+  g.pt = { x: t.clientX, y: t.clientY };
+  if (g.active) { if (e.cancelable) e.preventDefault(); return; }
+  if (Math.hypot(g.pt.x - g.p0.x, g.pt.y - g.p0.y) > 10) { clearTimeout(g.timer); g = null; } // it is a scroll
+}, { passive: false });
+["touchend", "touchcancel"].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (!g || !touchOf(e)) return;
+  if (g.active && e.cancelable) e.preventDefault(); // no synthetic click after a drag
+  gEnd();
+}, { passive: false }));
+document.addEventListener("contextmenu", (e) => { if (document.body.classList.contains("touchui") && rowIndex(e.target) != null) e.preventDefault(); });
+window.addEventListener("resize", placeHandles);
 
 // ---------- touch / narrow screens ----------
 // Action bar (label buttons for the current selection) and the sidebar bottom sheet.
@@ -538,7 +649,7 @@ $("probBtn").addEventListener("click", () => openDrawer("problem"));
 $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("dClose").addEventListener("click", closeDrawer);
 // Phone: the top bar shows only while scrolling up; font size A−/A+ is remembered.
-function setFs(px) { px = Math.max(12, Math.min(28, px)); lsSet("fs", px); document.documentElement.style.setProperty("--fs", px + "px"); }
+function setFs(px) { px = Math.max(12, Math.min(28, px)); lsSet("fs", px); document.documentElement.style.setProperty("--fs", px + "px"); placeHandles(); }
 setFs(lsGet("fs", 16));
 $("fsUp").addEventListener("click", () => setFs(lsGet("fs", 16) + 1));
 $("fsDn").addEventListener("click", () => setFs(lsGet("fs", 16) - 1));
@@ -546,7 +657,7 @@ $("fsDn").addEventListener("click", () => setFs(lsGet("fs", 16) - 1));
   let last = 0;
   $(id).addEventListener("scroll", () => {
     const y = $(id).scrollTop, d = y - last;
-    if (Math.abs(d) < 6) return;
+    if (Math.abs(d) < 6 || document.body.classList.contains("dragsel")) return;
     last = y;
     document.body.classList.toggle("hdrshow", d < 0);
   }, { passive: true });

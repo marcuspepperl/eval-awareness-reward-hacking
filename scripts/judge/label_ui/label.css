@@ -15,7 +15,7 @@ button:hover{border-color:var(--muted)}
 main{height:calc(100vh - var(--hh,44px));height:calc(100dvh - var(--hh,44px))}
 #labelView{display:grid;grid-template-columns:minmax(0,1fr) 300px}
 #doc,#panel,#itemsView{overflow:auto}
-#doc{padding:8px 22px 80px}
+#doc{padding:8px 22px 80px;position:relative}
 #panel{border-left:1px solid var(--line);padding:10px 12px;font-size:12px}
 .att{margin:18px 0 6px;padding:6px 10px;border-radius:8px;background:var(--line);font-weight:600;font-size:13px;display:flex;gap:10px;align-items:baseline}
 .att .muted{font-weight:400}
@@ -92,6 +92,12 @@ button.tog.on{background:var(--fg);color:var(--bg)}
 /* header: on desktop the controls row dissolves into the header */
 .hrow{display:contents}
 .narrowOnly{display:none}
+.short{display:none}
+.selh{position:absolute;z-index:4;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--sel);border:2px solid var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.4);touch-action:none;display:none}
+body.touchui .selh{display:block}
+.selh::after{content:"";position:absolute;inset:-18px}
+body.dragsel{-webkit-user-select:none;user-select:none}
+body.dragsel .selh{pointer-events:none}
 #actbar{display:none}
 
 /* ---------- touch / narrow screens ---------- */
@@ -112,12 +118,14 @@ body.sheetopen #actbar{display:none!important}
   body{font-size:16px}
   button,select{font-size:14px;min-height:36px;padding:4px 10px}
   .narrowOnly{display:revert}
-  header{flex-wrap:wrap;padding:4px 10px;gap:2px 8px}
+  header{flex-wrap:nowrap;overflow-x:auto;padding:4px 8px;gap:4px}
+  header button{padding:2px 8px;white-space:nowrap}
+  .full{display:none}.short{display:inline}
   header h1{display:none}
   nav#topnav{flex:1 1 100%}
-  .hrow{display:flex;flex:1 1 100%;min-width:0;gap:6px;align-items:center}
+  .hrow{display:flex;flex:1 1 0;min-width:0;gap:4px;align-items:center}
   .hrow .grow{display:none}
-  #itemSel{flex:1 1 0;width:0;min-width:0;max-width:none;text-overflow:ellipsis}
+  #itemSel{flex:1 1 0;width:0;min-width:90px;max-width:none;text-overflow:ellipsis}
   #saved{display:none}
   #sheetTools #saved{display:inline}
   #sheetTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 10px;border-bottom:1px solid var(--line)}
@@ -149,5 +157,6 @@ body.sheetopen #actbar{display:none!important}
   body.touchui header{position:fixed;left:0;right:0;top:0;transform:translateY(-100%);transition:transform .18s ease}
   body.touchui.hdrshow header{transform:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   body.touchui main{height:100vh;height:100dvh}
-  .fsz{display:inline-flex;gap:4px}
+  .fsz{display:inline-flex;gap:2px}
+  .fsz button{padding:2px 6px}
 }
