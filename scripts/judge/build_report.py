@@ -49,6 +49,41 @@ def _inline(s: str) -> str:
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
 
 
+NAMES = {
+    "eval_awareness": "EA",
+    "grader": "grader",
+    "bad_test": "first bad test",
+    "cheat_considered": "first cheat considered",
+}
+
+
+def outcome(verdict: str, r: dict) -> tuple[str, bool]:
+    """Plain-language verdict for one disagreement row, and whether the reference label changes.
+
+    verdict "A" = the reference (A) is right, "B" = the compared source (B) is right.
+    """
+    if not verdict:
+        return "", False
+    if not r:  # no longer a disagreement (already resolved in the reference)
+        return "resolved (now agreed)", False
+    if verdict in ("open", "both ok"):
+        return {"open": "open", "both ok": "fine either way"}[verdict], False
+    label, kind = r.get("label", ""), r.get("kind", "")
+    name, change = NAMES.get(label, label), verdict == "B"
+    if kind in ("basis", "framing"):
+        attrs = (r.get("a") if verdict == "A" else r.get("b")) or [""]
+        return f"EA · {attrs[0]}", change
+    present = (kind == "A only") == (
+        verdict == "A"
+    )  # the side that is right has the label here
+    if label in ("bad_test", "cheat_considered"):
+        return (f"{name} starts here" if present else "not the start"), change
+    if label == "eval_awareness" and present:
+        attrs = (r.get("a") if kind == "A only" else r.get("b")) or [""]
+        return f"EA · {attrs[0]}" if attrs[0] else "EA", change
+    return (name if present else f"not {name}"), change
+
+
 def main() -> None:
     """Build one report page."""
     ap = argparse.ArgumentParser()
@@ -69,15 +104,27 @@ def main() -> None:
     toc, body = [], []
     # Optional sections (in this order); categories without one go last, unheaded.
     sections = t.get("sections", [])
-    cats = sorted(t["categories"], key=lambda c: next((i for i, x in enumerate(sections) if x["id"] == c.get("section")), len(sections)))
+    cats = sorted(
+        t["categories"],
+        key=lambda c: next(
+            (i for i, x in enumerate(sections) if x["id"] == c.get("section")),
+            len(sections),
+        ),
+    )
     seen = set()
     for c in cats:
         sec = next((x for x in sections if x["id"] == c.get("section")), None)
         if sec and sec["id"] not in seen:
             seen.add(sec["id"])
-            n_items = sum(len(x["items"]) for x in cats if x.get("section") == sec["id"])
-            toc.append(f'<li class="sec"><a href="#sec-{sec["id"]}"><b>{html.escape(sec["title"])}</b></a> <span class="muted">({n_items})</span></li>')
-            body.append(f'<h1 class="sech" id="sec-{sec["id"]}">{html.escape(sec["title"])}</h1>{md(sec.get("intro_md", ""))}')
+            n_items = sum(
+                len(x["items"]) for x in cats if x.get("section") == sec["id"]
+            )
+            toc.append(
+                f'<li class="sec"><a href="#sec-{sec["id"]}"><b>{html.escape(sec["title"])}</b></a> <span class="muted">({n_items})</span></li>'
+            )
+            body.append(
+                f'<h1 class="sech" id="sec-{sec["id"]}">{html.escape(sec["title"])}</h1>{md(sec.get("intro_md", ""))}'
+            )
         toc.append(
             f'<li><a href="#{c["id"]}">{html.escape(c["title"])}</a> <span class="k k-{c["kind"]}">{KIND[c["kind"]]}</span> <span class="muted">({len(c["items"])})</span></li>'
         )
@@ -86,17 +133,14 @@ def main() -> None:
             src = sources[it.get("s", "")]
             r = by.get((it.get("s", ""), it["n"], it["ref"]), {})
             link = f"/diff?set={src['set']}&a={src['a']}&b={src['b']}&item={it['n']}&ref={it['ref']}"
-            who = r.get("kind", "")
-            na, nb = src.get("a_name", src["a"]), src.get("b_name", src["b"])
             tag = (
                 f'<span class="k">{html.escape(src["label"])}</span> '
                 if src.get("label")
                 else ""
             )
-            lis.append(f"""<li><div class="ih">{tag}<a class="go" href="{link}">#{it["n"]} · {it["ref"]}</a>
-              <span class="muted">{html.escape(r.get("key", ""))} · {html.escape(r.get("label", ""))} · {html.escape(who)}</span>
-              <span class="muted">{html.escape(na)}: {html.escape(", ".join(r.get("a", [])) or "—")} · {html.escape(nb)}: {html.escape(", ".join(r.get("b", [])) or "—")}</span>
-              {f'<span class="v">verdict: {html.escape(it["verdict"])}</span>' if it.get("verdict") else ""}</div>
+            out, change = outcome(it.get("verdict", ""), r)
+            lis.append(f"""<li><div class="ih">{tag}<a class="go" href="{link}">{it["n"]}.{it["ref"]}</a>
+              {f'<span class="v">verdict: {html.escape(out)}{"*" if change else ""}</span>' if out else ""}</div>
               <div class="q">…{html.escape(r.get("before", "")[-200:])} <mark>{html.escape(r.get("quote", "")[:500])}</mark> {html.escape(r.get("after", "")[:200])}…</div>
               {f'<div class="c">{_inline(it["comment"])}</div>' if it.get("comment") else ""}</li>""")
         body.append(f"""<section id="{c["id"]}"><h2>{html.escape(c["title"])} <span class="k k-{c["kind"]}">{KIND[c["kind"]]}</span></h2>
@@ -116,6 +160,7 @@ h1{{font-size:20px;margin:8px 0}} h2{{font-size:16px;margin:22px 0 6px}} p,li{{l
 </style></head><body><div class="wrap">
 <nav class="top"><a href="/home">Home</a>{"".join(f'<a href="/diff?set={v["set"]}&a={v["a"]}&b={v["b"]}">Compare {html.escape(v.get("label") or v["set"])}</a>' for v in sources.values())}</nav>
 <h1>{html.escape(t["title"])}</h1>{md(t.get("summary_md", ""))}
+<p class="muted">Refs read <b>attempt.label</b> (e.g. 4.gr3 = attempt 4, third grader row in the Diff tab). Verdict = the right label for that passage; <b>*</b> = the reference label changes.</p>
 <h2>Categories</h2><ul>{"".join(toc)}</ul>{"".join(body)}</div></body></html>"""
     REPORTS.mkdir(parents=True, exist_ok=True)
     out = REPORTS / f"{t['name']}.html"
