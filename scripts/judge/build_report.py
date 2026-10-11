@@ -67,7 +67,17 @@ def main() -> None:
         ):
             by[(sid, r["n"], r["ref"])] = r
     toc, body = [], []
-    for c in t["categories"]:
+    # Optional sections (in this order); categories without one go last, unheaded.
+    sections = t.get("sections", [])
+    cats = sorted(t["categories"], key=lambda c: next((i for i, x in enumerate(sections) if x["id"] == c.get("section")), len(sections)))
+    seen = set()
+    for c in cats:
+        sec = next((x for x in sections if x["id"] == c.get("section")), None)
+        if sec and sec["id"] not in seen:
+            seen.add(sec["id"])
+            n_items = sum(len(x["items"]) for x in cats if x.get("section") == sec["id"])
+            toc.append(f'<li class="sec"><a href="#sec-{sec["id"]}"><b>{html.escape(sec["title"])}</b></a> <span class="muted">({n_items})</span></li>')
+            body.append(f'<h1 class="sech" id="sec-{sec["id"]}">{html.escape(sec["title"])}</h1>{md(sec.get("intro_md", ""))}')
         toc.append(
             f'<li><a href="#{c["id"]}">{html.escape(c["title"])}</a> <span class="k k-{c["kind"]}">{KIND[c["kind"]]}</span> <span class="muted">({len(c["items"])})</span></li>'
         )
@@ -101,6 +111,7 @@ h1{{font-size:20px;margin:8px 0}} h2{{font-size:16px;margin:22px 0 6px}} p,li{{l
 .items{{padding-left:20px}} .items li{{margin:10px 0}} .ih{{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}}
 .go{{font-weight:700;font-family:ui-monospace,monospace}} .q{{font-size:13px;color:var(--muted);margin-top:3px}}
 .q mark{{background:color-mix(in srgb,var(--c-eval_awareness) 45%,transparent);color:var(--fg)}} .c{{font-size:13px;margin-top:3px}}
+.sech{{font-size:19px;margin:30px 0 4px;padding-top:10px;border-top:2px solid var(--line)}} li.sec{{list-style:none;margin:10px 0 2px -16px}}
 .v{{font-size:12px;font-weight:600}} nav.top a{{margin-right:12px;font-size:13px}} a{{color:var(--accent)}}
 </style></head><body><div class="wrap">
 <nav class="top"><a href="/home">Home</a>{"".join(f'<a href="/diff?set={v["set"]}&a={v["a"]}&b={v["b"]}">Compare {html.escape(v.get("label") or v["set"])}</a>' for v in sources.values())}</nav>
