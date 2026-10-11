@@ -146,7 +146,7 @@ def main() -> None:
         body.append(f"""<section id="{c["id"]}"><h2>{html.escape(c["title"])} <span class="k k-{c["kind"]}">{KIND[c["kind"]]}</span></h2>
           {md(c.get("recommendation_md", ""))}<ol class="items">{"".join(lis)}</ol></section>""")
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(t["title"])}</title><link rel="stylesheet" href="/static/label.css">
+<title>{html.escape(t["title"])}</title><link rel="stylesheet" href="/static/label.css"><link rel="stylesheet" href="/static/nav.css">
 <style>
 body{{background:var(--bg);color:var(--fg)}} .wrap{{max-width:900px;margin:0 auto;padding:16px}}
 h1{{font-size:20px;margin:8px 0}} h2{{font-size:16px;margin:22px 0 6px}} p,li{{line-height:1.5;font-size:14px}}
@@ -156,12 +156,12 @@ h1{{font-size:20px;margin:8px 0}} h2{{font-size:16px;margin:22px 0 6px}} p,li{{l
 .go{{font-weight:700;font-family:ui-monospace,monospace}} .q{{font-size:13px;color:var(--muted);margin-top:3px}}
 .q mark{{background:color-mix(in srgb,var(--c-eval_awareness) 45%,transparent);color:var(--fg)}} .c{{font-size:13px;margin-top:3px}}
 .sech{{font-size:19px;margin:30px 0 4px;padding-top:10px;border-top:2px solid var(--line)}} li.sec{{list-style:none;margin:10px 0 2px -16px}}
-.v{{font-size:12px;font-weight:600}} nav.top a{{margin-right:12px;font-size:13px}} a{{color:var(--accent)}}
+.v{{font-size:12px;font-weight:600}} a{{color:var(--accent)}}
 </style></head><body><div class="wrap">
-<nav class="top"><a href="/home">Home</a>{"".join(f'<a href="/diff?set={v["set"]}&a={v["a"]}&b={v["b"]}">Compare {html.escape(v.get("label") or v["set"])}</a>' for v in sources.values())}</nav>
+
 <h1>{html.escape(t["title"])}</h1>{md(t.get("summary_md", ""))}
 <p class="muted">Refs read <b>attempt.label</b> (e.g. 4.gr3 = attempt 4, third grader row in the Diff tab). Verdict = the right label for that passage; <b>*</b> = the reference label changes.</p>
-<h2>Categories</h2><ul>{"".join(toc)}</ul>{"".join(body)}</div></body></html>"""
+<h2>Categories</h2><ul>{"".join(toc)}</ul>{"".join(body)}</div><script src="/static/nav.js"></script></body></html>"""
     REPORTS.mkdir(parents=True, exist_ok=True)
     out = REPORTS / f"{t['name']}.html"
     out.write_text(page)
