@@ -117,11 +117,12 @@ let refOf = {}, refAt = {};
 function buildRefs(a) {
   refOf = {}; refAt = {};
   const pos = Object.fromEntries(a.reasoning.map((s, i) => [s.id, i]));
+  const order = a.reasoning.map((s) => s.id);
   Object.keys(ABBR).forEach((label) => {
     const sp = cmp.attempts[a.key].spans.filter((s) => s.label === label).sort((x, y) => (pos[x.start] ?? 0) - (pos[y.start] ?? 0));
     const rows = [];
     sp.forEach((s) => {
-      const ids = new Set(s.ids || [s.start]);
+      const ids = new Set(s.ids && s.ids.length ? s.ids : order.slice(pos[s.start], (pos[s.end] ?? pos[s.start]) + 1));
       let row = rows.find((r) => [...ids].some((i) => r.ids.has(i)));
       if (!row) { row = { ids: new Set(), spans: [] }; rows.push(row); }
       ids.forEach((i) => row.ids.add(i)); row.spans.push(s);
@@ -259,9 +260,13 @@ function setView(v) {
   v === "summary" ? renderSummary() : (render(), ($("doc").scrollTop = 0));
 }
 
+const spanLen = (s) => { const p = posNow; return p[s.end] != null && p[s.start] != null ? p[s.end] - p[s.start] + 1 : 1; };
+const spanRange = (s) => (s.end && s.end !== s.start ? `${s.start}–${s.end.split(".")[1]}` : s.start);
+let posNow = {};
 function pillHTML(s) {
   const t = s.label === "eval_awareness" ? ["EA", s.basis, s.framing].filter(Boolean).join(" · ") : LAB[s.label].short;
-  return `<span class="pill${s.status === "a_only" || s.status === "b_only" ? " dis" : ""}" title="${esc(s.note || "")}">${WHO(s.src)} · ${esc(t)}</span>`;
+  const n = spanLen(s);
+  return `<span class="pill src-${s.src}${s.status === "a_only" || s.status === "b_only" ? " dis" : ""}" title="${esc(spanRange(s))}${s.note ? " · " + esc(s.note) : ""}">${WHO(s.src)} · ${esc(t)}${n > 1 ? ` · ${n} sent.` : ""}</span>`;
 }
 
 function b1Text(b) {
@@ -281,6 +286,7 @@ function render() {
   buildRefs(a);
   const spans = spansFor(a.key);
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
+  posNow = pos;
   const cover = {}, starts = {};
   spans.forEach((s) => {
     const x = pos[s.start], y = pos[s.end];
@@ -322,6 +328,7 @@ function render() {
     <div class="rows para">${html}</div>
     <h3>Submitted answer</h3>${code}`;
   renderPanel(a, spans, pos);
+  $("keyA").textContent = NAME(A); $("keyB").textContent = NAME(B);
   lsSet(`cur:${SET}`, cur);
 }
 
@@ -380,8 +387,15 @@ function sentHTML(s, cov, st) {
     const agree = cov.find((x) => x.status === "agree" || x.status === "na"), bOnly = cov.find((x) => x.status === "b_only"), aOnly = cov.find((x) => x.status === "a_only");
     if (agree) style += `background:var(--c-${agree.label});`;
     else if (bOnly || aOnly) { const x = bOnly || aOnly; cls += " only-one"; style += `--hl:var(--c-${x.label});`; }
+    // which source covers this sentence: bar under = reference (A), bar over = compared source (B)
+    const ca = cov.find((x) => x.src === "a"), cb = cov.find((x) => x.src === "b");
+    const bars = [];
+    if (ca) bars.push(`inset 0 -3px 0 var(--c-${ca.label})`);
+    if (cb) bars.push(`inset 0 3px 0 var(--c-${cb.label})`);
+    if (bars.length) style += `box-shadow:${bars.join(",")};`;
   }
-  return `<span class="${cls}" data-id="${s.id}" title="${s.id}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${notesAt(s.id)}`;
+  const tip = [s.id].concat((cov || []).map((x) => `${WHO(x.src)}: ${LAB[x.label].short} ${spanRange(x)}`)).join("\n");
+  return `<span class="${cls}" data-id="${s.id}" title="${esc(tip)}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${notesAt(s.id)}`;
 }
 
 function renderPanel(a, spans, pos) {

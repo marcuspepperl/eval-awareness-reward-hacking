@@ -42,11 +42,17 @@ def load(set_name: str, src: str) -> dict[str, dict]:
 
 def rows_for(label: str, sa: list, sb: list, pos: dict) -> list[dict]:
     """Merge both sources' spans of one label into overlap rows, in reading order (Diff tab refs)."""
+    seq = sorted(pos, key=pos.get)
     items = [("a", s) for s in sa] + [("b", s) for s in sb]
     items.sort(key=lambda x: pos.get(x[1]["start"], 0))
     rows: list[dict] = []
     for src, s in items:
-        ids = set(s.get("ids") or [s["start"]])
+        ids = set(
+            s.get("ids")
+            or seq[
+                pos[s["start"]] : pos.get(s.get("end", s["start"]), pos[s["start"]]) + 1
+            ]
+        )
         row = next((r for r in rows if r["ids"] & ids), None)
         if row is None:
             row = {"ids": set(), "a": [], "b": []}

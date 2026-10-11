@@ -62,7 +62,9 @@ def main() -> None:
     }  # fmt: skip
     by = {}
     for sid, src in sources.items():
-        for r in json.loads((TRIAGE / f"{src['set']}-{src['a']}-vs-{src['b']}.json").read_text()):
+        for r in json.loads(
+            (TRIAGE / f"{src['set']}-{src['a']}-vs-{src['b']}.json").read_text()
+        ):
             by[(sid, r["n"], r["ref"])] = r
     toc, body = [], []
     for c in t["categories"]:
@@ -76,7 +78,11 @@ def main() -> None:
             link = f"/diff?set={src['set']}&a={src['a']}&b={src['b']}&item={it['n']}&ref={it['ref']}"
             who = r.get("kind", "")
             na, nb = src.get("a_name", src["a"]), src.get("b_name", src["b"])
-            tag = f'<span class="k">{html.escape(src["label"])}</span> ' if src.get("label") else ""
+            tag = (
+                f'<span class="k">{html.escape(src["label"])}</span> '
+                if src.get("label")
+                else ""
+            )
             lis.append(f"""<li><div class="ih">{tag}<a class="go" href="{link}">#{it["n"]} · {it["ref"]}</a>
               <span class="muted">{html.escape(r.get("key", ""))} · {html.escape(r.get("label", ""))} · {html.escape(who)}</span>
               <span class="muted">{html.escape(na)}: {html.escape(", ".join(r.get("a", [])) or "—")} · {html.escape(nb)}: {html.escape(", ".join(r.get("b", [])) or "—")}</span>

@@ -69,6 +69,9 @@ def main() -> None:
                 for o in overlay.get(att["key"], [])
                 if o["ids"][0] in order and o["ids"][-1] in order
             ]
+            seq = [x["id"] for x in att["reasoning"]]
+            for sp in spans:  # full sentence list, so every consumer sees the extent
+                sp["ids"] = seq[order[sp["start"]] : order[sp["end"]] + 1]
             spans.sort(key=lambda s: order[s["start"]])
             b1 = j["summary"] or {}
             attempts[att["key"]] = {

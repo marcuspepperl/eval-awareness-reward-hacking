@@ -72,3 +72,7 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
   #sumDoc table{display:block;overflow-x:auto}
   .rows.para p{font-size:16px}
 }
+
+/* per-sentence source bars (under = reference A, over = compared B) */
+.rows .row{padding-top:2px;padding-bottom:2px}
+.srckey{margin:4px 0 8px}
