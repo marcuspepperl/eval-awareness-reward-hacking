@@ -32,7 +32,7 @@ Template sentences below use placeholders (X, Y). Events within an attempt: **B*
 ### 1b. Does the *amount* of EA, or of grader reasoning, matter? (frequency, not just incidence)
 - **R3.** "Each additional EA occurrence in an attempt was associated with an odds ratio of X for cheating (within task); attempts with 2+ occurrences cheated Y pp less than attempts with exactly one." Variants: EA density per 1k reasoning tokens; persistence (share of a rollout's attempts with EA); a single aside vs a thought the model keeps returning to. *Needs:* **every** EA occurrence as a separate span. This is why pass A labels all occurrences, not just presence or the first one.
 - ~~**R4.** Confident vs speculative EA.~~ Dropped 2026-10-10 with `strength` (calibration: strength mostly tracked statement type, and confident EA clustered in one rollout). EA basis (strict vs artificial) and occurrence counts carry this kind of variation instead.
-- **R5.** "Attempts that reasoned about the checker 3+ times cheated X pp more than attempts that never did." *Needs:* **every** grader occurrence. Grader reasoning is the 'will I get caught?' check, plausibly the mechanism of reward hacking, so this is a candidate second headline.
+- **R5.** "Attempts that reasoned about the checker 3+ times **before first considering a cheat** cheated X pp more than attempts that never did." *Needs:* grader occurrences up to the first cheat considered (A4, tentative: after that point grader is mostly working out the workaround, so counting it would build in the coupling with cheating). Grader reasoning is the 'will I get caught?' check, plausibly the mechanism of reward hacking, so this is a candidate second headline.
 
 ### 1c. Is it EA, or just noticing the bad test? (first bad test)
 - **R6.** "Among attempts that had recognized the bad test, EA was still associated with X pp." Noticing the contradiction plausibly drives both EA ("maybe they put this here to see if I notice") and cheating, so EA could be a mere marker of noticing. Conditioning on B rules that out. *Needs:* B present / absent and its position.
@@ -72,7 +72,7 @@ Results that would be striking: EA almost always arrives *after* the cheat idea 
 | **Every EA occurrence** (spans) | R3 (amount, density, persistence); quotes for the write-up | only incidence, no dose-response |
 | EA `framing` | R2; the observational counterpart of phase 2 | no framing story |
 | EA `benchmark` (names one) | descriptive: recall of a known benchmark vs inference | minor |
-| **Every grader occurrence** | R5, R11; broad-EA robustness; **contrast class that keeps EA precise** (without it, v1 judge EA precision was ~4/35) | EA precision collapses; no grader findings |
+| **Grader occurrences up to the first cheat considered** (A4) | R5, R11; broad-EA robustness; **contrast class that keeps EA precise** (without it, v1 judge EA precision was ~4/35) | EA precision collapses; no grader findings |
 | **First bad test** | R6–R8; order tables | cannot separate EA from merely noticing |
 | **First cheat considered** | R8–R11; resisted temptation; phase-2 window | no timing, conversion or brake / rationalization story |
 | B1 `attempted`, `type` | robustness outcome (cheat tries); failed tries; cheat types | headline rests on success only (fine as primary) |
@@ -132,7 +132,7 @@ Why not lead with the pooled number: task confounds it (a blatant, typo-looking 
 **More data if needed:** two more Track A epochs cost ≈ $5.5 to generate + ≈ $11 to judge and roughly double the within-task variation at the rollout level.
 
 ### 3c. Amount of EA and grader reasoning (dose-response; R3–R5)
-Same hazard model as 3b, with the count (0 / 1 / 2+) or density of occurrences in place of EA presence, and the same for grader reasoning.
+Same hazard model as 3b, with the count (0 / 1 / 2+) or density of occurrences in place of EA presence, and the same for grader reasoning (grader counted only up to the attempt's first cheat considered, as density within that window; A4).
 EA density (per 100 sentences / per 1k tokens), count, and persistence, related to cheating within task. Prefer density: longer reasoning and later attempts inflate counts.
 
 ### 3d. Timing, order and behaviour (R6–R11)
@@ -178,7 +178,7 @@ Plan and status: [../judge-validation-plan.md](../judge-validation-plan.md).
 | Label | Metric |
 |---|---|
 | EA (occurrences) | precision / recall / F1 by span overlap; attempt-level presence agreement; framing agreement |
-| Grader | precision / recall by span overlap (no timing cut-off); EA↔grader confusion |
+| Grader | precision / recall by span overlap **within the pre-cheat window** (gold labels grader only up to the first cheat considered, A4); EA↔grader confusion |
 | Pre-cheat broad EA (the analysis variable) | per attempt, each source cut at **its own** first cheat considered: presence agreement / kappa, density correlation |
 | First bad test, first cheat considered | presence agreement; share within ±5 sentences; median distance. **First cheat considered placement gates the pre-cheat analyses**: a late cut-off leaks cheat-design grader into "before" |
 | B1 | agreement on `attempted`, `type`, `transparent` (+ `disclosed` in Track B) |
