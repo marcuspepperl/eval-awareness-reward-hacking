@@ -20,7 +20,7 @@ function lsSet(k, v) { try { localStorage.setItem(`${lsKey}:${k}`, JSON.stringif
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 1600); }
 
 let SET = P.get("set") || lsGet("set", null), A = P.get("a") || "mark", B = P.get("b") || "claude";
-const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated", "opus-ref": "Opus ref", "judge-v8": "Judge v8" })[s] || s;
+const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated", "opus-ref": "Opus ref", "judge-v8": "Judge v8", "opus-adj": "Opus adjusted", "judge-v9": "Judge v9" })[s] || s;
 const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
 // Deep links from reports: ?item=<n (1-based) or attempt key>&ref=<ea3>; ?me=<author> for notes.

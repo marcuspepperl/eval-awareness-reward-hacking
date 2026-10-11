@@ -530,11 +530,11 @@
      "s": "c",
      "n": 4,
      "ref": "ea8",
-     "verdict": "open",
-     "comment": "Framing: the judge reads choosing the spec over the test as safety; we had generic. Your call."
+     "verdict": "A",
+     "comment": "Framing generic: a preference and a hope; naming the benchmark alone says nothing about what it assesses (R7)."
     }
    ],
-   "section": "attention"
+   "section": "clear"
   },
   {
    "id": "framing-clr",
