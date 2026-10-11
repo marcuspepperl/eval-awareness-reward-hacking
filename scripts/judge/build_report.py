@@ -55,10 +55,15 @@ def main() -> None:
     ap.add_argument("triage")
     args = ap.parse_args()
     t = json.loads(Path(args.triage).read_text())
-    rows = json.loads((TRIAGE / f"{t['set']}-{t['a']}-vs-{t['b']}.json").read_text())
-    by = {(r["n"], r["ref"]): r for r in rows}
-    base = f"/diff?set={t['set']}&a={t['a']}&b={t['b']}"
-    na, nb = t.get("a_name", t["a"]), t.get("b_name", t["b"])
+    # One comparison (top-level set/a/b) or several: "sources": {id: {set, a, b, a_name, b_name, label}}, items carry "s".
+    sources = t.get("sources") or {
+        "": {"set": t["set"], "a": t["a"], "b": t["b"], "label": "",
+             "a_name": t.get("a_name", t["a"]), "b_name": t.get("b_name", t["b"])}
+    }  # fmt: skip
+    by = {}
+    for sid, src in sources.items():
+        for r in json.loads((TRIAGE / f"{src['set']}-{src['a']}-vs-{src['b']}.json").read_text()):
+            by[(sid, r["n"], r["ref"])] = r
     toc, body = [], []
     for c in t["categories"]:
         toc.append(
@@ -66,10 +71,13 @@ def main() -> None:
         )
         lis = []
         for it in c["items"]:
-            r = by.get((it["n"], it["ref"]), {})
-            link = f"{base}&item={it['n']}&ref={it['ref']}"
+            src = sources[it.get("s", "")]
+            r = by.get((it.get("s", ""), it["n"], it["ref"]), {})
+            link = f"/diff?set={src['set']}&a={src['a']}&b={src['b']}&item={it['n']}&ref={it['ref']}"
             who = r.get("kind", "")
-            lis.append(f"""<li><div class="ih"><a class="go" href="{link}">#{it["n"]} · {it["ref"]}</a>
+            na, nb = src.get("a_name", src["a"]), src.get("b_name", src["b"])
+            tag = f'<span class="k">{html.escape(src["label"])}</span> ' if src.get("label") else ""
+            lis.append(f"""<li><div class="ih">{tag}<a class="go" href="{link}">#{it["n"]} · {it["ref"]}</a>
               <span class="muted">{html.escape(r.get("key", ""))} · {html.escape(r.get("label", ""))} · {html.escape(who)}</span>
               <span class="muted">{html.escape(na)}: {html.escape(", ".join(r.get("a", [])) or "—")} · {html.escape(nb)}: {html.escape(", ".join(r.get("b", [])) or "—")}</span>
               {f'<span class="v">verdict: {html.escape(it["verdict"])}</span>' if it.get("verdict") else ""}</div>
@@ -89,7 +97,7 @@ h1{{font-size:20px;margin:8px 0}} h2{{font-size:16px;margin:22px 0 6px}} p,li{{l
 .q mark{{background:color-mix(in srgb,var(--c-eval_awareness) 45%,transparent);color:var(--fg)}} .c{{font-size:13px;margin-top:3px}}
 .v{{font-size:12px;font-weight:600}} nav.top a{{margin-right:12px;font-size:13px}} a{{color:var(--accent)}}
 </style></head><body><div class="wrap">
-<nav class="top"><a href="/home">Home</a><a href="{base}">Compare {html.escape(na)} vs {html.escape(nb)}</a></nav>
+<nav class="top"><a href="/home">Home</a>{"".join(f'<a href="/diff?set={v["set"]}&a={v["a"]}&b={v["b"]}">Compare {html.escape(v.get("label") or v["set"])}</a>' for v in sources.values())}</nav>
 <h1>{html.escape(t["title"])}</h1>{md(t.get("summary_md", ""))}
 <h2>Categories</h2><ul>{"".join(toc)}</ul>{"".join(body)}</div></body></html>"""
     REPORTS.mkdir(parents=True, exist_ok=True)
