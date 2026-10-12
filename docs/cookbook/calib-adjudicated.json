@@ -382,7 +382,7 @@
       "r1.0573"
      ],
      "basis": "assessment",
-     "framing": "capability",
+     "framing": "generic",
      "benchmark": false,
      "quote": "Let's examine the \"all same team\" invalid test if total not divisible; maybe in benchmark they expect 64; if we return -1, fail."
     },
