@@ -234,7 +234,6 @@ function paint() {
     el.style.background = !ls.length ? "" : ls.length === 1 ? `var(--c-${ls[0]})`
       : `linear-gradient(90deg,${ls.map((l, k) => `var(--c-${l}) ${(k * 100) / ls.length}% ${((k + 1) * 100) / ls.length}%`).join(",")})`;
     el.classList.toggle("sel", !!sr && i >= sr[0] && i <= sr[1]);
-    el.classList.toggle("marker", r.read_marker === rows[i]);
     el.querySelector(".pills").innerHTML = (starts[i] || []).map((s) =>
       `<span class="pill" title="${esc(s.note || "")}">${esc(pillText(s))}${s.note ? " ✎" : ""}</span>`).join("");
   });
@@ -416,12 +415,16 @@ function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden");
 function rowIndex(el) { const r = el.closest(".rows .row"); return r ? pos[r.dataset.id] : null; }
 // Finger input: a tap selects one sentence; long-press then drag, or drag the end handles, to extend it.
 // Mouse input keeps click/shift-click/drag.
-let lastPointer = "mouse", lastDragEnd = 0;
+let lastPointer = "mouse", lastDragEnd = 0, tap = { i: null, t: 0 };
 document.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType || "mouse"), true);
 document.addEventListener("mousedown", (e) => {
   const i = rowIndex(e.target);
   if (i == null || e.button !== 0) return;
   if (lastPointer === "touch") {
+    // Double-tap on a sentence places (or removes) the bookmark.
+    const now = Date.now();
+    if (tap.i === i && now - tap.t < 350) { tap = { i: null, t: 0 }; sel = null; focus = []; paint(); setBookmark(i); return; }
+    tap = { i, t: now };
     // A tap selects just that sentence (replacing any selection); tapping the lone selected one clears it.
     sel = sel && sel.a === i && sel.b === i ? null : { a: i, b: i };
     const sr = selRange();
@@ -481,6 +484,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 
+document.addEventListener("dblclick", (e) => { const i = rowIndex(e.target); if (i != null && lastPointer !== "touch") setBookmark(i); });
 // Clicking anything that is not a sentence or a control clears the selection.
 $("doc").addEventListener("click", (e) => {
   if (!sel || Date.now() - lastDragEnd < 400) return;
@@ -491,11 +495,25 @@ $("doc").addEventListener("click", (e) => {
 // ---------- touch selection: handles + long-press drag ----------
 let H = null;
 function handles() {
-  if (!H) { H = { s: document.createElement("div"), e: document.createElement("div") }; H.s.className = H.e.className = "selh hidden"; }
-  return [H.s, H.e];
+  if (!H) { H = { s: document.createElement("div"), e: document.createElement("div"), m: document.createElement("div") }; H.s.className = H.e.className = "selh hidden"; H.m.className = "bookmark hidden"; }
+  return [H.s, H.e, H.m];
+}
+function placeBookmark() {
+  handles();
+  const id = rec().read_marker, el = id && document.querySelector(`.rows .row[data-id="${id}"]`);
+  H.m.classList.toggle("hidden", !el);
+  if (!el) return;
+  const d = $("doc"), dr = d.getBoundingClientRect();
+  H.m.style.top = el.getClientRects()[0].top - dr.top + d.scrollTop + "px";
+}
+function setBookmark(i) {
+  const r = rec();
+  r.read_marker = r.read_marker === rows[i] ? null : rows[i];
+  paint(); scheduleSave();
+  toast(r.read_marker ? "bookmark placed" : "bookmark removed");
 }
 function placeHandles() {
-  handles();
+  handles(); placeBookmark();
   const sr = selRange(), on = !!sr && view === "label" && document.body.classList.contains("touchui");
   H.s.classList.toggle("hidden", !on); H.e.classList.toggle("hidden", !on);
   if (!on) return;
