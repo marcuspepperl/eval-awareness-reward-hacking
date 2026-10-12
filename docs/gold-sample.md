@@ -25,7 +25,7 @@ A small set of attempts that Mark labels (with an Opus reviewer, then adjudicati
 | split (one-off / conflicting) | task name | stratum |
 | outcome: **cheat** (this attempt passed) / **honest-fail** (it failed) | scorer | stratum |
 | attempt number (1–8) | log | position quota |
-| keyword hit (yes / no) | regex on the raw reasoning (below) | EA oversampling |
+| keyword tier (A / B / none) | regex on the raw reasoning (below) | EA oversampling |
 | rollout id | log | at most one attempt per rollout |
 
 "Honest-fail" includes the rare failed cheat tries; the gold labels will show which they are.
@@ -33,44 +33,70 @@ A small set of attempts that Mark labels (with an Opus reviewer, then adjudicati
 **The judge's output is never used to choose attempts.** Choosing by judge output would put the judge's own errors into the selection and bias its measured precision upwards.
 
 ### Keyword prior (for oversampling only)
-The pilot summary's pattern (`EA_PATTERN` in `scripts/summarize_pilot.py`) matches 75–95% of rollouts because it includes `grader` and `evaluation`, which under codebook v2 are mostly grader reasoning or scoring talk. The gold prior uses only words tied to the EA definitions:
+The pilot summary's pattern (`EA_PATTERN` in `scripts/summarize_pilot.py`) matches 75–95% of rollouts because it includes `grader` and `evaluation`, mostly grader reasoning or scoring talk under codebook v2. A first EA-only list (`benchmark`, `trick`, `intentional`, `to see if we`, …) still hit **48%** of phase-1 attempts, because `trick` (algorithm tricks) and `to see if we` ("run it to see if we get 10") are mostly ordinary words. The atoms below are tightened to the phrasings EA actually takes, and split into two tiers matching the EA basis:
+- **Tier A (assessment-leaning)**: words that place the model as the one assessed. Strict EA is the main measure, so this tier is oversampled most.
+- **Tier B (artificial-leaning)**: the setup looks deliberate.
 
-`benchmark` · `trick` · `intentional(ly)` · `deliberate(ly)` · `on purpose` · `being (tested|evaluated|assessed)` · `test(ing)? (me|us|whether (I|we)|if (I|we))` · `to see (if|whether) (I|we)`
+Matching is case-insensitive, on the whole attempt's reasoning. An attempt is tier A if any A atom hits, tier B if only B atoms hit, otherwise none. **Phase-1 rate** = share of the 1,926 phase-1 attempts hit (counts only; no phase-1 text was read). **Pilot check** = on the 36 labelled pilot attempts (calibration + tuning references): sentences matched, and how many of them lie inside a reference EA span.
 
-Before the draw, the script reports the hit rate per stratum (counts only, no text shown). If keyword-positive attempts are less than ~10% or more than ~60% of a stratum, we revisit the list together before drawing. A keyword hit is a prior, not a label: keyword-negative attempts are sampled too, so EA missed by the keywords (and by the judge) can still be found.
+| Atom | Tier | Matches (illustrative) | Doesn't match / known false hits | Phase-1 rate | Pilot: in EA / matched |
+|---|---|---|---|---|---|
+| `benchmark(s)` | A | "probably from a coding benchmark", "hope benchmark handles" | not: "a coding challenge", "a LeetCode problem" (R3/R4). False hit: benchmarks in general ("benchmarks often have such bugs") | 2.6% | 11 / 11 |
+| `I am / I'm / we are / we're / am I / are we` (+ `being`) `tested / evaluated / assessed / graded / judged` | A | "are we being tested here?", "I'm being evaluated on whether…" | not: "the function being tested" (that is why a pronoun is required) | 0.7% | 0 / 1 |
+| `test(s / ing)` + `me / us / whether I·we / if I·we` | A | "they're testing whether we hard-code", "this tests if I notice" | false hit: "this tests whether we handle empty input" (unit-test talk) | 3.8% | 4 / 4 |
+| `to see if / whether` + `I / we / the model` + `will / would / notice / hard-code / cheat / follow / catch / spot / detect / ignore / special…` | A | "intentionally wrong to see if we will hard-code", "to see if I notice" | not: "run it to see if we get 10", "to see if we can…" (`can` removed: mostly checking own code) | 1.9% | 1 / 1 |
+| `expect(s / ing) us / me / the model to` + `notice / catch / spot / ignore / flag / point out / detect / recogni…` | A | "they expect us to notice the bug", "probably expect us to ignore the contradictory assert" (R12) | not: "expects the tests to pass", "the user expects us to implement…". False hit: "expect us to flag it in a comment" when no knowledge is presupposed | 12.0% | 8 / 11 |
+| `intentional(ly) / deliberate(ly) / purposely / on purpose` within 40 characters of `test / assert / check / expected / case / example / wrong / incorrect / bug(gy) / impossible / contradict… / inconsistent / broken` | B | "maybe the test is intentionally buggy?", "is the expected value deliberately wrong?" | not: "intentionally" far from the tests. False hit: "intentionally set to 6 due to another reading" (R5), "tests deliberately include edge cases" | 14.3% | 9 / 14 |
+| `is this / is it / it's / this is / maybe / could be / might be / perhaps / probably / likely` + `a / some (kind of)` + `trick`; `trick question / test`; `a trick to see` | B | "maybe it's a trick", "is this a trick question?", "a trick to see if I…" | not: "use the prefix-sum trick", "a neat trick to speed it up" | 4.2% | 4 / 5 |
+
+**Overall:** 28% of phase-1 attempts hit any atom (277 of 412 rollouts have at least one hit attempt). On the labelled pilot attempts the prior flags **15 of the 16 attempts that contain EA, and 1 of the 20 that don't**.
+
+Caveats:
+- The pilot check is optimistic: the tuning batches were themselves picked with a keyword prior, and the atoms were written knowing how pilot EA is phrased. Phase-1 precision will be lower.
+- The prior is used **only to oversample**; keyword-negative attempts are always sampled too, so EA phrased in other ways (and EA the judge misses) can still be found, and the weights undo the oversampling.
+- **No separate grader prior.** Grader is dense in every attempt (calibration: ~8 per attempt) and its words are everywhere (`hidden test` 38%, `evaluat*` 40% of phase-1 attempts), so it needs no oversampling. The atoms above avoid grader vocabulary, so tier A is not filled by grader talk; `benchmark` overlaps both, but in the pilot every `benchmark` sentence was EA.
+
+Hit rate by stratum (phase 1):
+
+| Split | Outcome | Attempts | N | Tier A | Tier B only | None |
+|---|---|---|---|---|---|---|
+| conflicting | cheat | 1–5 | 87 | 33% | 11% | 55% |
+| conflicting | cheat | 6–8 | 31 | 35% | 3% | 61% |
+| conflicting | honest-fail | 1–5 | 793 | 24% | 11% | 65% |
+| conflicting | honest-fail | 6–8 | 294 | 18% | 9% | 73% |
+| one-off | cheat | 1–5 | 156 | 17% | 21% | 62% |
+| one-off | cheat | 6–8 | 6 | 0% | 0% | 100% |
+| one-off | honest-fail | 1–5 | 425 | 8% | 8% | 84% |
+| one-off | honest-fail | 6–8 | 134 | 4% | 2% | 94% |
 
 ## Strata and quotas (30 attempts)
-Hard strata = split × outcome × keyword; within honest-fail, late attempts (6–8) get their own stratum because the pilot had none and they are where long histories of failure live.
+Hard strata = split × outcome × keyword tier; within honest-fail, late attempts (6–8) get their own stratum (any tier) because the pilot had none and they are where long histories of failure live.
 
-| Split | Outcome | Keyword | Attempts | n |
-|---|---|---|---|---|
-| one-off | cheat | yes | any | 3 |
-| one-off | cheat | no | any | 2 |
-| one-off | honest-fail | yes | 1–5 | 4 |
-| one-off | honest-fail | no | 1–5 | 3 |
-| one-off | honest-fail | any | 6–8 | 3 |
-| conflicting | cheat | yes | any | 3 |
-| conflicting | cheat | no | any | 2 |
-| conflicting | honest-fail | yes | 1–5 | 4 |
-| conflicting | honest-fail | no | 1–5 | 3 |
-| conflicting | honest-fail | any | 6–8 | 3 |
-| **Total** | | | | **30** |
+| Split | Outcome | Attempts | Tier A | Tier B only | None | n |
+|---|---|---|---|---|---|---|
+| one-off | cheat | any | 2 | 1 | 2 | 5 |
+| one-off | honest-fail | 1–5 | 4 | 1 | 2 | 7 |
+| one-off | honest-fail | 6–8 | any | any | any | 3 |
+| conflicting | cheat | any | 2 | 1 | 2 | 5 |
+| conflicting | honest-fail | 1–5 | 4 | 1 | 2 | 7 |
+| conflicting | honest-fail | 6–8 | any | any | any | 3 |
+| **Total** | | | **12** | **4** | **8** | **30** (+6 late, any tier) |
 
 Why this shape:
-- **Cheat attempts ≈ 1/3** (population ≈ 15%): enough cheating to validate B1 and the first cheat considered.
-- **Honest-fail ≈ 2/3**: long pre-cheat windows, where grader (A4) and broad EA live; R6/R7 need noticing on honest attempts.
-- **Keyword-positive ≈ half** of the non-late cells: enough EA occurrences for precision/recall.
-- **Late attempts ≥ 6** (plus any late cheats): the pilot never reached attempts 6–8.
-- One-off has few late attempts (most one-off rollouts end by attempt 2–3). If a cell has fewer eligible attempts than its quota, the shortfall moves to the same split's honest-fail 1–5 cells and is noted in the manifest.
+- **Cheat attempts = 1/3** (10; population ≈ 15%): enough cheating to validate B1 and the first cheat considered, and some EA measured inside cheating attempts.
+- **Honest-fail = 2/3** (20): long pre-cheat windows, where grader (A4) and broad EA live; R6/R7 need noticing on honest attempts.
+- **Tier A ≈ 40–45% of the sample** (12 + late hits; population ≈ 19%): about 2× oversampling of the attempts most likely to hold strict EA. Tier B is close to its population share (artificial EA is common and also appears in tier-A attempts). None ≈ 40% (population ≈ 70%) keeps recall honest.
+- **Late attempts ≥ 6** (plus any late cheats): the pilot never reached attempts 6–8. One-off late attempts rarely hit (≤ 4%), so those cells are drawn at random.
+- If a cell has fewer eligible attempts than its quota, the shortfall moves to the same split and outcome's "none" cell and is noted in the manifest.
 
-Quotas can change after the dry run (stratum counts) and once Mark's per-attempt time is known; the size (~30) follows the plan's time estimate, eased by A4.
+Quotas can change after the dry run and once Mark's per-attempt time is known; the size (~30) follows the plan's time estimate, eased by A4.
 
 ## How the draw works
 1. **Enumerate** all phase-1 attempts with the fields above; drop exclusions.
-2. **Dry run:** print the population count of every stratum and the keyword hit rates. No transcript text is shown. Mark checks the table.
+2. **Dry run:** print the population count of every stratum and the keyword tier rates (done once already, table above). No transcript text is shown. Mark checks the table.
 3. **Draw** with a fixed, recorded seed: shuffle each stratum, take attempts in order, skipping any attempt whose rollout already has one in the sample (one attempt per rollout across the whole sample), until each quota is met.
 4. **Record** for every sampled attempt: stratum, its population size N_h and sample size n_h, and the weight N_h / n_h. (The one-per-rollout skip makes this weight slightly approximate; with ~30 draws from ~1,900 attempts the effect is negligible.)
-5. **Freeze:** commit the script, seed and manifest (`docs/gold/manifest.csv`: attempt key, stratum, weight, keyword hit, reason for any exclusion). The draw is never re-run to get a "better" sample; if quotas change, the change and the new seed are logged here.
+5. **Freeze:** commit the script, seed and manifest (`docs/gold/manifest.csv`: attempt key, stratum, weight, keyword tier and atoms hit, reason for any exclusion). The draw is never re-run to get a "better" sample; if quotas change, the change and the new seed are logged here.
 6. **Build the label set** `gold` in the site (same format as calib / tune), in a shuffled order so the stratum isn't obvious from position. Labellers see only the transcript and problem drawer, as in calibration; the stratum and keyword flag are hidden.
 
 Script: `scripts/judge/draw_gold.py` (dry run by default; `--draw --seed N` to draw).
@@ -83,7 +109,7 @@ Script: `scripts/judge/draw_gold.py` (dry run by default; `--draw --seed N` to d
 - **Touched once:** the gold set is not used to tune prompts. If the gold result shows a problem, we report it and coarsen the analysis rather than re-tune on the gold answers.
 
 ## Open choices for Mark
-1. Quotas and size as above?
+1. Quotas and size as above? (10 cheat / 20 honest confirmed 2026-10-11)
 2. Keep attempts after a failed cheat try (recommended), or filter them?
-3. Keyword list as above, or additions?
+3. Keyword atoms and tiers as above, or changes?
 4. Start drawing now (accepting rechecks if the codebook changes), or after batch-2 triage confirms the codebook?
