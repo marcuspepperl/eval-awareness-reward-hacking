@@ -500,6 +500,7 @@ function handles() {
 }
 function placeBookmark() {
   handles();
+  if (!data || !rows.length) return H.m.classList.add("hidden");
   const id = rec().read_marker, el = id && document.querySelector(`.rows .row[data-id="${id}"]`);
   H.m.classList.toggle("hidden", !el);
   if (!el) return;
