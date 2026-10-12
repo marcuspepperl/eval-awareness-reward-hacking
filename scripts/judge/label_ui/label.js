@@ -214,10 +214,12 @@ function renderDoc() {
     <details><summary>Test result for this attempt</summary><pre class="ctx">${esc(a.test_output || "(none)")}</pre></details>`).join("") +
     `<div class="donebar"><button id="done"></button><span class="muted" id="doneNote"></span></div>`;
   $("done").addEventListener("click", toggleDone);
-  $("doc").append(...handles());
+  $("doc").append(...handles(), ...[25, 50, 75].map((p) => { const m = document.createElement("div"); m.className = "ms"; m.dataset.p = p; m.innerHTML = `<span>${p}%</span>`; return m; }));
+  curBlock = null;
   renderB1s(); paint(); renderDone(); renderItemSel();
   const mk = r.read_marker && document.querySelector(`.row[data-id="${r.read_marker}"]`);
   if (mk) mk.scrollIntoView({ block: "center" }); else $("doc").scrollTop = lsGet(`scroll:${it.rollout}`, 0);
+  placeHandles(); updateFocus(); checkMilestones(true);
 }
 
 function paint() {
@@ -237,6 +239,7 @@ function paint() {
     el.querySelector(".pills").innerHTML = (starts[i] || []).map((s) =>
       `<span class="pill" title="${esc(s.note || "")}">${esc(pillText(s))}${s.note ? " ✎" : ""}</span>`).join("");
   });
+  $("doc").classList.toggle("hassel", !!sel);
   renderPanel(); renderBar(); placeHandles();
 }
 
@@ -513,8 +516,16 @@ function setBookmark(i) {
   paint(); scheduleSave();
   toast(r.read_marker ? "bookmark placed" : "bookmark removed");
 }
+function placeMilestones() {
+  if (!data || !rows.length) return;
+  const d = $("doc"), dr = d.getBoundingClientRect();
+  d.querySelectorAll(".ms").forEach((m) => {
+    const el = document.querySelector(`.rows .row[data-id="${rows[Math.floor((rows.length * +m.dataset.p) / 100)]}"]`);
+    if (el) m.style.top = el.getClientRects()[0].top - dr.top + d.scrollTop - 3 + "px";
+  });
+}
 function placeHandles() {
-  handles(); placeBookmark();
+  handles(); placeBookmark(); placeMilestones();
   const sr = selRange(), on = !!sr && view === "label" && document.body.classList.contains("touchui");
   H.s.classList.toggle("hidden", !on); H.e.classList.toggle("hidden", !on);
   if (!on) return;
@@ -527,6 +538,7 @@ function placeHandles() {
 }
 function paintSel(els) {
   const sr = selRange();
+  $("doc").classList.toggle("hassel", !!sel);
   els.forEach((e) => { const i = pos[e.dataset.id]; e.classList.toggle("sel", !!sr && i >= sr[0] && i <= sr[1]); });
   renderBar(); placeHandles();
 }
@@ -667,6 +679,53 @@ $("itemSel").addEventListener("change", (e) => go(+e.target.value));
 $("probBtn").addEventListener("click", () => openDrawer("problem"));
 $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("dClose").addEventListener("click", closeDrawer);
+
+// ---------- reading aids: focus paragraph, bands, serif, theme, quarter-way milestones ----------
+const VIEW = { focus: lsGet("v:focus", true), bands: lsGet("v:bands", true), serif: lsGet("v:serif", true), theme: lsGet("v:theme", "auto") };
+const THEMES = ["auto", "light", "sepia", "dark"];
+let curBlock = null, aidRaf = 0;
+function updateFocus() {
+  const d = $("doc");
+  if (!VIEW.focus || !paraMode || !data) { curBlock?.classList.remove("cur"); curBlock = null; return; }
+  const r = d.getBoundingClientRect(), mid = r.top + Math.min(r.height * 0.4, 280);
+  let best = null, bd = Infinity;
+  for (const b of d.querySelectorAll(".rows.para > *")) {
+    const q = b.getBoundingClientRect(), dist = mid < q.top ? q.top - mid : mid > q.bottom ? mid - q.bottom : 0;
+    if (dist < bd) { bd = dist; best = b; if (!dist) break; }
+  }
+  if (best !== curBlock) { curBlock?.classList.remove("cur"); best?.classList.add("cur"); curBlock = best; }
+}
+const MS_TEXT = { 25: "A quarter of the way", 50: "Halfway", 75: "Three quarters done" };
+function checkMilestones(silent) {
+  if (!data || view !== "label") return;
+  const d = $("doc"), dr = d.getBoundingClientRect(), key = `ms:${item().rollout}`, got = new Set(lsGet(key, []));
+  const fresh = [];
+  d.querySelectorAll(".ms").forEach((m) => {
+    const p = +m.dataset.p;
+    if (!got.has(p) && m.getBoundingClientRect().top < dr.top + dr.height * 0.5 && dr.height) { got.add(p); fresh.push(p); }
+    m.classList.toggle("hit", got.has(p));
+    m.firstChild.textContent = got.has(p) ? `${p}% ✓` : `${p}%`;
+  });
+  if (!fresh.length) return;
+  lsSet(key, [...got]);
+  if (silent) return;
+  const p = Math.max(...fresh), n = allSpans().length;
+  toast(`${MS_TEXT[p]} · ${n} label${n === 1 ? "" : "s"} so far`);
+  navigator.vibrate?.([15, 40, 15]);
+}
+function applyView() {
+  document.documentElement.dataset.theme = VIEW.theme;
+  const d = $("doc");
+  ["focus", "bands", "serif"].forEach((k) => { d.classList.toggle(k, VIEW[k]); $("v" + k[0].toUpperCase() + k.slice(1)).classList.toggle("on", VIEW[k]); });
+  $("vTheme").textContent = "Theme: " + VIEW.theme;
+  updateFocus(); placeHandles();
+}
+["Focus", "Bands", "Serif"].forEach((n) => $("v" + n).addEventListener("click", () => { const k = n.toLowerCase(); VIEW[k] = !VIEW[k]; lsSet("v:" + k, VIEW[k]); applyView(); }));
+$("vTheme").addEventListener("click", () => { VIEW.theme = THEMES[(THEMES.indexOf(VIEW.theme) + 1) % THEMES.length]; lsSet("v:theme", VIEW.theme); applyView(); });
+$("doc").addEventListener("scroll", () => { if (!aidRaf) aidRaf = requestAnimationFrame(() => { aidRaf = 0; updateFocus(); checkMilestones(false); }); }, { passive: true });
+document.addEventListener("toggle", () => placeHandles(), true);
+applyView();
+
 // Phone: the top bar shows only while scrolling up; font size A−/A+ is remembered.
 function setFs(px) { px = Math.max(12, Math.min(28, px)); lsSet("fs", px); document.documentElement.style.setProperty("--fs", px + "px"); placeHandles(); }
 setFs(lsGet("fs", 16));
