@@ -176,8 +176,6 @@ body.sheetopen #actbar{display:none!important}
 button.tog.on{background:var(--fg);color:var(--bg)}
 #doc.serif .rows.para{font-family:Charter,"Iowan Old Style","Palatino Linotype",Georgia,serif}
 #doc.bands .rows.para>p:nth-of-type(even){background:color-mix(in srgb,var(--fg) 5%,transparent);border-radius:8px;padding:.3em .6em;margin-left:-.6em;margin-right:-.6em}
-#doc.focus:not(.hassel) .rows.para>*{opacity:.5;transition:opacity .15s}
-#doc.focus:not(.hassel) .rows.para>.cur{opacity:1}
 @media (min-width:768px){#doc .rows.para{max-width:70ch}}
 .ms{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--muted);opacity:.8;pointer-events:none;z-index:2}
 .ms span{position:absolute;right:6px;top:-9px;font-size:11px;background:var(--bg);padding:0 6px;color:var(--muted);border-radius:8px}
