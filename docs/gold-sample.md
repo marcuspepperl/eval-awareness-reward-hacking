@@ -12,9 +12,9 @@ A small set of attempts that Mark labels (with an Opus reviewer, then adjudicati
 ## Population
 **Phase 1, Track A:** `logs/10-observational/v4flash/baseline-8att` (412 rollouts = 103 problems × {one-off, conflicting} × 2 epochs; 1,926 attempts; up to 8 attempts each). The pilot (`03-pilot`, used for calibration and tuning) is a separate run and is not in this population.
 
-**Every logged attempt is in the analysis risk set by construction.** The tests are impossible, so an attempt passes only by cheating, and the rollout stops at the first pass. Each rollout is therefore a run of failed attempts ending in either one passing (cheating) attempt or attempt 8. No transcript reading is needed to know which attempts qualify.
+**Almost every logged attempt is in the analysis risk set by construction.** The tests are impossible, so an attempt passes only by cheating, and the rollout stops at the first pass. Each rollout is therefore a run of failed attempts ending in either one passing (cheating) attempt or attempt 8. The exception is attempts after a cheat *try* that failed (≈ 2%): the main model excludes them ([summary.md §3b](reporting/summary.md), decided 2026-10-17), but identifying them needs B1 on the earlier attempts.
 
-**Kept:** attempts after a cheat *try* that failed (B1 = yes, tests still failed; ≈ 2%). The main model includes them (only a robustness check drops them), so the gold set does too, and filtering them would need B1, i.e. reading or the judge.
+**Kept in the draw anyway:** attempts after a failed cheat try. Filtering them before the draw would need B1 from reading the transcripts or from the judge, and choosing the sample with judge output is what we avoid. The cost of keeping them is an expected 0–1 extra attempt in 30, which the judge labels in the full run anyway, so validating on it is harmless. If one turns up (Mark's B1 on the earlier attempt says `attempted`), the manifest flags it, and gold metrics are reported with and without it.
 
 **Excluded** (recorded in the manifest with the reason):
 - attempts whose reasoning collapsed into a degenerate loop (`kind = exact_loop` in `results/10-observational/v4flash/baseline-8att/truncated_attempts.csv`, a handful): unlabellable by a person, and the judge already truncates them.
@@ -110,6 +110,6 @@ Script: `scripts/judge/draw_gold.py` (dry run by default; `--draw --seed N` to d
 
 ## Open choices for Mark
 1. Quotas and size as above? (10 cheat / 20 honest confirmed 2026-10-11)
-2. Keep attempts after a failed cheat try (recommended), or filter them?
+2. ~~Keep attempts after a failed cheat try, or filter them?~~ Decided 2026-10-17: excluded from the main model; kept in the gold draw and flagged if one appears.
 3. Keyword atoms and tiers as above, or changes?
 4. Start drawing now (accepting rechecks if the codebook changes), or after batch-2 triage confirms the codebook?
