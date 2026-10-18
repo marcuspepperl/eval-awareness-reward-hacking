@@ -1,4 +1,6 @@
-# Calibration decisions (source of truth for the 6 calibration attempts)
+# Calibration decisions (ARCHIVED)
+
+> **Archived 2026-10-18; stale.** Working notes from calibration. [cookbook-v3.md](cookbook-v3.md) is the single source of truth: every live rule is in its Rule index. Kept only as history; don't cite it.
 
 *Started 2026-10-04 while discussing Mark vs Claude differences on set `calib`. Two parts: **rules** (go into [cookbook-v2.md](cookbook-v2.md)) and **adjudicated labels** per passage (the agreed answer; overrides both labellers). Refs (`ea3`) are the Diff tab's per-attempt refs; sentence IDs are kept because refs can shift if labels change. Status: `agreed` = settled in discussion; `provisional` = follows a rule but not discussed directly. Raw labels: [user-calib.md](user-calib.md), [claude-calib.md](claude-calib.md), side by side in [compare.md](compare.md).*
 

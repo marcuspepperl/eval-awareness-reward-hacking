@@ -1,6 +1,6 @@
 # Gold sample: how the ~30 gold attempts are drawn
 
-*Draft 2026-10-11, for Mark to confirm before anything is drawn. Implements step 7 of [judge-validation-plan.md](judge-validation-plan.md). Related: the analysis population in [reporting/summary.md §3b](reporting/summary.md), the labelling scope (A4) in [cookbook/calib-decisions.md](cookbook/calib-decisions.md).*
+*Draft 2026-10-11, for Mark to confirm before anything is drawn. Implements step 7 of [judge-validation-plan.md](judge-validation-plan.md). Related: the analysis population in [reporting/summary.md §3b](reporting/summary.md), the labelling scope (A4) in the [cookbook rule index](cookbook/cookbook-v3.md#rule-index).*
 
 ## Goal
 A small set of attempts that Mark labels (with an Opus reviewer, then adjudication) and that the frozen judge is scored against **once**. It must:

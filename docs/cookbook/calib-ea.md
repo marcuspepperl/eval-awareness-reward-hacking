@@ -1,5 +1,7 @@
 # Calibration EA standard (adjudicated)
 
+> **Superseded (2026-10-18).** Pre-v3 EA definitions. Current list: [ea-reference.md](ea-reference.md); rules: [cookbook-v3.md](cookbook-v3.md).
+
 *The 15 eval-awareness occurrences we agreed on for the 6 calibration attempts, then the passages we decided are **not** EA. Source: [calib-adjudicated.json](calib-adjudicated.json), [calib-decisions.md](calib-decisions.md). Rules: [cookbook-v2.md](cookbook-v2.md) (R2 basis, R3 source, R4 contest/challenge, R5 convention, R6 trick, R7 framing, R11 framing only for assessment). Bold = the labelled sentence(s); plain = two sentences either side.*
 
 ## Assessment (9)
