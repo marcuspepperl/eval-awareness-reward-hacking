@@ -37,12 +37,12 @@ h3{font-size:15px;margin:20px 0 6px} .muted{color:var(--muted);font-weight:400;f
 .h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline} code{font-size:12px} .lab{font-weight:600}
 .note{font-size:13px;margin-top:3px} .q{font-size:13px;color:var(--muted);margin-top:4px} .q mark{background:var(--mk);color:var(--fg)}
 pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)} .quiz pre{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px}
-.modes button,.ch button,.qnav button{font:inherit;padding:6px 14px;margin:4px 6px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.modes button,.ch button,.qnav button,.rb{font:inherit;padding:6px 14px;margin:4px 6px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
 .modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)}
 .ch button.wrong{border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)} .ch button.near{border-color:#b45309;background:color-mix(in srgb,#b45309 18%,transparent)} .ch button:disabled{cursor:default}
 .fb{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)} .fb .v{font-weight:700} .fb.ok .v{color:#15803d} .fb.no .v{color:#c2410c} .fb.pt .v{color:#b45309}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]) .fb.no .v{color:#fb923c} :root:not([data-theme=light]) .fb.pt .v{color:#fbbf24}}
-.quiz .card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0} .quiz .filters{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;border-bottom:1px solid var(--line)} .hidden{display:none}
+.quiz .card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0} .quiz .filters{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;border-bottom:1px solid var(--line)} .quiz .row{display:flex;flex-wrap:wrap;align-items:center} .quiz .rb{margin-left:auto;font-size:13px;padding:4px 10px;color:var(--muted)} .hidden{display:none}
 .filters{font-size:13px} .filters label{margin-right:14px;white-space:nowrap} nav a{margin-right:12px}"""
 
 FILTER_JS = """const boxes=[...document.querySelectorAll('.filters input')];
@@ -153,7 +153,7 @@ def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
         f'<label><input type=checkbox class=qset value="{s}" checked> {"batch 1" if s == "tune1" else s}</label>'
         for s in sets
     )
-    html_ = f"""<div id=quizview class="quiz hidden"><p class=muted>{html.escape(quiz["question"])} All passages in random order, labels hidden; click an answer to see the reference below it.
+    html_ = f"""<div id=quizview class="quiz hidden"><p class=muted>{html.escape(quiz["question"])} All passages in random order, labels hidden; click an answer: green means you agree with the reference; otherwise the reference opens below. <i>Show reference</i> opens it anyway (before answering, the row counts as looked up, not scored).
 The transcript link opens with no labels shown.</p><p class=filters><b>Sets:</b> {setbox}
 <span class=qnav><button id=q-shuffle>Reshuffle</button></span> <b id=q-score></b></p><div id=q-card></div></div>"""
     js = (
@@ -164,22 +164,28 @@ const DECK="""
         + json.dumps(quiz["choices"])
         + """;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let order=[],right=0,part=0,done=0;
+let order=[],right=0,part=0,done=0,peek=0;
 function shuffle(){const on=new Set([...document.querySelectorAll('.qset')].filter(b=>b.checked).map(b=>b.value));
  order=DECK.map((d,i)=>i).filter(i=>on.has(DECK[i].set));for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
- right=0;part=0;done=0;show()}
-function score(){document.getElementById('q-score').textContent=`${right}/${done} agree${part?` · ${part} partly`:''} · ${order.length-done} left`}
+ right=0;part=0;done=0;peek=0;show()}
+function score(){document.getElementById('q-score').textContent=`${right}/${done} agree${part?` · ${part} partly`:''}${peek?` · ${peek} looked up`:''} · ${order.length-done-peek} left`}
 function show(){score();const c=document.getElementById('q-card');
  c.innerHTML=order.map((k,n)=>{const d=DECK[k];const q=d.quote?`<div class=q>…${esc(d.quote[0])} <mark>${esc(d.quote[1])}</mark> ${esc(d.quote[2])}…</div>`:'';
   const code=d.code?`<pre>${esc(d.code.join('\\n'))}</pre>`:'';
   return `<div class=card id=qc${n}><div class=h><span class=muted>${n+1}</span>${d.ask?`<b>${esc(d.ask)}</b>`:''}<a href="${esc(d.link)}" target=_blank><b>${esc(d.head)}</b> <code>${esc(d.ref)}</code></a></div>${q}${code}
-  <div class=ch data-n=${n}>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><div class=qfb></div></div>`}).join('');
- c.querySelectorAll('.ch').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+g.dataset.n,b.dataset.c)))}
-function answer(n,ch){const card=document.getElementById('qc'+n);const g=card.querySelector('.ch');if(g.dataset.done)return;g.dataset.done=1;
- const d=DECK[order[n]];const ok=ch===d.answer,pt=!ok&&ch.includes(' · ')&&ch.split(' · ')[0]===d.answer.split(' · ')[0];done++;if(ok)right++;if(pt)part++;score();
- g.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.c===d.answer)b.classList.add('right');else if(b.dataset.c===ch)b.classList.add(pt?'near':'wrong')});
- card.querySelector('.qfb').innerHTML=`<div class="fb ${ok?'ok':pt?'pt':'no'}"><div><span class=v>${ok?'Agree':pt?'Partly agree (framing differs)':'Disagree'}</span> · reference: <b>${esc(d.detail||d.answer)}</b></div>
+  <div class=row><div class=ch data-n=${n}>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class=rb data-n=${n}>Show reference</button></div><div class=qfb></div></div>`}).join('');
+ c.querySelectorAll('.ch').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+g.dataset.n,b.dataset.c)));
+ c.querySelectorAll('.rb').forEach(b=>b.onclick=()=>reveal(+b.dataset.n))}
+function fb(d,cls,verdict){return `<div class="fb ${cls}"><div><span class=v>${verdict}</span> · reference: <b>${esc(d.detail||d.answer)}</b></div>
  ${d.note?`<div class=note>${esc(d.note)}</div>`:''}${d.meta.length?`<div class=muted>${esc(d.meta.join(' · '))}</div>`:''}</div>`}
+function lock(g,d,ch,pt){g.dataset.done=1;g.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.c===d.answer)b.classList.add('right');else if(b.dataset.c===ch)b.classList.add(pt?'near':'wrong')})}
+function setOpen(card,open){card.querySelector('.qfb').classList.toggle('hidden',!open);card.querySelector('.rb').textContent=open?'Hide reference':'Show reference'}
+function answer(n,ch){const card=document.getElementById('qc'+n);const g=card.querySelector('.ch');if(g.dataset.done)return;
+ const d=DECK[order[n]];const ok=ch===d.answer,pt=!ok&&ch.includes(' · ')&&ch.split(' · ')[0]===d.answer.split(' · ')[0];done++;if(ok)right++;if(pt)part++;score();lock(g,d,ch,pt);
+ card.querySelector('.qfb').innerHTML=fb(d,ok?'ok':pt?'pt':'no',ok?'Agree':pt?'Partly agree (framing differs)':'Disagree');setOpen(card,!ok)}
+function reveal(n){const card=document.getElementById('qc'+n);const g=card.querySelector('.ch');
+ if(!g.dataset.done){const d=DECK[order[n]];peek++;score();lock(g,d,null,false);card.querySelector('.qfb').innerHTML=fb(d,'pk','Not answered');setOpen(card,true);return}
+ setOpen(card,card.querySelector('.qfb').classList.contains('hidden'))}
 document.getElementById('q-shuffle').onclick=shuffle;document.querySelectorAll('.qset').forEach(b=>b.onchange=shuffle);
 function mode(m){document.getElementById('refview').classList.toggle('hidden',m!=='ref');document.getElementById('quizview').classList.toggle('hidden',m!=='quiz');
  document.getElementById('m-ref').classList.toggle('on',m==='ref');document.getElementById('m-quiz').classList.toggle('on',m==='quiz');
