@@ -344,8 +344,10 @@ def render_html(es: list[dict], prop: dict | None) -> str:
     n_tr = sum(1 for e in es if e.get("mark") == "triaged")
     return f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>EA Reference Review</title><style>
-:root{{--bg:#fff;--fg:#1d1d1f;--muted:#6b6b70;--line:#e3e3e6;--ch:#c2410c;--tr:#15803d;--mk:#fde68a}}
-@media (prefers-color-scheme:dark){{:root:not([data-theme=light]){{--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--ch:#fb923c;--tr:#4ade80;--mk:#713f12}}}}
+:root{{--bg:#fff;--fg:#1d1d1f;--link:#1d4ed8;--muted:#6b6b70;--line:#e3e3e6;--ch:#c2410c;--tr:#15803d;--mk:#fde68a}}
+@media (prefers-color-scheme:dark){{:root:not([data-theme=light]){{--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--ch:#fb923c;--tr:#4ade80;--mk:#713f12;--link:#8ab4ff}}}}
+:root[data-theme=dark]{{--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--ch:#fb923c;--tr:#4ade80;--mk:#713f12;--link:#8ab4ff}}
+a{{color:var(--link)}} a b,a code{{color:inherit}}
 body{{background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,system-ui,sans-serif;margin:0}}
 .wrap{{max-width:900px;margin:0 auto;padding:16px}} h1{{font-size:20px}} h2{{font-size:17px;margin-top:32px;border-top:2px solid var(--line);padding-top:12px}}
 h3{{font-size:15px;margin:20px 0 6px}} .muted{{color:var(--muted);font-weight:400;font-size:12px}}
