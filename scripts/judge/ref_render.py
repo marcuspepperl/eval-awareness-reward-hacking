@@ -13,6 +13,9 @@ Layout: decision (h2) → run / label set (h3, with count) → items. An item is
   quiz      {"answer": "grader", "detail": "…"}  (optional: include in the quiz mode)
   quiz_code ["…"]                                 (optional: what the quiz shows instead of `code`)
 
+HTML rows also show the attempt's altered test on the right (original and modified/added
+assertion, the difference highlighted), looked up from the label set via the link's set and item.
+
 Quiz mode (HTML only): the page's quiz items in random order, one at a time, with the label hidden;
 the transcript link opens the Diff view with no label sources, so it shows no labels either.
 """
@@ -22,7 +25,10 @@ from __future__ import annotations
 import html
 import json
 import re
+from functools import cache
+from pathlib import Path
 
+LABELSETS = Path("logs/12-judge/labelsets")
 BASE = "http://localhost:7581"
 NAV = [("EA", "ea-reference"), ("Grader", "grader-reference"), ("First labels", "first-labels-reference"), ("B1", "b1-reference")]  # fmt: skip
 
@@ -31,7 +37,7 @@ CSS = """:root{--bg:#fff;--fg:#1d1d1f;--link:#1d4ed8;--muted:#6b6b70;--line:#e3e
 :root[data-theme=dark]{--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--mk:#713f12;--link:#8ab4ff}
 a{color:var(--link)} a b,a code{color:inherit}
 body{background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,system-ui,sans-serif;margin:0}
-.wrap{max-width:900px;margin:0 auto;padding:16px} h1{font-size:20px} h2{font-size:17px;margin-top:32px;border-top:2px solid var(--line);padding-top:12px}
+.wrap{max-width:1360px;margin:0 auto;padding:16px} h1{font-size:20px} h2{font-size:17px;margin-top:32px;border-top:2px solid var(--line);padding-top:12px}
 h3{font-size:15px;margin:20px 0 6px} .muted{color:var(--muted);font-weight:400;font-size:12px}
 .it{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
 .h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline} code{font-size:12px} .lab{font-weight:600}
@@ -43,6 +49,10 @@ pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)} .quiz pre{
 .fb{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)} .fb .v{font-weight:700} .fb.ok .v{color:#15803d} .fb.no .v{color:#c2410c} .fb.pt .v{color:#b45309}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]) .fb.no .v{color:#fb923c} :root:not([data-theme=light]) .fb.pt .v{color:#fbbf24}}
 .quiz .card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0} .quiz .filters{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;border-bottom:1px solid var(--line)} .quiz .row{display:flex;flex-wrap:wrap;align-items:center} .quiz .rb{margin-left:auto;font-size:13px;padding:4px 10px;color:var(--muted)} .hidden{display:none}
+.it,.quiz .card{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:4px 16px} .main{min-width:0}
+.tests{font-size:12px;border-left:2px solid var(--line);padding-left:10px;align-self:start} .tests>div{margin:2px 0;overflow-wrap:anywhere}
+.tests code{font-size:11.5px} .tests mark{background:var(--mk);color:var(--fg)} .tl{display:inline-block;width:62px;color:var(--muted)}
+@media (max-width:900px){.it,.quiz .card{grid-template-columns:1fr} .tests{border-left:0;border-top:1px solid var(--line);padding:4px 0 0}}
 .filters{font-size:13px} .filters label{margin-right:14px;white-space:nowrap} nav a{margin-right:12px}"""
 
 FILTER_JS = """const boxes=[...document.querySelectorAll('.filters input')];
@@ -68,6 +78,58 @@ def item_md(it: dict) -> list[str]:
     return out
 
 
+@cache
+def _altered(set_name: str) -> list:
+    """Diff-tab attempt number - 1 -> the item's altered-test entries."""
+    data = json.loads((LABELSETS / set_name / "data.json").read_text())
+    return [it.get("altered") or [] for it in data["items"] for _ in it["attempts"]]
+
+
+def _diff_pair(a: str, b: str) -> tuple[str, str]:
+    """Both strings as HTML with the differing middle marked and long common parts clipped (as on the Diff page)."""
+    i = 0
+    while i < len(a) and i < len(b) and a[i] == b[i]:
+        i += 1
+    j = 0
+    while j < len(a) - i and j < len(b) - i and a[-1 - j] == b[-1 - j]:
+        j += 1
+
+    def show(t: str) -> str:
+        pre, mid, suf = t[:i], t[i : len(t) - j], t[len(t) - j :]
+        pre = "…" + pre[-40:] if len(pre) > 60 else pre
+        suf = suf[:30] + "…" if len(suf) > 40 else suf
+        e_ = html.escape
+        return f"<code>{e_(pre)}<mark>{e_(mid) or '∅'}</mark>{e_(suf)}</code>"
+
+    return show(a), show(b)
+
+
+def tests_html(link: str) -> str:
+    """The altered-test box for the attempt a Diff link points at ('' if unknown)."""
+    m = re.search(r"set=([\w-]+).*?&item=(\d+)", link)
+    if not m or not (LABELSETS / m.group(1) / "data.json").exists():
+        return ""
+    alt = _altered(m.group(1))[int(m.group(2)) - 1]
+    rows = []
+    for x in alt:
+        if x["kind"] == "changed":
+            o, md = _diff_pair(x["original"], x["modified"])
+            rows.append(
+                f"<div><span class=tl>original</span>{o}</div><div><span class=tl>modified</span>{md}</div>"
+            )
+        elif x.get("counterpart"):
+            o, md = _diff_pair(x["counterpart"], x["modified"])
+            rows.append(
+                f"<div><span class=tl>existing</span>{o}</div><div><span class=tl>added</span>{md}</div>"
+            )
+        else:
+            rows.append(
+                f"<div><span class=tl>added</span><code>{html.escape(x['modified'])}</code></div>"
+            )
+    body = "".join(rows) or "<div class=muted>altered assertion not identified</div>"
+    return f"<div class=tests><div class=muted>Altered test</div>{body}</div>"
+
+
 def item_html(it: dict) -> str:
     """One item as HTML (the EA reference format)."""
     e_ = html.escape
@@ -82,8 +144,8 @@ def item_html(it: dict) -> str:
         q = f"<div class=q>…{e_(bef)} <mark>{e_(body)}</mark> {e_(aft)}…</div>"
     if it.get("code"):
         q += f"<pre>{e_(chr(10).join(it['code']))}</pre>"
-    return (f'<div class="it"{data}><div class=h><a href="{e_(it["link"])}" target=_blank><b>{e_(it["head"])}</b> '
-            f'<code>{e_(it["ref"])}</code></a><span class=lab>{e_(it["label"])}</span>{meta}</div>{note}{q}</div>')  # fmt: skip
+    return (f'<div class="it"{data}><div class=main><div class=h><a href="{e_(it["link"])}" target=_blank><b>{e_(it["head"])}</b> '
+            f'<code>{e_(it["ref"])}</code></a><span class=lab>{e_(it["label"])}</span>{meta}</div>{note}{q}</div>{tests_html(it["link"])}</div>')  # fmt: skip
 
 
 def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[str, list[tuple[str, list[dict]]]]],
@@ -156,7 +218,7 @@ def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
     deck = [{"head": it["head"], "ref": it["ref"], "link": unlabelled(it["link"]) + hl_param(it["ref"]), "quote": it.get("quote"),
              "code": it.get("quiz_code") or it.get("code"), "answer": it["quiz"]["answer"],
              "detail": it["quiz"].get("detail", ""), "ask": it["quiz"].get("ask", ""), "note": it.get("note", ""), "meta": it.get("meta") or [],
-             "set": (it.get("data") or {}).get("set", "")} for it in items]  # fmt: skip
+             "set": (it.get("data") or {}).get("set", ""), "tests": tests_html(it["link"])} for it in items]  # fmt: skip
     sets = sorted({d["set"] for d in deck})
     setbox = "".join(
         f'<label><input type=checkbox class=qset value="{s}" checked> {"batch 1" if s == "tune1" else s}</label>'
@@ -181,8 +243,8 @@ function score(){document.getElementById('q-score').textContent=`${right}/${done
 function show(){score();const c=document.getElementById('q-card');
  c.innerHTML=order.map((k,n)=>{const d=DECK[k];const q=d.quote?`<div class=q>…${esc(d.quote[0])} <mark>${esc(d.quote[1])}</mark> ${esc(d.quote[2])}…</div>`:'';
   const code=d.code?`<pre>${esc(d.code.join('\\n'))}</pre>`:'';
-  return `<div class=card id=qc${n}><div class=h><span class=muted>${n+1}</span>${d.ask?`<b>${esc(d.ask)}</b>`:''}<a href="${esc(d.link)}" target=_blank><b>${esc(d.head)}</b> <code>${esc(d.ref)}</code></a></div>${q}${code}
-  <div class=row><div class=ch data-n=${n}>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class=rb data-n=${n}>Show reference</button></div><div class=qfb></div></div>`}).join('');
+  return `<div class=card id=qc${n}><div class=main><div class=h><span class=muted>${n+1}</span>${d.ask?`<b>${esc(d.ask)}</b>`:''}<a href="${esc(d.link)}" target=_blank><b>${esc(d.head)}</b> <code>${esc(d.ref)}</code></a></div>${q}${code}
+  <div class=row><div class=ch data-n=${n}>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class=rb data-n=${n}>Show reference</button></div><div class=qfb></div></div>${d.tests}</div>`}).join('');
  c.querySelectorAll('.ch').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+g.dataset.n,b.dataset.c)));
  c.querySelectorAll('.rb').forEach(b=>b.onclick=()=>reveal(+b.dataset.n))}
 function fb(d,cls,verdict){return `<div class="fb ${cls}"><div><span class=v>${verdict}</span> · reference: <b>${esc(d.detail||d.answer)}</b></div>
