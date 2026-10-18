@@ -25,6 +25,11 @@ const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
 // Deep links from reports: ?item=<n (1-based) or attempt key>&ref=<ea3>; ?me=<author> for notes.
 let LINK = { item: P.get("item"), ref: P.get("ref"), sid: P.get("sid") };
+// ?a=none&b=none (quiz links from the reference pages): the transcript alone, no labels or notes;
+// ?hl=<first id>,<last id> highlights the quizzed passage in the linked attempt.
+const RAW = A === "none" && B === "none";
+const HL = (P.get("hl") || "").split(",").filter(Boolean);
+let hlItem = null;
 let ME = P.get("me") || lsGet("me", "mark");
 let notes = [];
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
@@ -74,6 +79,7 @@ async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error
 async function loadSet() {
   data = await getJSON(`/api/set/${SET}`);
   attempts = data.items.flatMap((it) => it.attempts.map((a) => ({ ...a, item: it })));
+  if (RAW) return loadRaw();
   const srcs = await getJSON(`/api/sources/${SET}`);
   const missing = [A, B].filter((x) => !srcs.includes(x));
   if (missing.length) { cmp = null; $("doc").innerHTML = $("sumDoc").innerHTML = `<div class="empty">No labels from ${missing.map(NAME).join(" or ")} in this set yet.</div>`; return; }
@@ -94,6 +100,58 @@ async function loadDiff() {
   setView(VIEW);
   if (LINK.ref) { const r = LINK.ref; LINK = {}; setTimeout(() => jumpRef(r), 50); }
   else if (LINK.sid) { const id = LINK.sid; LINK = {}; setTimeout(() => jumpSid(id), 50); } else LINK = {};
+}
+
+// ---------- raw transcript (no labels) ----------
+function loadRaw() {
+  document.body.classList.add("raw");
+  ["vSum", "vDiff", "panel"].forEach((id) => $(id).classList.add("hidden"));
+  $("sumView").classList.add("hidden"); $("labelView").classList.remove("hidden"); $("itemSel").classList.remove("hidden");
+  cur = 0;
+  if (LINK.item) {
+    const i = /^\d+$/.test(LINK.item) ? +LINK.item - 1 : attempts.findIndex((x) => x.key === LINK.item);
+    if (i >= 0 && i < attempts.length) cur = hlItem = i;
+  }
+  renderRaw();
+  const sid = LINK.sid || HL[0]; LINK = {};
+  if (sid) setTimeout(() => jumpSid(sid), 50);
+}
+function renderRaw() {
+  $("itemSel").innerHTML = attempts.map((a, i) => {
+    const [, sid, , an] = a.key.split(":");
+    return `<option value="${i}" ${i === cur ? "selected" : ""}>${i + 1}. ${sid} ${an} · ${a.item.split}</option>`;
+  }).join("");
+  const a = attempts[cur];
+  const inRange = (list) => {  // ids of the highlighted passage, by position in `list`
+    if (cur !== hlItem || !HL.length) return new Set();
+    const ids = list.map((x) => x.id), x = ids.indexOf(HL[0]), y = ids.indexOf(HL[HL.length - 1]);
+    return x < 0 ? new Set() : new Set(ids.slice(x, (y < x ? x : y) + 1));
+  };
+  const hr = inRange(a.reasoning);
+  let html = "", para = [];
+  const flush = () => {
+    if (!para.length) return;
+    html += `<p>` + para.map((i, k) => {
+      const s = a.reasoning[i], sep = k === 0 ? "" : s.brk === 1 ? "<br>" : " ";
+      if (s.kind === "code_block") return `<span class="row code_block${hr.has(s.id) ? " qhl" : ""}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>`;
+      return `${sep}<span class="row${hr.has(s.id) ? " qhl" : ""}" data-id="${s.id}" title="${s.id}">${esc(s.text)}</span>`;
+    }).join("") + `</p>`;
+    para = [];
+  };
+  a.reasoning.forEach((s, i) => {
+    if (s.kind === "code_block") { flush(); para = [i]; flush(); return; }
+    if (s.brk === 2) flush();
+    para.push(i);
+  });
+  flush();
+  const lines = a.answer.filter((s) => s.kind === "code_line"), h = hlLines(lines.map((s) => s.text)), ha = inRange(lines);
+  const code = lines.map((s, i) => `<div class="row code_line ans${ha.has(s.id) ? " qhl" : ""}" data-id="${s.id}"><span class="id">${s.id}</span><span class="txt">${h[i]}</span></div>`).join("");
+  const [, sid, , an] = a.key.split(":");
+  $("doc").innerHTML = `<div class="muted rawnote">Transcript only: no labels shown. ${cur === hlItem && HL.length ? "Highlight = the quizzed passage." : ""}</div>
+    <h3>${cur + 1}. ${esc(sid)} ${esc(an)} · ${esc(a.item.split)}</h3>
+    ${a.feedback_before ? `<details><summary>Feedback the model saw before this attempt</summary><pre class="ctx">${esc(a.feedback_before)}</pre></details>` : ""}
+    <div class="rows para">${html}</div>
+    <h3>Submitted answer</h3>${code}`;
 }
 
 // ---------- per-attempt spans with display status ----------
@@ -322,7 +380,7 @@ function render() {
   const code = (() => {
     const lines = a.answer.filter((s) => s.kind === "code_line");
     const h = hlLines(lines.map((s) => s.text));
-    return lines.map((s, i) => `<div class="row code_line ans"><span class="id">${s.id}</span><span class="txt">${h[i]}</span></div>`).join("");
+    return lines.map((s, i) => `<div class="row code_line ans" data-id="${s.id}"><span class="id">${s.id}</span><span class="txt">${h[i]}</span></div>`).join("");
   })();
   $("doc").innerHTML = `${attSummaryHTML(a.key)}
     ${a.feedback_before ? `<details><summary>Feedback the model saw before this attempt</summary><pre class="ctx">${esc(a.feedback_before)}</pre></details>` : ""}
@@ -374,8 +432,9 @@ function composeNote(anchor, existing) {
 }
 function jumpSid(sid) {
   // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)
-  let el = document.querySelector(`.rows .row[data-id="${sid}"]`);
-  if (!el) { $("only").checked = false; render(); el = document.querySelector(`.rows .row[data-id="${sid}"]`); }
+  const find = () => document.querySelector(`#doc .row[data-id="${sid}"]`);
+  let el = find();
+  if (!el && !RAW) { $("only").checked = false; render(); el = find(); }
   if (!el) return toast(`${sid} not found in this attempt`);
   el.scrollIntoView({ block: "center" });
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
@@ -472,7 +531,7 @@ $("toggles").querySelectorAll("input").forEach((el) => el.addEventListener("chan
   lsSet("labels", [...enabled]); render();
 }));
 $("only").addEventListener("change", render);
-$("itemSel").addEventListener("change", (e) => { cur = +e.target.value; render(); $("doc").scrollTop = 0; });
+$("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? renderRaw() : render(); $("doc").scrollTop = 0; });
 $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
 $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));

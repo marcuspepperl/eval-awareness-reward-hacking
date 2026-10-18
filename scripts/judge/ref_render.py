@@ -142,9 +142,18 @@ def unlabelled(link: str) -> str:
     return re.sub(r"&a=[^&]*&b=[^&]*", "&a=none&b=none", link)
 
 
+def hl_param(ref: str) -> str:
+    """'&hl=first,last' for a ref like r1.0049–0051 (or one id), so the raw transcript highlights the passage."""
+    m = re.match(r"([ra]\d+\.L?)(\d+)(?:–(\d+))?$", ref)
+    if not m:
+        return ""
+    head, a, b = m.groups()
+    return f"&hl={head}{a},{head}{b or a}"
+
+
 def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
     """HTML and JS for the quiz mode."""
-    deck = [{"head": it["head"], "ref": it["ref"], "link": unlabelled(it["link"]), "quote": it.get("quote"),
+    deck = [{"head": it["head"], "ref": it["ref"], "link": unlabelled(it["link"]) + hl_param(it["ref"]), "quote": it.get("quote"),
              "code": it.get("quiz_code") or it.get("code"), "answer": it["quiz"]["answer"],
              "detail": it["quiz"].get("detail", ""), "ask": it["quiz"].get("ask", ""), "note": it.get("note", ""), "meta": it.get("meta") or [],
              "set": (it.get("data") or {}).get("set", "")} for it in items]  # fmt: skip
