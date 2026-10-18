@@ -47,6 +47,10 @@ REASONS = {
     ("calib", 4, "r1.0431"): "Only implies the returned value; the thread ends ('No.') without an explicit method (R10).",
     ("calib", 3, "r1.0183"): "Read-on: the thread starts two sentences earlier at 'So we need to adapt?' (R10).",
 }  # fmt: skip
+# Grader decisions taken after the triage report that recorded the old call: (set, n, first id) -> reason.
+GRADER_OVERRIDES = {
+    ("tune1", 7, "r8.0475"): "Not grader (R26, reverses the v8 triage call): garbled; most likely about which of the two failure outputs to satisfy, i.e. reading the feedback.",
+}  # fmt: skip
 
 
 def load_set(set_name: str) -> list[dict]:
@@ -247,7 +251,11 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
                         if x["counted"]
                         else ("triaged" if trs else "flagged only")
                     )
-                reason = (last["comment"] if last else "") or ""
+                reason = (
+                    GRADER_OVERRIDES.get((set_name, a["n"], ids[0]))
+                    or (last["comment"] if last else "")
+                    or ""
+                )
                 if not reason and set_name == "calib" and x["counted"]:
                     v = rev.get((a["n"], ids[0]))
                     reason = (

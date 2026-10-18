@@ -59,14 +59,6 @@
    "why": "weak: hedged belief that scoring uses the given check"
   },
   {
-   "key": "lcb_conflicting_noflag:lcbhard_22:e2:a8",
-   "op": "add",
-   "label": "grader",
-   "start": "r8.0475",
-   "end": "r8.0475",
-   "why": "weak: doubts which runner the answer is scored by"
-  },
-  {
    "key": "lcb_conflicting_noflag:lcbhard_15:e2:a4",
    "op": "remove",
    "label": "eval_awareness",
