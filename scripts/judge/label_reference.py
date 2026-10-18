@@ -233,7 +233,11 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
                     and last["verdict"] == "B"
                     and last["cat_kind"] == "reference"
                 ):
-                    status = "pending: remove" if x["counted"] else "pending: add"
+                    # B = the reference is wrong: "B only" rows propose adding, "A only" removing;
+                    # once the reference reflects the proposal it is applied, not pending
+                    add = last["kind"] == "B only"
+                    if add != x["counted"]:
+                        status = "pending: add" if add else "pending: remove"
                 if set_name == "calib":
                     rv = rev.get((a["n"], ids[0]))
                     prov = (
