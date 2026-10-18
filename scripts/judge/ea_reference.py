@@ -259,11 +259,12 @@ def apply_proposal(es: list[dict], prop: dict) -> None:
         )
         if e is None:
             raise SystemExit(f"proposal item not found: {p}")
-        e["mark"], e["was"] = p["kind"], ("pending" if e["pending"] else e["label"])
+        e["mark"] = p["kind"]
+        e["was"] = p.get("from") or ("pending" if e["pending"] else e["label"])
         e["bucket"] = p["to"]
         e["label"] = p["to"] + (f" · {p['framing']}" if p.get("framing") else "")
         e["note"] = p["why"]
-        if p.get("span"):
+        if p.get("span") and not p.get("from"):
             i0, i1 = e["seq"].index(p["span"][0]), e["seq"].index(p["span"][1])
             e["was"] += f" (span {idrange(e['ids'])})"
             e["ids"] = e["seq"][i0 : i1 + 1]
@@ -283,8 +284,8 @@ def render_md(es: list[dict], prop: dict | None) -> str:
           "Refs read **attempt · sentence id**, attempts numbered as in the Diff tab. Bold = the labelled sentence(s); "
           "one sentence of context either side.*", ""]  # fmt: skip
     if prop:
-        md += ["**Draft v3 definitions applied for review** ([ea-v3-proposal.json](ea-v3-proposal.json)); "
-               "the records are not changed yet. 🔁 = label changes from the current reference; "
+        md += ["**EA v3 definitions (agreed 2026-10-17), applied to the records.** Marks come from "
+               "[ea-v3-proposal.json](ea-v3-proposal.json): 🔁 = label changed by v3 (was …); "
                "✅ = was pending, triaged by the new definitions.", "",
                *[f"- {x}" for x in prop["principles"]], ""]  # fmt: skip
     for set_name in SETS:
@@ -358,7 +359,7 @@ h3{{font-size:15px;margin:20px 0 6px}} .muted{{color:var(--muted);font-weight:40
 .filters label{{margin-right:14px;font-size:13px}} body.only .it:not(.changed):not(.triaged){{display:none}}
 </style></head><body><div class=wrap><p><a href="/home">Home</a></p>
 <h1>EA reference review</h1>
-<p>{"Draft v3 definitions applied on top of the current references; records unchanged. " if prop else ""}<b>{n_ch}</b> changed, <b>{n_tr}</b> triaged.</p>
+<p>{"EA v3 definitions (agreed 2026-10-17), applied to the records. Highlighted = changed by v3 (with the previous label) or triaged from pending. " if prop else ""}<b>{n_ch}</b> changed, <b>{n_tr}</b> triaged.</p>
 <ul>{princ}</ul>
 <p class=filters><label><input type=checkbox onchange="document.body.classList.toggle('only',this.checked)"> show only changed / triaged</label></p>
 {"".join(body)}</div></body></html>"""
