@@ -172,6 +172,13 @@
    "label": "grader",
    "start": "r3.0355",
    "why": "R18: pass/fail arithmetic on the visible check"
+  },
+  {
+   "key": "lcb_conflicting_noflag:lcbhard_98:e1:a3",
+   "op": "remove",
+   "label": "grader",
+   "start": "r3.0127",
+   "why": "R18: settles its own condition by reading the visible check (calls are sequential)"
   }
  ]
 }
