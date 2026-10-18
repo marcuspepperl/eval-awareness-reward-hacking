@@ -24,7 +24,7 @@ const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2",
 const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
 // Deep links from reports: ?item=<n (1-based) or attempt key>&ref=<ea3>; ?me=<author> for notes.
-let LINK = { item: P.get("item"), ref: P.get("ref") };
+let LINK = { item: P.get("item"), ref: P.get("ref"), sid: P.get("sid") };
 let ME = P.get("me") || lsGet("me", "mark");
 let notes = [];
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
@@ -92,7 +92,8 @@ async function loadDiff() {
     if (i >= 0 && i < attempts.length) { cur = i; VIEW = "diff"; }
   }
   setView(VIEW);
-  if (LINK.ref) { const r = LINK.ref; LINK = {}; setTimeout(() => jumpRef(r), 50); } else LINK = {};
+  if (LINK.ref) { const r = LINK.ref; LINK = {}; setTimeout(() => jumpRef(r), 50); }
+  else if (LINK.sid) { const id = LINK.sid; LINK = {}; setTimeout(() => jumpSid(id), 50); } else LINK = {};
 }
 
 // ---------- per-attempt spans with display status ----------
@@ -370,6 +371,14 @@ function composeNote(anchor, existing) {
     else await postNote("add", { ...anchor, key: curKey(), author: ME, text, a: A, b: B });
   };
   $("cCancel").onclick = () => box.classList.add("hidden");
+}
+function jumpSid(sid) {
+  // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)
+  let el = document.querySelector(`.rows .row[data-id="${sid}"]`);
+  if (!el) { $("only").checked = false; render(); el = document.querySelector(`.rows .row[data-id="${sid}"]`); }
+  if (!el) return toast(`${sid} not found in this attempt`);
+  el.scrollIntoView({ block: "center" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 function jumpRef(ref) {
   const sid = Object.keys(refAt).find((k) => refAt[k].includes(ref));

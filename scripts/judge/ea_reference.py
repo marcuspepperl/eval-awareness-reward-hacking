@@ -269,6 +269,12 @@ def apply_proposal(es: list[dict], prop: dict) -> None:
             e["ids"] = e["seq"][i0 : i1 + 1]
 
 
+def link(e: dict) -> str:
+    """Diff-tab deep link to the passage (reference vs latest judge), scrolled to its first sentence."""
+    ref = SETS[e["set"]][0]
+    return f"/diff?set={e['set']}&a={ref}&b=judge-v9&item={e['n']}&sid={e['ids'][0]}"
+
+
 def render_md(es: list[dict], prop: dict | None) -> str:
     """The Markdown list."""
     md = ["# EA reference: what counts so far, and what was considered and rejected", "",
@@ -290,7 +296,7 @@ def render_md(es: list[dict], prop: dict | None) -> str:
             for e in rows:
                 bef, body, aft = ctx(e["seq"], e["text"], e["ids"])
                 tag = {"changed": "🔁 ", "triaged": "✅ "}.get(e.get("mark"), "")
-                line = f"- {tag}**{e['head']}** `{idrange(e['ids'])}` · {e['label']}"
+                line = f"- {tag}**{e['head']}** [`{idrange(e['ids'])}`](http://localhost:7581{link(e)}) · {e['label']}"
                 if e.get("mark"):
                     line += f" (was {e['was']})"
                 if e["by"]:
@@ -328,7 +334,7 @@ def render_html(es: list[dict], prop: dict | None) -> str:
                     else ""
                 )
                 note = f"<div class=note>{e_(e['note'])}</div>" if e["note"] else ""
-                body.append(f"""<div class="it {m}"><div class=h>{badge}<b>{e_(e["head"])}</b> <code>{e_(idrange(e["ids"]))}</code>
+                body.append(f"""<div class="it {m}"><div class=h>{badge}<a href="{e_(link(e))}" target=_blank><b>{e_(e["head"])}</b> <code>{e_(idrange(e["ids"]))}</code></a>
                   <span class=lab>{e_(e["label"])}</span>{was}{by}</div>{note}
                   <div class=q>…{e_(bef)} <mark>{e_(txt)}</mark> {e_(aft)}…</div></div>""")
             if not rows:
