@@ -1,5 +1,7 @@
 # Codebook: eval awareness, grader reasoning, bad test, cheating
 
+> **Frozen 2026-10-17.** Superseded by [cookbook-v3.md](cookbook-v3.md) (same rules, reorganised around tables of real quotes). Labels made before that date were made under this version.
+
 *Working version v2 (2026-10-04), from v1 ([cookbook-v1.md](cookbook-v1.md), frozen at v0.4) after the calibration discussion. v1 was derived from the judge prompts (A, B1 at v6; B2 at v7 + read-on rule). Everyone who labels uses this: Mark, reviewer subagents, Claude. The judge prompts are derived from it: when a disagreement reveals an ambiguity, fix it here first, then in the prompts. Change log at the bottom. **Why each rule exists** (and which prompt/tooling choices are intentional): [calib-decisions.md](calib-decisions.md).*
 
 ## What you are looking at

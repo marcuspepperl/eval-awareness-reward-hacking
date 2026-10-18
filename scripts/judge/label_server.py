@@ -11,7 +11,7 @@ Routes:
   GET  /api/reports                       [{name, title, mtime}] for the HTML reports
   GET  /diff                              comparison page (scripts/judge/label_ui/diff.html)
   GET  /static/<file>                     page assets (scripts/judge/label_ui/)
-  GET  /codebook.md                       docs/cookbook/cookbook-v2.md
+  GET  /codebook.md                       docs/cookbook/cookbook-v3.md
   GET  /api/set/<set>                     logs/12-judge/labelsets/<set>/data.json
   GET  /api/labels/<set>/<labeler>        {rollout: label record} for that labeller
   PUT  /api/labels/<set>/<labeler>/<idx>  save one rollout's label record (JSON body)
@@ -44,7 +44,7 @@ REPO = Path(__file__).resolve().parents[2]
 UI = REPO / "scripts/judge/label_ui"
 SETS = REPO / "logs/12-judge/labelsets"
 LABELS = REPO / "logs/12-judge/labels"
-CODEBOOK = REPO / "docs/cookbook/cookbook-v2.md"
+CODEBOOK = REPO / "docs/cookbook/cookbook-v3.md"
 NOTES = REPO / "logs/12-judge/notes"
 REPORTS = REPO / "logs/12-judge/reports"
 NOTES_LOCK = threading.Lock()
