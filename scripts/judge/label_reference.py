@@ -135,11 +135,11 @@ def corrections() -> dict:
 
 
 def ctx(a: dict, ids: list) -> tuple[str, str, str]:
-    """One sentence before, the passage, one after."""
+    """Up to two sentences before, the passage, up to two after (each side capped at 220 chars)."""
     seq, text = a["seq"], a["text"]
     i0, i1 = seq.index(ids[0]), seq.index(ids[-1])
-    return (" ".join(text[i] for i in seq[max(0, i0 - 1) : i0])[-220:],
-            " ".join(text[i] for i in ids)[:700], " ".join(text[i] for i in seq[i1 + 1 : i1 + 2])[:220])  # fmt: skip
+    return (" ".join(text[i] for i in seq[max(0, i0 - 2) : i0])[-220:],
+            " ".join(text[i] for i in ids)[:700], " ".join(text[i] for i in seq[i1 + 1 : i1 + 3])[:220])  # fmt: skip
 
 
 def idrange(ids: list) -> str:
