@@ -256,7 +256,8 @@ def to_item(e: dict) -> dict:
     """An entry in the shared reference format."""
     return {"head": e["head"], "ref": idrange(e["ids"]), "link": link(e), "label": e["label"],
             "meta": [f"flagged by {e['by']}"] if e["by"] else [], "note": e["note"],
-            "quote": ctx(e["seq"], e["text"], e["ids"]), "data": {"set": e["set"]}}  # fmt: skip
+            "quote": ctx(e["seq"], e["text"], e["ids"]), "data": {"set": e["set"]},
+            "quiz": None if e["bucket"] == "pending" else {"answer": e["bucket"], "detail": e["label"]}}  # fmt: skip
 
 
 def main() -> None:
@@ -276,7 +277,9 @@ def main() -> None:
              "transcript; bold = the labelled sentence(s), one sentence of context either side.*")  # fmt: skip
     md, page = render("EA reference: what counts, and what was considered and rejected", [intro],
                       "<p class=muted>Organised by decision, then label set. Links open the transcript at the sentence.</p>",
-                      groups, [("set", "calib", "calib"), ("set", "tune1", "batch 1")])  # fmt: skip
+                      groups, [("set", "calib", "calib"), ("set", "tune1", "batch 1")],
+                      {"question": "Is the highlighted passage EA? Read it in context (the link) if needed.",
+                       "choices": ["assessment", "artificial", "not EA"]})  # fmt: skip
     Path(args.out).write_text(md)
     print(f"wrote {args.out}")
     if args.html:

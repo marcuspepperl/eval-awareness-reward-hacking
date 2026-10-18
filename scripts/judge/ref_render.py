@@ -10,11 +10,18 @@ Layout: decision (h2) → run / label set (h3, with count) → items. An item is
   quote     (before, body, after)                (body highlighted) or None
   code      ["a1.L03  if …", …]                   (instead of a quote) or None
   data      {"set": "calib", …}                  (HTML filter attributes)
+  quiz      {"answer": "grader", "detail": "…"}  (optional: include in the quiz mode)
+  quiz_code ["…"]                                 (optional: what the quiz shows instead of `code`)
+
+Quiz mode (HTML only): the page's quiz items in random order, one at a time, with the label hidden;
+the transcript link opens the Diff view with no label sources, so it shows no labels either.
 """
 
 from __future__ import annotations
 
 import html
+import json
+import re
 
 BASE = "http://localhost:7581"
 NAV = [("EA", "ea-reference"), ("Grader", "grader-reference"), ("First labels", "first-labels-reference"), ("B1", "b1-reference")]  # fmt: skip
@@ -29,7 +36,13 @@ h3{font-size:15px;margin:20px 0 6px} .muted{color:var(--muted);font-weight:400;f
 .it{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
 .h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline} code{font-size:12px} .lab{font-weight:600}
 .note{font-size:13px;margin-top:3px} .q{font-size:13px;color:var(--muted);margin-top:4px} .q mark{background:var(--mk);color:var(--fg)}
-pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)}
+pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)} .quiz pre{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px}
+.modes button,.ch button,.qnav button{font:inherit;padding:6px 14px;margin:4px 6px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)}
+.ch button.wrong{border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)} .ch button:disabled{cursor:default}
+.fb{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)} .fb .v{font-weight:700} .fb.ok .v{color:#15803d} .fb.no .v{color:#c2410c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]) .fb.no .v{color:#fb923c}}
+.quiz .card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0} .hidden{display:none}
 .filters{font-size:13px} .filters label{margin-right:14px;white-space:nowrap} nav a{margin-right:12px}"""
 
 FILTER_JS = """const boxes=[...document.querySelectorAll('.filters input')];
@@ -74,11 +87,12 @@ def item_html(it: dict) -> str:
 
 
 def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[str, list[tuple[str, list[dict]]]]],
-           filters: list[tuple[str, str, str]] | None = None) -> tuple[str, str]:  # fmt: skip
+           filters: list[tuple[str, str, str]] | None = None, quiz: dict | None = None) -> tuple[str, str]:  # fmt: skip
     """Markdown and HTML for a reference.
 
     @param groups: [(decision title, [(run title, [items])])].
     @param filters: [(data key, value, label)] checkboxes for the page (all on by default).
+    @param quiz: {"question": str, "choices": [str]} to add a quiz mode over items that carry `quiz`.
     @returns: (markdown, html).
     """
     e_ = html.escape
@@ -110,7 +124,69 @@ def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[
         fil = "<p class=filters><b>Show:</b> " + "".join(
             f'<label><input type=checkbox data-f="{e_(k)}" value="{e_(v)}" checked> {e_(lab)}</label>' for k, v, lab in filters
         ) + "</p>"  # fmt: skip
+    qhtml, qjs = (quiz_parts(quiz, [it for _, runs in groups for _, items in runs for it in items if it.get("quiz")])
+                  if quiz else ("", ""))  # fmt: skip
+    modes = (
+        "<p class=modes><button id=m-ref class=on>Reference</button><button id=m-quiz>Quiz</button></p>"
+        if quiz
+        else ""
+    )
     page = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>{e_(title.split(":")[0])}</title><style>{CSS}</style></head><body><div class=wrap>
-<nav><a href="/home">Home</a> {nav}</nav><h1>{e_(title)}</h1>{intro_html}{fil}{"".join(body)}</div><script>{FILTER_JS}</script></body></html>"""
+<nav><a href="/home">Home</a> {nav}</nav><h1>{e_(title)}</h1>{modes}<div id=refview>{intro_html}{fil}{"".join(body)}</div>{qhtml}</div><script>{FILTER_JS}{qjs}</script></body></html>"""
     return "\n".join(md) + "\n", page
+
+
+def unlabelled(link: str) -> str:
+    """The same Diff-tab link with no label sources (the quiz must not show the answer)."""
+    return re.sub(r"&a=[^&]*&b=[^&]*", "&a=none&b=none", link)
+
+
+def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
+    """HTML and JS for the quiz mode."""
+    deck = [{"head": it["head"], "ref": it["ref"], "link": unlabelled(it["link"]), "quote": it.get("quote"),
+             "code": it.get("quiz_code") or it.get("code"), "answer": it["quiz"]["answer"],
+             "detail": it["quiz"].get("detail", ""), "ask": it["quiz"].get("ask", ""), "note": it.get("note", ""), "meta": it.get("meta") or [],
+             "set": (it.get("data") or {}).get("set", "")} for it in items]  # fmt: skip
+    sets = sorted({d["set"] for d in deck})
+    setbox = "".join(
+        f'<label><input type=checkbox class=qset value="{s}" checked> {"batch 1" if s == "tune1" else s}</label>'
+        for s in sets
+    )
+    html_ = f"""<div id=quizview class="quiz hidden"><p class=muted>{html.escape(quiz["question"])} Random order; the label is hidden until you answer.
+The transcript link opens with no labels shown.</p><p class=filters><b>Sets:</b> {setbox}
+<span class=qnav><button id=q-shuffle>Reshuffle</button></span> <b id=q-score></b></p><div id=q-card class=card></div></div>"""
+    js = (
+        """
+const DECK="""
+        + json.dumps(deck).replace("</", "<\\/")
+        + """, CHOICES="""
+        + json.dumps(quiz["choices"])
+        + """;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let order=[],pos=0,right=0,done=0;
+function shuffle(){const on=new Set([...document.querySelectorAll('.qset')].filter(b=>b.checked).map(b=>b.value));
+ order=DECK.map((d,i)=>i).filter(i=>on.has(DECK[i].set));for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ pos=0;right=0;done=0;show()}
+function score(){document.getElementById('q-score').textContent=done?`${right}/${done} agree`:''}
+function show(){score();const c=document.getElementById('q-card');
+ if(pos>=order.length){c.innerHTML=`<p><b>Done:</b> ${right}/${done} agree with the reference.</p><span class=qnav><button onclick="shuffle()">Again</button></span>`;return}
+ const d=DECK[order[pos]];const q=d.quote?`<div class=q>…${esc(d.quote[0])} <mark>${esc(d.quote[1])}</mark> ${esc(d.quote[2])}…</div>`:'';
+ const code=d.code?`<pre>${esc(d.code.join('\\n'))}</pre>`:'';
+ c.innerHTML=`<div class=muted>${pos+1} / ${order.length}</div>${d.ask?`<div><b>${esc(d.ask)}</b></div>`:''}<div class=h><a href="${esc(d.link)}" target=_blank><b>${esc(d.head)}</b> <code>${esc(d.ref)}</code></a><span class=muted>opens the transcript without labels</span></div>${q}${code}
+ <div class=ch>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><div id=q-fb></div>`;
+ c.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>answer(b.dataset.c))}
+function answer(ch){const d=DECK[order[pos]];const ok=ch===d.answer;done++;if(ok)right++;score();
+ document.querySelectorAll('.ch button').forEach(b=>{b.disabled=true;if(b.dataset.c===d.answer)b.classList.add('right');else if(b.dataset.c===ch)b.classList.add('wrong')});
+ document.getElementById('q-fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><div><span class=v>${ok?'Agree':'Disagree'}</span> · reference: <b>${esc(d.detail||d.answer)}</b></div>
+ ${d.note?`<div class=note>${esc(d.note)}</div>`:''}${d.meta.length?`<div class=muted>${esc(d.meta.join(' · '))}</div>`:''}</div><span class=qnav><button id=q-next>Next</button></span>`;
+ document.getElementById('q-next').onclick=()=>{pos++;show()}}
+document.getElementById('q-shuffle').onclick=shuffle;document.querySelectorAll('.qset').forEach(b=>b.onchange=shuffle);
+function mode(m){document.getElementById('refview').classList.toggle('hidden',m!=='ref');document.getElementById('quizview').classList.toggle('hidden',m!=='quiz');
+ document.getElementById('m-ref').classList.toggle('on',m==='ref');document.getElementById('m-quiz').classList.toggle('on',m==='quiz');
+ try{localStorage.setItem('refmode:'+location.pathname,m)}catch(e){} if(m==='quiz'&&!order.length)shuffle()}
+document.getElementById('m-ref').onclick=()=>mode('ref');document.getElementById('m-quiz').onclick=()=>mode('quiz');
+let m0='ref';try{m0=localStorage.getItem('refmode:'+location.pathname)||'ref'}catch(e){} mode(m0);
+"""
+    )
+    return html_, js
