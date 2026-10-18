@@ -6,7 +6,7 @@ may come from a held-back set.
 Rows are Markdown table rows whose last cell is a Ref: a link "[calib · N · rX.XXXX](…)" or
 "[batch 1 · N · rX.XXXX](…)" (label set, Diff-tab attempt number, sentence id), "pilot · `key`"
 (a pilot rollout attempt, split:problem:epoch:attempt), or "*(constructed)*" (skipped). The quote
-is the first cell between its outer double quotes; "**" is ignored and "…" splits it into
+is each double-quoted part of the first cell (parts joined by "→" or "+"; `code` ignored); "**" is ignored and "…" splits it into
 fragments, each of which must appear in the referenced reasoning (the sentence, two before and
 five after; the whole attempt for pilot refs). Pilot refs must not be in a rollout of tuning
 batches 2–3 (logs/12-judge/tune/batch{2,3}.keys). Exits non-zero on any failure.
@@ -35,7 +35,11 @@ def labelset_text(set_name: str, n: int, sid: str) -> str:
     """Reasoning around sentence `sid` of attempt n (Diff-tab numbering)."""
     data = json.loads((LOGS / "labelsets" / set_name / "data.json").read_text())
     atts = [a for it in data["items"] for a in it["attempts"]]
-    seq = atts[n - 1]["reasoning"]
+    seq = (
+        atts[n - 1]["reasoning"]
+        + [x for x in atts[n - 1]["answer"] if "id" in x]
+        + [x for x in atts[n - 1]["answer"] if "id" in x]
+    )
     ids = [s["id"] for s in seq]
     if sid not in ids:
         raise KeyError(f"{sid} not in {set_name} attempt {n}")
@@ -87,7 +91,7 @@ def main() -> None:
         if "(constructed)" in ref:
             n_con += 1
             continue
-        m_ls = re.match(r"\[(calib|batch 1) · (\d+) · (r\d+\.\d{4})\]", ref)
+        m_ls = re.match(r"\[(calib|batch 1) · (\d+) · (r\d+\.\d{4}|a\d+\.L\d+)\]", ref)
         m_p = re.match(r"pilot · `([^`]+)`", ref)
         if not (m_ls or m_p):
             continue
@@ -95,8 +99,16 @@ def main() -> None:
         if '"' not in q:
             bad.append((ln, "no quote", q[:60]))
             continue
-        q = q[q.index('"') + 1 : q.rindex('"')].replace("**", "")
-        frags = [norm(f).strip(' "') for f in re.split(r"…|\(after", q)]
+        # a cell may hold several quotes joined by "→" or "+", and `code` (B1 rows): check each quote
+        q = q.replace("**", "")
+        frags = []
+        for part in re.split(r" → | \+ ", q):
+            part = part.strip()
+            if part.startswith("`"):  # submitted code shown next to a comment quote
+                continue
+            if part.count('"') >= 2:
+                part = part[part.index('"') + 1 : part.rindex('"')]
+                frags += [norm(f).strip(' "') for f in re.split(r"…|\(after", part)]
         frags = [f for f in frags if len(f) >= 6]
         try:
             if m_ls:
