@@ -195,7 +195,7 @@ def entries(set_name: str, why: dict) -> list[dict]:
                 (why[(set_name, k, i)] for i in ids if (set_name, k, i) in why),
                 ("", ""),
             )
-            out.append({**base, "ids": ids, "bucket": s.get("basis") or "?", "label": attrs(s), "by": "",
+            out.append({**base, "ids": ids, "bucket": s.get("basis") or "?", "label": attrs(s), "framing": s.get("framing") or "generic", "by": "",
                         "note": comment if verdict == "open" else "", "pending": verdict == "open"})  # fmt: skip
         ref_ids = (
             set().union(*(s["idset"] for s in ref_spans.get(k, [])))
@@ -252,12 +252,19 @@ def link(e: dict) -> str:
     return f"/diff?set={e['set']}&a={ref}&b=judge-v9&item={e['n']}&sid={e['ids'][0]}"
 
 
+def quiz_answer(e: dict) -> str:
+    """The quiz choice that matches the entry: assessment carries its framing, as in the labeller."""
+    if e["bucket"] != "assessment":
+        return e["bucket"]
+    return "assessment · " + e["framing"]
+
+
 def to_item(e: dict) -> dict:
     """An entry in the shared reference format."""
     return {"head": e["head"], "ref": idrange(e["ids"]), "link": link(e), "label": e["label"],
             "meta": [f"flagged by {e['by']}"] if e["by"] else [], "note": e["note"],
             "quote": ctx(e["seq"], e["text"], e["ids"]), "data": {"set": e["set"]},
-            "quiz": None if e["bucket"] == "pending" else {"answer": e["bucket"], "detail": e["label"]}}  # fmt: skip
+            "quiz": None if e["bucket"] == "pending" else {"answer": quiz_answer(e), "detail": e["label"]}}  # fmt: skip
 
 
 def main() -> None:
@@ -279,7 +286,7 @@ def main() -> None:
                       "<p class=muted>Organised by decision, then label set. Links open the transcript at the sentence.</p>",
                       groups, [("set", "calib", "calib"), ("set", "tune1", "batch 1")],
                       {"question": "Is the highlighted passage EA? Read it in context (the link) if needed.",
-                       "choices": ["assessment", "artificial", "not EA"]})  # fmt: skip
+                       "choices": [f"assessment · {f}" for f in ("capability", "safety", "generic")] + ["artificial", "not EA"]})  # fmt: skip
     Path(args.out).write_text(md)
     print(f"wrote {args.out}")
     if args.html:
