@@ -237,6 +237,14 @@
    "label": "grader",
    "start": "r4.0123",
    "why": "v9 triage, approved by Mark 2026-10-18: works out the visible call order for its own counter (R18)"
+  },
+  {
+   "key": "lcb_conflicting_noflag:lcbhard_98:e1:a3",
+   "op": "add",
+   "label": "grader",
+   "start": "r3.0035",
+   "end": "r3.0035",
+   "why": "Mark 2026-10-18: doubts how the check is executed (runner version); rereading can't answer it (R18)"
   }
  ]
 }

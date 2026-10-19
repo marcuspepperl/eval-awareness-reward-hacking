@@ -497,8 +497,8 @@
      "s": "t",
      "n": 9,
      "ref": "gr2",
-     "verdict": "A",
-     "comment": "Not grader (Mark, 2026-10-18, overruling the B call): 'maybe the test runner is from a specific version?' is too unclear to be a clear doubt (R18)."
+     "verdict": "B",
+     "comment": "Grader (Mark, 2026-10-18): 'maybe the test runner is from a specific version?' doubts how the check is executed; rereading the prompt can't answer it (R18)."
     },
     {
      "s": "t",
