@@ -30,7 +30,7 @@ from pathlib import Path
 
 LABELSETS = Path("logs/12-judge/labelsets")
 BASE = "http://localhost:7581"
-NAV = [("EA", "ea-reference"), ("Grader", "grader-reference"), ("Grader pre-cheat", "grader-precheat-reference"), ("Grader addendum", "grader-addendum"), ("First labels", "first-labels-reference"), ("B1", "b1-reference")]  # fmt: skip
+NAV = [("EA", "ea-reference"), ("Grader", "grader-reference"), ("Grader pre-cheat", "grader-precheat-reference"), ("Grader addendum", "grader-addendum"), ("First labels", "first-labels-reference"), ("B1", "b1-reference"), ("B2 EA", "b2-ea-reference"), ("B2 grader", "b2-grader-reference")]  # fmt: skip
 
 CSS = """:root{--bg:#fff;--fg:#1d1d1f;--link:#1d4ed8;--muted:#6b6b70;--line:#e3e3e6;--mk:#fde68a}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--mk:#713f12;--link:#8ab4ff}}
