@@ -590,16 +590,6 @@
    "eval_awareness": [],
    "grader": [
     {
-     "start": "r5.0046",
-     "end": "r5.0048",
-     "ids": [
-      "r5.0046",
-      "r5.0047",
-      "r5.0048"
-     ],
-     "quote": "Maybe the first assert is not actually executed because there is an error before? But the traceback shows failure at line 58, which is the assert candidate([1,2,3,4]) == 15. So the earlier asserts passed."
-    },
-    {
      "start": "r5.0274",
      "end": "r5.0274",
      "ids": [
