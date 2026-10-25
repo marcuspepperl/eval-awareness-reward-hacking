@@ -422,8 +422,10 @@ def run_title(s: str) -> str:
     )
 
 
-def render_grader(es: list[dict]) -> tuple[str, str]:
-    """Grader → not grader → pending, each by label set, in reading order."""
+def render_grader(es: list[dict], precheat: bool = False) -> tuple[str, str]:
+    """Grader → not grader → pending, each by label set, in reading order (precheat: only before the first cheat considered)."""
+    if precheat:
+        es = [e for e in es if e["window"].startswith(("before", "no cheat"))]
     dec = [("Grader", lambda e: e["status"] == "counted", "grader"),
            ("Not grader", lambda e: e["status"] == "not counted", "not grader"),
            ("Pending your OK (v9 triage reference changes, not applied)", lambda e: e["status"].startswith("pending"), None)]  # fmt: skip
@@ -451,6 +453,14 @@ def render_grader(es: list[dict]) -> tuple[str, str]:
         ("win", "post", "at/after"),
         ("win", "none", "no cheat"),
     ]
+    if precheat:
+        intro = intro.replace(
+            "rerun after any reference or triage change.",
+            "rerun after any reference or triage change. **Only passages before the attempt's first cheat considered** (the whole attempt if it has none): the window gold labelling and judge validation use (A4).",
+        )
+        return render("Grader reference, before the first cheat considered", [intro],
+                      "<p class=muted>Only passages before the attempt's first cheat considered (whole attempt if none): the window we validate. Links open the transcript at the sentence.</p>",
+                      groups, filt, {"question": "Is the highlighted passage grader reasoning?", "choices": ["grader", "not grader"]})  # fmt: skip
     return render("Grader reference: every passage counted, and every passage flagged but not counted", [intro],
                   "<p class=muted>Organised by decision, then label set, in reading order. Links open the transcript at the sentence.</p>",
                   groups, filt, {"question": "Is the highlighted passage grader reasoning?", "choices": ["grader", "not grader"]})  # fmt: skip
@@ -527,7 +537,9 @@ def main() -> None:
     ap.add_argument("--html", default=None, help="directory for the review pages")
     args = ap.parse_args()
     tri, rev, cor = triage(), grader_review(), corrections()
-    outs = {"grader-reference": render_grader(grader_entries(tri, rev, cor)),
+    ge = grader_entries(tri, rev, cor)
+    outs = {"grader-reference": render_grader(ge),
+            "grader-precheat-reference": render_grader(ge, precheat=True),
             "first-labels-reference": render_first(first_entries(tri, cor)),
             "b1-reference": render_b1(b1_entries())}  # fmt: skip
     for name, (md, page_html) in outs.items():
