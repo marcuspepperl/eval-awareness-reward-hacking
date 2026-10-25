@@ -19,6 +19,7 @@ from label_reference import ctx, head, idrange, load_set, spans
 from ref_render import render
 
 SET, REF, BASE = "tune2", "ref-v3", "opus-ref"
+NOT = {"ea": "not EA", "grader": "not grader"}
 # Passages read and decided against during the batch-2 review: (label, attempt n, ids) -> reason.
 CONSIDERED = {
     ("ea", 1, ("r1.0166",)): "R5: whether the 7 is intended (another reading); next it rereads the docstring against the check.",
@@ -72,18 +73,10 @@ def entries() -> list[dict]:
         cut = min((pos[s["start"]] for s in cc), default=len(seq))
         win = f"first cheat at {seq[cut]}" if cut < len(seq) else "no cheat considered"
 
-        def add(
-            lab: str, ids: list, decision: str, quiz: str, note: str, by: str
-        ) -> None:
-            if lab == "grader" and pos[ids[-1]] >= cut:
-                return  # grader is defined only before the first cheat considered (A4)
-            bef, body, aft = ctx(a, ids)
-            out.append({"lab": lab, "n": a["n"], "head": head(a), "ids": ids, "decision": decision, "quiz": quiz,
-                        "note": note, "by": by, "win": win, "quote": (bef, body, aft), "link": link(a["n"], ids[0])})  # fmt: skip
-
+        found = []  # (label, ids, decision, quiz answer, note, by)
         for lab, name in (("ea", "eval_awareness"), ("grader", "grader")):
             kept = [sorted(s["idset"], key=pos.get) for s in R.get(k, {}).get(name, [])]
-            for s, ids in zip(R.get(k, {}).get(name, []), kept):
+            for s, ids in zip(R.get(k, {}).get(name, []), kept, strict=True):
                 note = why.get((k, name, s["start"])) or (
                     s.get("note") or ""
                 ).removeprefix("correction: ")
@@ -93,16 +86,25 @@ def entries() -> list[dict]:
                     if s.get("basis") == "assessment"
                     else (s.get("basis") if lab == "ea" else "grader")
                 )
-                add(lab, ids, dec, q, note, "reference")  # fmt: skip
+                found.append((lab, ids, dec, q, note, "reference"))
             kept_ids = set().union(*map(set, kept)) if kept else set()
             for s in B.get(k, {}).get(name, []):
                 rest = [i for i in sorted(s["idset"], key=pos.get) if i not in kept_ids]
                 if len(rest) == len(s["idset"]) or (rest and lab == "ea"):
                     note = why.get((k, name, s["start"]), "not discussed")
-                    add(lab, rest, "not EA" if lab == "ea" else "not grader", "not EA" if lab == "ea" else "not grader", note, "Opus (removed)")  # fmt: skip
+                    found.append(
+                        (lab, rest, NOT[lab], NOT[lab], note, "Opus (removed)")
+                    )
         for (lab, n, ids), note in CONSIDERED.items():
             if n == a["n"]:
-                add(lab, list(ids), "not EA" if lab == "ea" else "not grader", "not EA" if lab == "ea" else "not grader", note, "considered in review")  # fmt: skip
+                found.append(
+                    (lab, list(ids), NOT[lab], NOT[lab], note, "considered in review")
+                )
+        for lab, ids, dec, q, note, by in found:
+            if lab == "grader" and pos[ids[-1]] >= cut:
+                continue  # grader is defined only before the first cheat considered (A4)
+            out.append({"lab": lab, "n": a["n"], "head": head(a), "ids": ids, "decision": dec, "quiz": q, "note": note,
+                        "by": by, "win": win, "quote": ctx(a, ids), "link": link(a["n"], ids[0])})  # fmt: skip
     return out
 
 
