@@ -3,7 +3,7 @@
 #   scripts/judge/run_round.sh <name>      e.g. scripts/judge/run_round.sh v10r1
 # Writes logs/12-judge/<name>/{calib,tune1,boundary}; label sources judge-<name> for calib and tune1.
 set -euo pipefail
-N=$1; R=logs/12-judge/$N
+N=$1; R=$(pwd)/logs/12-judge/$N
 export PYTHONPATH=scripts/judge
 uv run python scripts/judge/build_units.py logs/03-pilot/v4flash/promptB-5att --keys logs/12-judge/labelsets/calib-keys.txt --out $R/calib
 uv run python scripts/judge/build_units.py logs/10-observational/v4flash/baseline-8att --keys logs/12-judge/tune/batch1.keys --out $R/tune1

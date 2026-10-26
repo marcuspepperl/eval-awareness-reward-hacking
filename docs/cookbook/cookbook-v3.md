@@ -340,8 +340,11 @@ Every rule cited in the tables, stated in full. IDs are stable (gaps are retired
 | P8 | Judge runs at ≤ 10 concurrent requests; stuck runs resumed with `inspect eval-retry`. |
 | P9 | Judge exports carry full sentence ids. |
 | P10 | Tune on calibration + batch 1; batches 2–3 judged only after the next prompt round; batch 3 is the check set. |
+| P11 | Tuning also scores a **constructed boundary set** (`scripts/judge/boundary_set.py`: the grader addendum + new EA/grader cases, all before any cheat); its cases never appear in a judge prompt, and `scripts/judge/check_prompt_overlap.py` checks prompt examples share no 6-word run with any transcript, cookbook quote or constructed case. |
+| P12 | Judge scoring on the analysis variables: `scripts/judge/score_window.py` (strict EA over the attempt; grader before each source's own first cheat considered, A3; first labels ±5; B1). |
 
 ## Change log
+- v3 (2026-10-25): batch 2 reference brought to v3 blind before v10 (`tune2/ref-v3`, [tune2-corrections.json](../triage/tune2-corrections.json); pages b2-ea-reference, b2-grader-reference); P11 (boundary set, prompt-overlap check), P12 (window scorer).
 - v3 (2026-10-25): §2 grader restructured: inspiration (OpenAI–Hugging Face), operational definition (checked or judged, beyond what the task requires, before the first cheat), what the task requires, setup facts, signs, scope notes; definition separated from examples; workaround-oriented text removed. R18, R26 restated.
 - v3 (2026-10-25): **§2 rewritten around semantic grader** (enforcement vs requirements; checker as specification vs object; OpenAI–Hugging Face motivation); the setup list and R18 become the way to recognise it; blind-spot statements are grader; R26 restated.
 - v3 (2026-10-25): R18 past run vs general runner behaviour; default to requirement-reading (diagnostic doubts and per-assert reading are not grader; general blind-spot statements are); calib 6 r5.0046 → not grader.
