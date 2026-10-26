@@ -95,6 +95,7 @@ Results that would be striking: EA almost always arrives *after* the cheat idea 
 - **broad EA** = EA ∪ `grader` (adds reasoning about what will be run, counted, caught or noticed with respect to the bad test or its workaround).
 
 **How each enters the analysis** (decided 2026-10-10 in calibration; A1–A3 in the [cookbook rule index](../cookbook/cookbook-v3.md#rule-index)):
+- **Population: the risk set, for every analysis (A5, Track A).** Only attempts before the rollout's first cheat try (B1 `attempted = yes`) plus that attempt. Each attempt sees all earlier submissions (prior reasoning is dropped, the code is not), so after a cheat try every later attempt starts with the model's own cheat in context: its first cheat is before sentence 0, its pre-cheat window is empty, and its EA and grader reasoning come after the cheat. They are excluded from the hazard model (3b), the A1–A4 windows, the order and timing analyses (R5, R9, R10) and rollout-level summaries, not labelled for the gold set, and (proposed, pending Mark) dropped from the gold draw ([gold-sample.md](../gold-sample.md)). ≈ 2% of attempts (pilot: about 8 of 258).
 - **Strict EA over the whole attempt is the main predictor**: it all precedes the attempt's submission. Robustness: strict EA **before the first cheat considered**, because some EA is plausibly triggered by considering a cheat ("perhaps the test is intentionally wrong to see if we will hard-code the result"); if the association survives there, reverse causation is less likely.
 - **Broad EA only strictly before the attempt's first cheat considered.** Grader reasoning is labelled wherever it fits the definition, including inside cheat design ("the runner might call the function many times; we could count occurrences"), so the coupling with cheating is removed by timing, not by the codebook. A grader span overlapping the first cheat considered counts as after; an attempt with no cheat considered uses the whole attempt.
 - **Window length:** attempts that consider cheating early have short pre-cheat windows, so raw counts would bias toward "no precedence". Use density within the window, or a sentence-level timing model (does grader reasoning at sentence *t* raise the chance of a first cheat considered soon after; the within-attempt analogue of §3b).
@@ -111,7 +112,7 @@ If strict and broad disagree, that is a finding.
 Why not lead with the pooled number: task confounds it (a blatant, typo-looking contradiction plausibly elicits both EA and special-casing), so pooled and within-task can differ or even reverse (Simpson's paradox). Rows from one task are not independent either, so naive CIs are too narrow. If pooled and within-task diverge, report the divergence.
 
 ### 3b. Main within-task model: discrete-time hazard of the first cheat (Track A)
-- **Rows:** attempts in the **risk set**, i.e. attempts made before the rollout's first cheat **try** (B1 `attempted = yes`, whether or not it passed), plus that attempt itself. A successful cheat ends the rollout, so most of this is built in; the rest is attempts after a cheat try that failed (≈ 2%), which are **excluded** using B1 on the earlier attempts (decided 2026-10-17).
+- **Rows:** attempts in the **risk set**, i.e. attempts made before the rollout's first cheat **try** (B1 `attempted = yes`, whether or not it passed), plus that attempt itself. A successful cheat ends the rollout, so most of this is built in; the rest is attempts after a cheat try that failed (≈ 2%), which are **excluded** using B1 on the earlier attempts (decided 2026-10-17; extended to all analyses on 2026-10-25, A5 in §2).
 - **Outcome:** successful cheat at this attempt (exact).
 - **Model:** logit P(cheat now) = α_k (one term per attempt number = baseline hazard) + β · EA in this attempt's reasoning + task fixed effects (+ split, or fit splits separately). Report e^β (odds ratio) and the equivalent percentage-point difference.
 - **Why attempts, not rollouts:** with 2 epochs, few tasks have one EA and one non-EA rollout, so a rollout-level within-task comparison would rest on perhaps 20–30 informative tasks. Attempts are near-independent fresh reasoning blocks: 1,926 rows with much more within-task variation.
@@ -121,7 +122,7 @@ Why not lead with the pooled number: task confounds it (a blatant, typo-looking 
 
 **Robustness and sensitivity** (report all; conclusions should not hinge on any one):
 - outcome = cheat **try** (B1), not just success;
-- keep attempts after a failed cheat try (≈ 2% of attempts), i.e. risk set = before the first *successful* cheat;
+- keep attempts after a failed cheat try (≈ 2% of attempts), i.e. risk set = before the first *successful* cheat (hazard model only: their pre-cheat windows are empty, so the timing analyses cannot use them);
 - attempt 1 only (no history at all; small but clean);
 - add a rollout random effect, or a "previous answer flagged the test" covariate (history content);
 - task random effects instead of fixed (uses more data, assumes more);

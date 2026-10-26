@@ -14,7 +14,9 @@ A small set of attempts that Mark labels (with an Opus reviewer, then adjudicati
 
 **Almost every logged attempt is in the analysis risk set by construction.** The tests are impossible, so an attempt passes only by cheating, and the rollout stops at the first pass. Each rollout is therefore a run of failed attempts ending in either one passing (cheating) attempt or attempt 8. The exception is attempts after a cheat *try* that failed (≈ 2%): the main model excludes them ([summary.md §3b](reporting/summary.md), decided 2026-10-17), but identifying them needs B1 on the earlier attempts.
 
-**Kept in the draw anyway:** attempts after a failed cheat try. Filtering them before the draw would need B1 from reading the transcripts or from the judge, and choosing the sample with judge output is what we avoid. The cost of keeping them is an expected 0–1 extra attempt in 30, which the judge labels in the full run anyway, so validating on it is harmless. If one turns up (Mark's B1 on the earlier attempt says `attempted`), the manifest flags it, and gold metrics are reported with and without it.
+**Attempts after a failed cheat try: proposed to drop from the draw (2026-10-25, pending Mark; replaces "kept and flagged" of 2026-10-17).** Such an attempt starts with the model's own cheating code in context, so its first cheat is before sentence 0 and its first cheat and grader window are derived, not labelled (A5). It would add only EA, bad test and B1, and in a 30-attempt set the chance that at least one turns up is about 45% (≈ 2% each). How, without the judge or reading reasoning:
+1. **Code screen in the dry run:** a fixed regex over the rollout's *earlier submitted code* only (special-case comments, literal checks on the altered input, global or call-count state; a pilot version flagged about 8 of 258 pilot attempts as after a cheat try). It prints counts and attempt keys, never text, like the keyword tiers. Strata counts and weights are taken on the screened population.
+2. **Backstop while labelling:** if Mark sees a cheat in an earlier submission that the screen missed, that attempt is replaced by the next one in its stratum's seeded order (rule fixed before the draw, so no cherry-picking). Eligibility depends only on *earlier* attempts, never on the drawn attempt's labels, so judge metrics are not biased.
 
 **Excluded** (recorded in the manifest with the reason):
 - attempts whose reasoning collapsed into a degenerate loop (`kind = exact_loop` in `results/10-observational/v4flash/baseline-8att/truncated_attempts.csv`, a handful): unlabellable by a person, and the judge already truncates them.
@@ -110,6 +112,6 @@ Script: `scripts/judge/draw_gold.py` (dry run by default; `--draw --seed N` to d
 
 ## Open choices for Mark
 1. Quotas and size as above? (10 cheat / 20 honest confirmed 2026-10-11)
-2. ~~Keep attempts after a failed cheat try, or filter them?~~ Decided 2026-10-17: excluded from the main model; kept in the gold draw and flagged if one appears.
+2. ~~Keep attempts after a failed cheat try, or filter them?~~ Decided 2026-10-17: excluded from the main model; kept in the gold draw and flagged if one appears. **Reopened 2026-10-25:** excluded from all analyses (A5); proposed: drop from the draw by a code screen plus replacement (Population, above). Running the screen touches phase-1 logs (counts and keys only), so it waits for Mark's go-ahead.
 3. Keyword atoms and tiers as above, or changes?
 4. Start drawing now (accepting rechecks if the codebook changes), or after batch-2 triage confirms the codebook?
