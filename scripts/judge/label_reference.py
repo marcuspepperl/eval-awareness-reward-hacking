@@ -290,6 +290,8 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
                     window = (
                         "before first cheat considered"
                         if pos[ids[-1]] < cc_pos
+                        else "before first cheat considered (truncated at the cut, A2)"
+                        if pos[ids[0]] < cc_pos
                         else "at/after first cheat considered"
                     )
                 bef, body, aft = ctx(a, ids)

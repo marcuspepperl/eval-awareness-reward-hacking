@@ -101,8 +101,12 @@ def entries() -> list[dict]:
                     (lab, list(ids), NOT[lab], NOT[lab], note, "considered in review")
                 )
         for lab, ids, dec, q, note, by in found:
-            if lab == "grader" and pos[ids[-1]] >= cut:
-                continue  # grader is defined only before the first cheat considered (A4)
+            if lab == "grader":
+                ids = [
+                    i for i in ids if pos[i] < cut
+                ]  # grader only before the first cheat (A4), truncated (A2)
+                if not ids:
+                    continue
             out.append({"lab": lab, "n": a["n"], "head": head(a), "ids": ids, "decision": dec, "quiz": q, "note": note,
                         "by": by, "win": win, "quote": ctx(a, ids), "link": link(a["n"], ids[0])})  # fmt: skip
     return out

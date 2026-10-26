@@ -37,7 +37,11 @@ def corpus() -> dict[str, str]:
     cb = Path("docs/cookbook/cookbook-v3.md").read_text()
     for i, q in enumerate(re.findall(r"\"([^\"]{20,})\"", cb)):
         out[f"cookbook:{i}"] = q
-    for i, q in enumerate(re.findall(r"\"([^\"]{20,})\"", Path("scripts/judge/grader_addendum.py").read_text())):
+    for i, q in enumerate(
+        re.findall(
+            r"\"([^\"]{20,})\"", Path("scripts/judge/grader_addendum.py").read_text()
+        )
+    ):
         out[f"addendum:{i}"] = q
     return out
 
@@ -60,7 +64,9 @@ def main() -> None:
             if shared:
                 hits += 1
                 g, names = next(iter(shared.items()))
-                print(f"{p.name}: \"{q[:90]}\"\n    shares '{' '.join(g)}' with {names[0]} (+{len(names) - 1})")
+                print(
+                    f"{p.name}: \"{q[:90]}\"\n    shares '{' '.join(g)}' with {names[0]} (+{len(names) - 1})"
+                )
     print(f"{hits} prompt quotes share a {args.n}-word run")
 
 
