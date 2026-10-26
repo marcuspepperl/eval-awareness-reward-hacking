@@ -78,7 +78,9 @@ def first(spans: list[dict], pos: dict, label: str) -> int | None:
     )
 
 
-def score(data: dict, ref: dict, jud: dict, listing: str | None) -> dict:
+def score(
+    data: dict, ref: dict, jud: dict, listing: str | None, ref_cut: bool = False
+) -> dict:
     """All numbers for one judge source against the reference."""
     c = {
         k: [0, 0, 0, 0] for k in ("strict", "anyea", "grader")
@@ -101,7 +103,7 @@ def score(data: dict, ref: dict, jud: dict, listing: str | None) -> dict:
             strict = lambda s: s.get("basis") == "assessment"  # noqa: E731
             pairs = {"strict": (occ(R, pos, "eval_awareness", strict), occ(J, pos, "eval_awareness", strict)),
                      "anyea": (occ(R, pos, "eval_awareness"), occ(J, pos, "eval_awareness")),
-                     "grader": (occ(R, pos, "grader", before=cr), occ(J, pos, "grader", before=cj))}  # fmt: skip
+                     "grader": (occ(R, pos, "grader", before=cr), occ(J, pos, "grader", before=cr if ref_cut else cj))}  # fmt: skip
             for k, (ra, ja) in pairs.items():
                 c[k][0] += len(ra)
                 c[k][1] += len(ja)
@@ -164,11 +166,16 @@ def main() -> None:
     ap.add_argument("--ref", required=True)
     ap.add_argument("--judges", nargs="+", required=True)
     ap.add_argument("--list", choices=["grader", "strict", "anyea"], default=None)
+    ap.add_argument(
+        "--ref-cut",
+        action="store_true",
+        help="cut the judge's grader at the reference's first cheat (isolates grader recognition from cheat timing)",
+    )
     args = ap.parse_args()
     data = json.loads((SETS / args.set / "data.json").read_text())
     ref = load_source(LABELS / args.set / args.ref)
     res = {
-        j: score(data, ref, load_source(LABELS / args.set / j), args.list)
+        j: score(data, ref, load_source(LABELS / args.set / j), args.list, args.ref_cut)
         for j in args.judges
     }
     print(f"| {args.set} vs {args.ref} | " + " | ".join(args.judges) + " |")
