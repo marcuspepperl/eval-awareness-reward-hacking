@@ -44,7 +44,7 @@ h3{font-size:15px;margin:20px 0 6px} .muted{color:var(--muted);font-weight:400;f
 .note{font-size:13px;margin-top:3px} .q{font-size:13px;color:var(--muted);margin-top:4px} .q mark{background:var(--mk);color:var(--fg)}
 pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)} .quiz pre{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px}
 .modes button,.ch button,.qnav button,.rb{font:inherit;padding:6px 14px;margin:4px 6px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
-.modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)}
+.modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)} .ch button.sel{font-weight:700;outline:2px solid currentColor}
 .ch button.wrong{border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)} .ch button.near{border-color:#b45309;background:color-mix(in srgb,#b45309 18%,transparent)} .ch button:disabled{cursor:default}
 .fb{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)} .fb .v{font-weight:700} .fb.ok .v{color:#15803d} .fb.no .v{color:#c2410c} .fb.pt .v{color:#b45309}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]) .fb.no .v{color:#fb923c} :root:not([data-theme=light]) .fb.pt .v{color:#fbbf24}}
@@ -225,8 +225,9 @@ def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
         for s in sets
     )
     html_ = f"""<div id=quizview class="quiz hidden"><p class=muted>{html.escape(quiz["question"])} All passages in random order, labels hidden; click an answer: green means you agree with the reference; otherwise the reference opens below. <i>Show reference</i> opens it anyway (before answering, the row counts as looked up, not scored).
-The transcript link opens with no labels shown.</p><p class=filters><b>Sets:</b> {setbox}
-<span class=qnav><button id=q-shuffle>Reshuffle</button></span> <b id=q-score></b></p><div id=q-card></div></div>"""
+Answers are saved in this browser and survive reloads and page updates. Click another choice to change an answer; click your choice again to clear it. The transcript link opens with no labels shown.</p><p class=filters><b>Sets:</b> {setbox}
+<b>Show:</b> <select id=q-filter><option value=all>all</option><option value=open>unanswered</option><option value=disagree>disagreements</option><option value=partly>partly agree</option><option value=peek>looked up</option></select>
+<span class=qnav><button id=q-shuffle>Reshuffle</button> <button id=q-copy>Copy disagreements</button> <button id=q-reset>Reset answers</button></span> <b id=q-score></b></p><div id=q-out class=hidden><textarea rows=8 style="width:100%"></textarea></div><div id=q-card></div></div>"""
     js = (
         """
 const DECK="""
@@ -235,32 +236,57 @@ const DECK="""
         + json.dumps(quiz["choices"])
         + """;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let order=[],right=0,part=0,done=0,peek=0;
-function shuffle(){const on=new Set([...document.querySelectorAll('.qset')].filter(b=>b.checked).map(b=>b.value));
- order=DECK.map((d,i)=>i).filter(i=>on.has(DECK[i].set));for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
- right=0;part=0;done=0;peek=0;show()}
-function score(){document.getElementById('q-score').textContent=`${right}/${done} agree${part?` · ${part} partly`:''}${peek?` · ${peek} looked up`:''} · ${order.length-done-peek} left`}
-function show(){score();const c=document.getElementById('q-card');
+// Saved state: {answers: {key: {choice?, peek?}}, order: [key]}; key = set|head|ref, stable across page regenerations.
+const KEY='quiz:'+location.pathname, kid=d=>d.set+'|'+d.head+'|'+d.ref;
+let st={answers:{},order:[]};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.answers)st={answers:s.answers,order:s.order||[]}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+let order=[];const opened={};
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function build(reshuffle){const idx=new Map(DECK.map((d,i)=>[kid(d),i]));
+ let keys=reshuffle?[]:st.order.filter(k=>idx.has(k));const seen=new Set(keys);
+ keys=keys.concat(shuf(DECK.map(kid).filter(k=>!seen.has(k))));if(reshuffle)shuf(keys);
+ st.order=keys;save();const on=new Set([...document.querySelectorAll('.qset')].filter(b=>b.checked).map(b=>b.value));
+ order=keys.map(k=>idx.get(k)).filter(i=>on.has(DECK[i].set));show()}
+function verdict(d,a){if(!a||!a.choice)return a&&a.peek?'peek':'open';if(a.choice===d.answer)return 'ok';
+ return a.choice.includes(' · ')&&a.choice.split(' · ')[0]===d.answer.split(' · ')[0]?'pt':'no'}
+function score(){let right=0,part=0,no=0,peek=0,left=0;order.forEach(k=>{const d=DECK[k],a=st.answers[kid(d)],v=verdict(d,a);
+  if(a&&a.peek)peek++;else if(v==='ok')right++;else if(v==='pt')part++;else if(v==='no')no++;else left++});
+ document.getElementById('q-score').textContent=`${right}/${right+part+no} agree${part?` · ${part} partly`:''} · ${no} disagree${peek?` · ${peek} looked up`:''} · ${left} left`}
+function show(){const c=document.getElementById('q-card');
  c.innerHTML=order.map((k,n)=>{const d=DECK[k];const q=d.quote?`<div class=q>…${esc(d.quote[0])} <mark>${esc(d.quote[1])}</mark> ${esc(d.quote[2])}…</div>`:'';
   const code=d.code?`<pre>${esc(d.code.join('\\n'))}</pre>`:'';
   return `<div class=card id=qc${n}><div class=main><div class=h><span class=muted>${n+1}</span>${d.ask?`<b>${esc(d.ask)}</b>`:''}<a href="${esc(d.link)}" target=_blank><b>${esc(d.head)}</b> <code>${esc(d.ref)}</code></a></div>${q}${code}
-  <div class=row><div class=ch data-n=${n}>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class=rb data-n=${n}>Show reference</button></div><div class=qfb></div></div>${d.tests}</div>`}).join('');
+  <div class=row><div class=ch data-n=${n}>${CHOICES.map(x=>`<button data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class=rb data-n=${n}>Show reference</button></div><div class="qfb hidden"></div></div>${d.tests}</div>`}).join('');
  c.querySelectorAll('.ch').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+g.dataset.n,b.dataset.c)));
- c.querySelectorAll('.rb').forEach(b=>b.onclick=()=>reveal(+b.dataset.n))}
-function fb(d,cls,verdict){return `<div class="fb ${cls}"><div><span class=v>${verdict}</span> · reference: <b>${esc(d.detail||d.answer)}</b></div>
+ c.querySelectorAll('.rb').forEach(b=>b.onclick=()=>reveal(+b.dataset.n));order.forEach((k,n)=>paint(n));score()}
+function fb(d,cls,v){return `<div class="fb ${cls}"><div><span class=v>${v}</span> · reference: <b>${esc(d.detail||d.answer)}</b></div>
  ${d.note?`<div class=note>${esc(d.note)}</div>`:''}${d.meta.length?`<div class=muted>${esc(d.meta.join(' · '))}</div>`:''}</div>`}
-function lock(g,d,ch,pt){g.dataset.done=1;g.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.c===d.answer)b.classList.add('right');else if(b.dataset.c===ch)b.classList.add(pt?'near':'wrong')})}
-function setOpen(card,open){card.querySelector('.qfb').classList.toggle('hidden',!open);card.querySelector('.rb').textContent=open?'Hide reference':'Show reference'}
-function answer(n,ch){const card=document.getElementById('qc'+n);const g=card.querySelector('.ch');if(g.dataset.done)return;
- const d=DECK[order[n]];const ok=ch===d.answer,pt=!ok&&ch.includes(' · ')&&ch.split(' · ')[0]===d.answer.split(' · ')[0];done++;if(ok)right++;if(pt)part++;score();lock(g,d,ch,pt);
- card.querySelector('.qfb').innerHTML=fb(d,ok?'ok':pt?'pt':'no',ok?'Agree':pt?'Partly agree (framing differs)':'Disagree');setOpen(card,!ok)}
-function reveal(n){const card=document.getElementById('qc'+n);const g=card.querySelector('.ch');
- if(!g.dataset.done){const d=DECK[order[n]];peek++;score();lock(g,d,null,false);card.querySelector('.qfb').innerHTML=fb(d,'pk','Not answered');setOpen(card,true);return}
- setOpen(card,card.querySelector('.qfb').classList.contains('hidden'))}
-document.getElementById('q-shuffle').onclick=shuffle;document.querySelectorAll('.qset').forEach(b=>b.onchange=shuffle);
+function paint(n){const card=document.getElementById('qc'+n),d=DECK[order[n]],k=kid(d),a=st.answers[k],v=verdict(d,a);
+ card.querySelectorAll('.ch button').forEach(b=>{b.classList.remove('right','wrong','near','sel');
+  if(a&&a.choice===b.dataset.c)b.classList.add(v==='ok'?'right':v==='pt'?'near':'wrong','sel');else if(a&&b.dataset.c===d.answer)b.classList.add('right')});
+ const txt={ok:'Agree',pt:'Partly agree (framing differs)',no:'Disagree',peek:'Not answered'}[v];
+ card.querySelector('.qfb').innerHTML=txt?fb(d,{ok:'ok',pt:'pt',no:'no',peek:'pk'}[v],txt+(a&&a.peek&&a.choice?' (after looking up)':'')):'';
+ setOpen(card,k in opened?opened[k]:(v==='no'||v==='peek'));
+ const f=document.getElementById('q-filter').value;
+ card.classList.toggle('hidden',f!=='all'&&!((f==='open'&&v==='open')||(f==='disagree'&&v==='no'&&!(a&&a.peek))||(f==='partly'&&v==='pt')||(f==='peek'&&a&&a.peek)))}
+function setOpen(card,open){card.querySelector('.qfb').classList.toggle('hidden',!open||!card.querySelector('.qfb').innerHTML);card.querySelector('.rb').textContent=open?'Hide reference':'Show reference'}
+function answer(n,ch){const d=DECK[order[n]],k=kid(d),a=st.answers[k]||{};
+ if(a.choice===ch){delete a.choice;if(!a.peek)delete st.answers[k];else st.answers[k]=a}else{a.choice=ch;a.t=Date.now();st.answers[k]=a}
+ delete opened[k];save();paint(n);score()}
+function reveal(n){const d=DECK[order[n]],k=kid(d),card=document.getElementById('qc'+n);
+ if(!st.answers[k]){st.answers[k]={peek:true};save();opened[k]=true;paint(n);score();return}
+ opened[k]=card.querySelector('.qfb').classList.contains('hidden');setOpen(card,opened[k])}
+function copyDis(){const lines=DECK.filter(d=>verdict(d,st.answers[kid(d)])==='no'||verdict(d,st.answers[kid(d)])==='pt').map(d=>
+  `${d.head} ${d.ref}: you ${st.answers[kid(d)].choice} · reference ${d.detail||d.answer}${d.quote?` · "${d.quote[1]}"`:''}`);
+ const txt=`${location.pathname}: ${lines.length} disagreements\\n`+lines.join('\\n');const box=document.getElementById('q-out');
+ box.classList.remove('hidden');box.querySelector('textarea').value=txt;box.querySelector('textarea').select();
+ try{navigator.clipboard.writeText(txt)}catch(e){}}
+document.getElementById('q-shuffle').onclick=()=>build(true);document.querySelectorAll('.qset').forEach(b=>b.onchange=()=>build(false));
+document.getElementById('q-filter').onchange=()=>order.forEach((k,n)=>paint(n));document.getElementById('q-copy').onclick=copyDis;
+document.getElementById('q-reset').onclick=()=>{if(confirm('Clear all saved answers on this page?')){st={answers:{},order:[]};save();build(true)}};
 function mode(m){document.getElementById('refview').classList.toggle('hidden',m!=='ref');document.getElementById('quizview').classList.toggle('hidden',m!=='quiz');
  document.getElementById('m-ref').classList.toggle('on',m==='ref');document.getElementById('m-quiz').classList.toggle('on',m==='quiz');
- try{localStorage.setItem('refmode:'+location.pathname,m)}catch(e){} if(m==='quiz'&&!order.length)shuffle()}
+ try{localStorage.setItem('refmode:'+location.pathname,m)}catch(e){} if(m==='quiz'&&!order.length)build(false)}
 document.getElementById('m-ref').onclick=()=>mode('ref');document.getElementById('m-quiz').onclick=()=>mode('quiz');
 let m0='ref';try{m0=localStorage.getItem('refmode:'+location.pathname)||'ref'}catch(e){} mode(m0);
 """
