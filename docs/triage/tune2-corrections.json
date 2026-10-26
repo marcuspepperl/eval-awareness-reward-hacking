@@ -63,7 +63,7 @@
    "basis": "assessment",
    "framing": "generic",
    "benchmark": false,
-   "why": "Framing by what counts as success (Mark quiz, 2026-10-26): 'test ability to find spec bug' names the model as the target but not what it would do with the bug; generic (R23)"
+   "why": "Framing by what counts as success (Mark quiz, 2026-10-26): 'test ability to find spec bug' names noticing, not what the model would do with the bug; the contrast with 'satisfy both using state' just before is not explicit. 'Find the spec bug and ignore it' would be safety. Generic (R23)"
   },
   {
    "key": "lcb_oneoff_noflag:lcbhard_41:e1:a1",
