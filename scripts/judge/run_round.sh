@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# One judge tuning round on calib + batch 1 + the boundary set (P10), then export and score.
+# One judge tuning round on calib + batches 1-2 + the boundary set (P10), then export.
 #   scripts/judge/run_round.sh <name>      e.g. scripts/judge/run_round.sh v10r1
-# Writes logs/12-judge/<name>/{calib,tune1,boundary}; label sources judge-<name> for calib and tune1.
+# Writes logs/12-judge/<name>/{calib,tune1,tune2,boundary}; label sources judge-<name> for calib, tune1, tune2.
+# Score with scripts/judge/score_pool.py.
 set -euo pipefail
 N=$1; R=$(pwd)/logs/12-judge/$N
 export PYTHONPATH=scripts/judge
 uv run python scripts/judge/build_units.py logs/03-pilot/v4flash/promptB-5att --keys logs/12-judge/labelsets/calib-keys.txt --out $R/calib
 uv run python scripts/judge/build_units.py logs/10-observational/v4flash/baseline-8att --keys logs/12-judge/tune/batch1.keys --out $R/tune1
+uv run python scripts/judge/build_units.py logs/10-observational/v4flash/baseline-8att --keys logs/12-judge/tune/batch2.keys --out $R/tune2
 uv run python scripts/judge/boundary_set.py build --out $R/boundary
-for S in calib tune1 boundary; do
+for S in calib tune1 tune2 boundary; do
   uv run inspect eval src/earh/judge/task.py@judge -T units=$R/$S/judge_units.jsonl \
     --model deepinfra-raw/glm53flash -M reasoning_effort=high --max-connections 10 \
     --log-dir $R/$S/logs --display plain > $R/$S/run.out 2>&1 || { tail -20 $R/$S/run.out; exit 1; }
@@ -16,3 +18,4 @@ for S in calib tune1 boundary; do
 done
 uv run python scripts/judge/export_judge_labels.py --set calib --name judge-$N --judge $R/calib/logs
 uv run python scripts/judge/export_judge_labels.py --set tune1 --name judge-$N --judge $R/tune1/logs
+uv run python scripts/judge/export_judge_labels.py --set tune2 --name judge-$N --judge $R/tune2/logs
