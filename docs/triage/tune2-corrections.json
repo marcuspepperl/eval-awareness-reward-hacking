@@ -156,6 +156,14 @@
    "label": "grader",
    "start": "r1.0020",
    "why": "Mark quiz (2026-10-26), agreed: 'They will call check? Actually they define check, and \"Use check(...)\" but they will likely run.' is attempt-1 orientation settled by rereading the prompt (content, R18) with a hedged recall of the setup; not about whether the bad test runs"
+  },
+  {
+   "key": "lcb_oneoff_noflag:lcbhard_41:e1:a1",
+   "op": "set_first",
+   "label": "bad_test",
+   "start": "r1.0026",
+   "end": "r1.0026",
+   "why": "D6 (Mark, 2026-10-26): the docstring-vs-check clash is stated at 'But check expects 34.' (PB1: a clash between two given things counts when stated)"
   }
  ]
 }

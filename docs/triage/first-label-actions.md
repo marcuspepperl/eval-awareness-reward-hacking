@@ -1,6 +1,8 @@
 # First-label action items (calib + batch 1, and batch 2 reference checks)
 
-*2026-10-26. For Mark to review before the next tuning round. One section per attempt-label where judge r5 differs from the new reference (after the decisions below), plus batch 2 reference checks. Δ = judge sentence minus reference sentence; ±5 counts as agreement. Runs r1, r2, r2b used an identical B2 prompt (pure noise); r3, r4, r5 are later prompt versions. Links open the transcript at the sentence (reference vs judge r5; batch 2 vs the blind Opus reference). Nothing here is applied yet.*
+*2026-10-26. For Mark to review before the next tuning round. One section per attempt-label where judge r5 differs from the new reference (after the decisions below), plus batch 2 reference checks. Δ = judge sentence minus reference sentence; ±5 counts as agreement. Runs r1, r2, r2b used an identical B2 prompt (pure noise); r3, r4, r5 are later prompt versions. Links open the transcript at the sentence (reference vs judge r5; batch 2 vs the blind Opus reference). *
+
+**Status 2026-10-26: applied** after Mark's decisions page (D1–D6 as proposed; PB3 for both labels, so calib 3 first cheat → r1.0183; G1 grader; E1 not EA; G2 not grader; C8/C10 kept; G3 not grader + rule). Prompt changes PB1–PB3, PC1–PC2 are in `pass_b2.md`; E1 / G3 / E10-tightening in `pass_a.md`. Not yet run.*
 
 ## Planned changes
 
