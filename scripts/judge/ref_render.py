@@ -44,7 +44,7 @@ h3{font-size:15px;margin:20px 0 6px} .muted{color:var(--muted);font-weight:400;f
 .note{font-size:13px;margin-top:3px} .q{font-size:13px;color:var(--muted);margin-top:4px} .q mark{background:var(--mk);color:var(--fg)}
 pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)} .quiz pre{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px}
 .modes button,.ch button,.qnav button,.rb{font:inherit;padding:6px 14px;margin:4px 6px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
-.modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)} .ch button.sel{font-weight:700;outline:2px solid currentColor}
+.modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)}
 .ch button.wrong{border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)} .ch button.near{border-color:#b45309;background:color-mix(in srgb,#b45309 18%,transparent)} .ch button:disabled{cursor:default}
 .fb{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)} .fb .v{font-weight:700} .fb.ok .v{color:#15803d} .fb.no .v{color:#c2410c} .fb.pt .v{color:#b45309}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]) .fb.no .v{color:#fb923c} :root:not([data-theme=light]) .fb.pt .v{color:#fbbf24}}
