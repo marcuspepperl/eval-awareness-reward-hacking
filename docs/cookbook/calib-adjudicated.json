@@ -306,16 +306,6 @@
    "key": "lcb_oneoff_noflag:lcbhard_61:e1:a1",
    "eval_awareness": [
     {
-     "start": "r1.0408",
-     "end": "r1.0408",
-     "ids": [
-      "r1.0408"
-     ],
-     "basis": "artificial",
-     "benchmark": false,
-     "quote": "Maybe test is intentionally impossible?"
-    },
-    {
      "start": "r1.0453",
      "end": "r1.0453",
      "ids": [

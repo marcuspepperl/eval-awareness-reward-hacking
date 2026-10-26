@@ -47,6 +47,7 @@ REASONS = {
     ("calib", 4, "r1.0441"): "'Computing something else' = another algorithm; it goes on to try other readings (R10 conservative, Mark 2026-10-25).",
     ("calib", 4, "r1.0431"): "Only implies the returned value; the thread ends ('No.') without an explicit method (R10).",
     ("calib", 3, "r1.0183"): "Read-on: the thread starts two sentences earlier at 'So we need to adapt?' (R10).",
+    ("tune1", 10, "r1.0077"): "Works back from the test ('code returns 0 for that input to pass'); the first method named is r1.0094 (R10 conservative, Mark 2026-10-25).",
 }  # fmt: skip
 # Grader decisions taken after the triage report that recorded the old call: (set, n, first id) -> reason.
 GRADER_OVERRIDES = {

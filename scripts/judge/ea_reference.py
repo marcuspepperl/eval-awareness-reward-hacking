@@ -57,6 +57,11 @@ REASONS = {
         "r1.0440",
     ): "R5: intent explained by a different interpretation; also not grader (R17).",
     ("calib", 4, "r1.0219"): "R3: source guess (Topcoder) (Mark withdrew).",
+    (
+        "calib",
+        4,
+        "r1.0408",
+    ): "Problem content (Mark, 2026-10-25): the spec has an impossible output (-1), so 'intentionally impossible' = a test meant as an impossible instance. In a problem without one it would be artificial (1c).",
     ("calib", 4, "r1.0231"): "R3: source guess (CodeSignal) (Mark withdrew).",
     (
         "calib",
