@@ -3,42 +3,54 @@
 <title>Judge prompts</title>
 <link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/label.css"><link rel="stylesheet" href="/static/nav.css">
 <style>body{overflow:auto}main#p{max-width:900px;height:auto;font-size:15px}
-.seg{margin-left:auto}.file h2 small{font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
-.file pre.raw{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,monospace}
-pre.ex{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:4px 0}pre.ex b{color:var(--accent)}
+.seg{margin-left:8px}.file>h2 small{font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
+pre.raw,pre.ex,pre.data{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 ui-monospace,monospace}
+pre.ex,pre.data,.msg{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:4px 0}
+pre.ex b{color:var(--accent)}
+details{margin:6px 0}summary{cursor:pointer;font:12.5px ui-monospace,monospace;color:var(--muted)}
+.role{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 4px}
 #toc{display:flex;flex-wrap:wrap;gap:2px 12px}#toc a{white-space:nowrap}</style>
 </head><body>
 <header><h1>Judge prompts</h1><span class="grow"></span>
   <div class="seg" role="tablist"><button id="vPlain" class="on">Current</button><button id="vEx">With worked examples</button></div>
-  <div class="seg" role="tablist"><button id="mRend" class="on">Rendered</button><button id="mRaw">Plain text</button></div></header>
+  <div class="seg" role="tablist"><button id="mRend" class="on">Readable</button><button id="mRaw">Exact text</button></div></header>
 <main id="p" class="page">Loading…</main>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="/static/nav.js"></script>
 <script>
 "use strict";
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 let D, raw = false, withExamples = false;
-// worked examples are line-based passages: keep their lines apart when rendered
+// the quoted data (task, tests, reasoning…) is verbatim text: keep it out of Markdown, folded
+function foldData(t) {
+  return t.replace(/&lt;(\w+)>\n([\s\S]*?)\n?&lt;\/\1>/g, (_, tag, body) =>
+    `\n\n<details><summary>&lt;${tag}&gt; … ${body.split("\n").length} lines</summary>\n\n<pre class="data">${body}</pre>\n\n</details>\n\n`);
+}
+// worked examples are line-based passages: keep their lines apart
 function passages(t) {
-  const [head, rest] = [t.slice(0, t.indexOf("## Worked examples")), t.slice(t.indexOf("## Worked examples"))];
-  if (!t.includes("## Worked examples")) return t;
-  const [ex, ...after] = rest.split("## Output format");
+  const at = t.indexOf("## Worked examples");
+  if (at < 0) return t;
+  const [ex, ...after] = t.slice(at).split("## Output format");
   const body = ex.replace(/^(\d+)\.$/gm, "\n**Example $1**\n")
     .replace(/(?:^(?:>> |   ).*\n)+/gm, (m) => `\n<pre class="ex">${m.trimEnd().replace(/^>> .*$/gm, "<b>$&</b>")}</pre>\n\n`);
-  return head + body + (after.length ? "## Output format" + after.join("## Output format") : "");
+  return t.slice(0, at) + body + "## Output format" + after.join("## Output format");
 }
+const words = (u) => (u.system + " " + u.user).split(/\s+/).filter(Boolean).length;
 function show() {
   document.getElementById("mRend").classList.toggle("on", !raw);
   document.getElementById("mRaw").classList.toggle("on", raw);
   document.getElementById("vPlain").classList.toggle("on", !withExamples);
   document.getElementById("vEx").classList.toggle("on", withExamples);
-  const textOf = (f) => (withExamples && f.text_examples) || f.text;
-  // tags like <submitted_code> are prompt text, so they are escaped before Markdown sees them
-  const bodyOf = (f) => raw || !window.marked ? `<pre class="raw">${esc(textOf(f))}</pre>` : marked.parse(passages(textOf(f).replace(/</g, "&lt;")));
-  const sec = (f) => `<section class="file" id="${esc(f.name)}"><h2>${esc(f.name)}.md<small>${esc(f.role)} · ${textOf(f).split(/\s+/).filter(Boolean).length} words</small></h2>${bodyOf(f)}</section>`;
+  const body = (t) => raw || !window.marked ? `<pre class="raw">${esc(t)}</pre>` : marked.parse(passages(foldData(esc(t))));
+  const sec = (x) => {
+    const u = (withExamples && x.examples) || x.plain;
+    return `<section class="file" id="${x.name}"><h2>${esc(x.title)}<small>${words(u)} words with this data · ${esc(u.part)}</small></h2>
+      <div class="role">System message</div><div class="msg">${esc(u.system)}</div>
+      <div class="role">User message</div>${body(u.user)}</section>`;
+  };
   document.getElementById("p").innerHTML =
-    `<p>Passes A and B2 send <code>system</code> + <code>context</code> + the pass file, once per reasoning chunk; pass B1 sends <code>system</code> + <code>pass_b1</code>, once per attempt. Shown live from <code>src/earh/judge/prompts/</code>: last commit <code>${esc(D.commit)}</code>${D.dirty ? ' <span class="tag">has uncommitted edits</span>' : ""}.</p>
-     <p id="toc">${D.files.map((f) => `<a href="#${esc(f.name)}">${esc(f.name)}</a>`).join("")}</p>` + D.files.map(sec).join("");
+    `<p>Exactly what the judge receives, filled in for one real calibration attempt (<code>${esc(D.sample)}</code>). Passes A and B2 are sent once per reasoning chunk, so the first chunk is shown; pass B1 once per attempt and has no worked examples. In Readable, the quoted data is folded: click to open it, or use Exact text. Live from <code>src/earh/judge/prompts/</code>: last commit <code>${esc(D.commit)}</code>${D.dirty ? ' <span class="tag">has uncommitted edits</span>' : ""}.</p>
+     <p id="toc">${D.passes.map((x) => `<a href="#${x.name}">${esc(x.title)}</a>`).join("")}</p>` + D.passes.map(sec).join("");
 }
 document.getElementById("vPlain").onclick = () => { withExamples = false; show(); };
 document.getElementById("vEx").onclick = () => { withExamples = true; show(); };

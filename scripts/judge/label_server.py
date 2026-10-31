@@ -41,7 +41,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from earh.judge.agreement import compare_sources, load_source
-from earh.judge.units import WORKED_EXAMPLES, pass_template
+from earh.judge.extract import Attempt
+from earh.judge.units import WORKED_EXAMPLES, build_units
 
 REPO = Path(__file__).resolve().parents[2]
 UI = REPO / "scripts/judge/label_ui"
@@ -51,15 +52,14 @@ CODEBOOK = REPO / "docs/cookbook/cookbook-v3.md"
 NOTES = REPO / "logs/12-judge/notes"
 REPORTS = REPO / "logs/12-judge/reports"
 PROMPTS = REPO / "src/earh/judge/prompts"
-PROMPT_FILES = [
-    ("system", "every request"),
-    ("context", "passes A and B2"),
-    ("pass_a", "pass A: eval awareness and grader"),
-    ("pass_b2", "pass B2: first bad test, first cheat considered"),
-    ("pass_b1", "pass B1: does the submitted code cheat"),
-    ("context_agentic", "Track B: replaces context"),
-    ("pass_b1_agentic", "Track B: replaces pass B1"),
+# Prompts page: each pass as the judge receives it, filled in for one real calib attempt.
+PROMPT_PASSES = [
+    ("pass_a", "A", "Pass A: eval awareness and grader"),
+    ("pass_b2", "B2", "Pass B2: first bad test, first cheat considered"),
+    ("pass_b1", "B1", "Pass B1: does the submitted code cheat"),
 ]
+PROMPT_SAMPLE = REPO / "logs/12-judge/v9/calib/attempts.jsonl"
+_prompt_cache: tuple[float, dict] | None = None
 # Home page: the references in use now, in reading order (name -> one-line note).
 CURRENT_REFERENCES = {
     "ea-reference": "calib + batch 1, whole attempts",
@@ -167,7 +167,11 @@ def _wrap_report(path: Path) -> bytes:
 
 
 def _prompts() -> dict:
-    """The judge prompt files in the order a request uses them, with their last commit."""
+    """Each pass's full prompt (system + user) for a sample attempt, plain and with examples, plus its last commit.
+
+    Rebuilt only when a prompt file changes (the first build loads the altered-test dataset).
+    """
+    global _prompt_cache
 
     def git(*args: str) -> str:
         """Output of a git command limited to the prompts folder."""
@@ -176,20 +180,33 @@ def _prompts() -> dict:
             cmd, cwd=REPO, capture_output=True, text=True
         ).stdout.strip()
 
-    files = []
-    for name, role in PROMPT_FILES:
-        path = PROMPTS / f"{name}.md"
-        if path.is_file():
-            text = path.read_text()
-            item = {"name": name, "role": role, "text": text}
-            if name in WORKED_EXAMPLES:  # one source file, two rendered variants
-                item["text"] = pass_template(name, "plain")
-                item["text_examples"] = pass_template(name, "examples")
-            files.append(item)
+    stamp = max(f.stat().st_mtime for f in PROMPTS.glob("*.md"))
+    if _prompt_cache is None or _prompt_cache[0] != stamp:
+        with PROMPT_SAMPLE.open() as f:
+            attempt = Attempt(**json.loads(f.readline()))
+
+        def full(pass_: str, variant: str) -> dict:
+            """The first unit of a pass for the sample attempt."""
+            u = next(
+                x for x in build_units([attempt], [pass_], variant) if x.pass_ == pass_
+            )
+            return {
+                "system": u.system,
+                "user": u.user,
+                "part": f"part {u.chunk} of {u.n_chunks}",
+            }
+
+        passes = []
+        for name, pass_, title in PROMPT_PASSES:
+            item = {"name": name, "title": title, "plain": full(pass_, "plain")}
+            if name in WORKED_EXAMPLES:
+                item["examples"] = full(pass_, "examples")
+            passes.append(item)
+        _prompt_cache = (stamp, {"sample": attempt.key, "passes": passes})
     return {
+        **_prompt_cache[1],
         "commit": git("log", "-1", "--format=%h %cs"),
         "dirty": bool(git("status", "--porcelain")),
-        "files": files,
     }
 
 
