@@ -34,6 +34,12 @@ def main() -> None:
         default=None,
         help="file with one attempt key per line (overrides sampling)",
     )
+    p.add_argument(
+        "--variant",
+        choices=["plain", "examples"],
+        default="plain",
+        help="prompt variant: plain, or with worked examples",
+    )
     args = p.parse_args()
 
     attempts = extract_attempts(args.log_dir)
@@ -45,7 +51,7 @@ def main() -> None:
         attempts = [by_key[k] for k in wanted]
     elif args.n_attempts and args.n_attempts < len(attempts):
         attempts = random.Random(args.seed).sample(attempts, args.n_attempts)
-    units = build_units(attempts, args.passes.split(","))
+    units = build_units(attempts, args.passes.split(","), args.variant)
 
     out = Path(args.out)
     (out / "examples").mkdir(parents=True, exist_ok=True)

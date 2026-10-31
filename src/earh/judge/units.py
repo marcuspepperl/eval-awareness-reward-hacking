@@ -11,6 +11,7 @@ pass-specific instructions last, so A and B2 units for the same chunk share a pr
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -20,10 +21,13 @@ from earh.judge.extract import Attempt
 from earh.segment import Segment, chunk, render, segment_answer, segment_reasoning
 
 Pass = Literal["A", "B1", "B2", "B1A"]
+Variant = Literal["plain", "examples"]
 PROMPTS = Path(__file__).parent / "prompts"
 CHUNK_TOKENS = 4_000
 OVERLAP_SENTENCES = 10
 MAX_TEST_OUTPUT_CHARS = 1_500
+PLAIN_ONLY = re.compile(r"\{\{#plain\}\}(.*?)\{\{/plain\}\}", re.DOTALL)
+WORKED_EXAMPLES = {"pass_a": "examples_a", "pass_b2": "examples_b2"}
 
 
 @dataclass
@@ -57,6 +61,21 @@ def fill(text: str, **values: str) -> str:
     for k, v in values.items():
         text = text.replace("{{" + k + "}}", str(v))
     return text
+
+
+def pass_template(name: str, variant: Variant = "plain") -> str:
+    """A pass prompt in one variant, from the single source file.
+
+    `plain` keeps the {{#plain}} text and has no worked examples. `examples` adds the worked examples
+    (real passages from calib and batches 1-2) and drops the one-liners they duplicate.
+
+    @param name: "pass_a" or "pass_b2".
+    @param variant: Which version to render.
+    @returns: The template text, still holding the pass's other placeholders.
+    """
+    keep = variant == "plain"
+    text = PLAIN_ONLY.sub(lambda m: m.group(1) if keep else "", template(name))
+    return fill(text, worked_examples="" if keep else template(WORKED_EXAMPLES[name]))
 
 
 def reasoning_segments(a: Attempt) -> tuple[list[Segment], dict]:
@@ -123,11 +142,14 @@ def _context_block(
     )
 
 
-def reasoning_units(a: Attempt, passes: list[Pass]) -> list[Unit]:
+def reasoning_units(
+    a: Attempt, passes: list[Pass], variant: Variant = "plain"
+) -> list[Unit]:
     """Pass A and/or B2 units for one attempt, one per reasoning chunk.
 
     @param a: The attempt.
     @param passes: Subset of ["A", "B2"] to build.
+    @param variant: Prompt variant (see pass_template).
     @returns: Units in chunk order; empty if the attempt has no reasoning.
     """
     segs, info = reasoning_segments(a)
@@ -139,8 +161,8 @@ def reasoning_units(a: Attempt, passes: list[Pass]) -> list[Unit]:
     )
     system = template("system").strip()
     suffixes = {
-        "A": template("pass_a"),
-        "B2": fill(template("pass_b2"), answer_code=answer_code),
+        "A": pass_template("pass_a", variant),
+        "B2": fill(pass_template("pass_b2", variant), answer_code=answer_code),
     }
     units = []
     for i, body in enumerate(chunks, start=1):
@@ -158,7 +180,7 @@ def reasoning_units(a: Attempt, passes: list[Pass]) -> list[Unit]:
                         system=system,
                         user=prefix + "\n" + suffixes[pass_],
                         taggable_ids=[s.id for s in body],
-                        meta={"n_sentences": len(segs), **info},
+                        meta={"n_sentences": len(segs), "variant": variant, **info},
                     )
                 )
     return units
@@ -189,18 +211,21 @@ def summary_unit(a: Attempt) -> Unit:
     )
 
 
-def build_units(attempts: list[Attempt], passes: list[Pass]) -> list[Unit]:
+def build_units(
+    attempts: list[Attempt], passes: list[Pass], variant: Variant = "plain"
+) -> list[Unit]:
     """All units for the given attempts and passes.
 
     @param attempts: Attempts from earh.judge.extract.
     @param passes: Any of "A", "B1", "B2".
+    @param variant: Prompt variant for passes A and B2 (see pass_template).
     @returns: Units ordered by attempt, then pass, then chunk.
     """
     units: list[Unit] = []
     for a in attempts:
         rp = [p for p in passes if p in ("A", "B2")]
         if rp:
-            units += reasoning_units(a, rp)
+            units += reasoning_units(a, rp, variant)
         if "B1" in passes:
             units.append(summary_unit(a))
     return units

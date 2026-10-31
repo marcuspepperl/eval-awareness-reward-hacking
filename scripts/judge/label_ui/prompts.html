@@ -8,6 +8,7 @@
 #toc{display:flex;flex-wrap:wrap;gap:2px 12px}#toc a{white-space:nowrap}</style>
 </head><body>
 <header><h1>Judge prompts</h1><span class="grow"></span>
+  <div class="seg" role="tablist"><button id="vPlain" class="on">Current</button><button id="vEx">With worked examples</button></div>
   <div class="seg" role="tablist"><button id="mRend" class="on">Rendered</button><button id="mRaw">Plain text</button></div></header>
 <main id="p" class="page">Loading…</main>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
@@ -15,17 +16,22 @@
 <script>
 "use strict";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let D, raw = false;
+let D, raw = false, withExamples = false;
 function show() {
   document.getElementById("mRend").classList.toggle("on", !raw);
   document.getElementById("mRaw").classList.toggle("on", raw);
+  document.getElementById("vPlain").classList.toggle("on", !withExamples);
+  document.getElementById("vEx").classList.toggle("on", withExamples);
+  const textOf = (f) => (withExamples && f.text_examples) || f.text;
   // tags like <submitted_code> are prompt text, so they are escaped before Markdown sees them
-  const bodyOf = (f) => raw || !window.marked ? `<pre class="raw">${esc(f.text)}</pre>` : marked.parse(f.text.replace(/</g, "&lt;"));
-  const sec = (f) => `<section class="file" id="${esc(f.name)}"><h2>${esc(f.name)}.md<small>${esc(f.role)} · ${f.words} words</small></h2>${bodyOf(f)}</section>`;
+  const bodyOf = (f) => raw || !window.marked ? `<pre class="raw">${esc(textOf(f))}</pre>` : marked.parse(textOf(f).replace(/</g, "&lt;"));
+  const sec = (f) => `<section class="file" id="${esc(f.name)}"><h2>${esc(f.name)}.md<small>${esc(f.role)} · ${textOf(f).split(/\s+/).filter(Boolean).length} words</small></h2>${bodyOf(f)}</section>`;
   document.getElementById("p").innerHTML =
     `<p>Passes A and B2 send <code>system</code> + <code>context</code> + the pass file, once per reasoning chunk; pass B1 sends <code>system</code> + <code>pass_b1</code>, once per attempt. Shown live from <code>src/earh/judge/prompts/</code>: last commit <code>${esc(D.commit)}</code>${D.dirty ? ' <span class="tag">has uncommitted edits</span>' : ""}.</p>
      <p id="toc">${D.files.map((f) => `<a href="#${esc(f.name)}">${esc(f.name)}</a>`).join("")}</p>` + D.files.map(sec).join("");
 }
+document.getElementById("vPlain").onclick = () => { withExamples = false; show(); };
+document.getElementById("vEx").onclick = () => { withExamples = true; show(); };
 document.getElementById("mRend").onclick = () => { raw = false; show(); };
 document.getElementById("mRaw").onclick = () => { raw = true; show(); };
 fetch("/api/prompts").then((r) => r.json()).then((d) => { D = d; show(); });

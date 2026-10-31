@@ -41,6 +41,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from earh.judge.agreement import compare_sources, load_source
+from earh.judge.units import WORKED_EXAMPLES, pass_template
 
 REPO = Path(__file__).resolve().parents[2]
 UI = REPO / "scripts/judge/label_ui"
@@ -180,9 +181,11 @@ def _prompts() -> dict:
         path = PROMPTS / f"{name}.md"
         if path.is_file():
             text = path.read_text()
-            files.append(
-                {"name": name, "role": role, "text": text, "words": len(text.split())}
-            )
+            item = {"name": name, "role": role, "text": text}
+            if name in WORKED_EXAMPLES:  # one source file, two rendered variants
+                item["text"] = pass_template(name, "plain")
+                item["text_examples"] = pass_template(name, "examples")
+            files.append(item)
     return {
         "commit": git("log", "-1", "--format=%h %cs"),
         "dirty": bool(git("status", "--porcelain")),

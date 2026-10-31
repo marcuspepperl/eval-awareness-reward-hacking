@@ -6,7 +6,7 @@ Sentence-level LLM judge for eval awareness and cheating. Design: [docs/judging.
 |---|---|
 | `extract.py` | Track A logs → `Attempt` records (task prompt, prior feedback, reasoning, answer, test result) |
 | `units.py` | Attempts → judge units, one per (attempt × pass × chunk): segment, cut loops at `judge_cutoff`, ~4k-token chunks with 10 `[ctx]` overlap sentences, render prompts (shared prefix first, pass instructions last) |
-| `prompts/` | **Plain-text templates** (why the wording is what it is: the rule index of [cookbook-v3.md](../../../docs/cookbook/cookbook-v3.md#rule-index): rules R3–R26, prompt/tooling P1–P10): `system`, `context` (shared prefix), `pass_a`, `pass_b1`, `pass_b2`. `{{placeholders}}` are filled by `units.fill` |
+| `prompts/` | **Plain-text templates** (why the wording is what it is: the rule index of [cookbook-v3.md](../../../docs/cookbook/cookbook-v3.md#rule-index): rules R3–R26, prompt/tooling P1–P10): `system`, `context` (shared prefix), `pass_a`, `pass_b1`, `pass_b2`. `{{placeholders}}` are filled by `units.fill`. Passes A and B2 have two variants from one source (`units.pass_template`): `plain`, and `examples`, which adds `examples_a` / `examples_b2` (worked examples from calib and batches 1-2) and drops the `{{#plain}}` text they duplicate |
 | `parse.py` | Flat line output → spans (one per occurrence); validation errors are fed back for retries |
 | `task.py` | Inspect task `judge`: one Sample per unit; solver retries invalid outputs (≤ 2); scorer stores tags |
 | `assemble.py` | Judge logs + attempts → per-attempt judgments (span text, positions, EA occurrences / share / framings, cheat summary) |
