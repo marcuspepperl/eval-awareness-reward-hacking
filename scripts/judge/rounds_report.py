@@ -82,9 +82,10 @@ def epoch_agreement(rounds: list[str], sets: list[str]) -> dict[str, str]:
 
 
 def link(s: str, n: int, ids: str, r: str, txt: str | None = None) -> str:
-    """Transcript link on the label server at the first sentence of ids."""
-    sid = ids.split("-")[0] if ids else ""
-    return f'<a href="/diff?set={s}&a={REFS[s]}&b=judge-{r}&item={n}&sid={sid}">{E(txt or ids or "open")}</a>'
+    """Transcript link on the label server, outlining the sentence(s) in ids ("r1.0010" or "r1.0010-0012")."""
+    sid, _, to = (ids or "").partition("-")
+    rng = f"&to={sid[:3]}{to[-4:]}" if to and to[-4:] != sid[-4:] else ""
+    return f'<a href="/diff?set={s}&a={REFS[s]}&b=judge-{r}&item={n}&sid={sid}{rng}">{E(txt or ids or "open")}</a>'
 
 
 def main() -> None:
@@ -243,7 +244,7 @@ def main() -> None:
                     + "</pre>"
                 )
                 H.append(
-                    f"<p>{link(q['set'], q['n'], q['start'], q.get('b', 'v10r11').removeprefix('judge-'), 'open transcript at ' + q['start'])}</p>"
+                    f"<p>{link(q['set'], q['n'], q['start'] + ('-' + q['end'] if q.get('end') else ''), q.get('b', 'v10r11').removeprefix('judge-'), 'open transcript at ' + q['start'] + ('–' + q['end'][3:] if q.get('end') else ''))}</p>"
                 )
             H.append(f"{q.get('after_html', '')}</div>")
     H.append("</div></body></html>")

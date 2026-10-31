@@ -30,6 +30,16 @@ let LINK = { item: P.get("item"), ref: P.get("ref"), sid: P.get("sid") };
 const RAW = A === "none" && B === "none";
 const HL = (P.get("hl") || "").split(",").filter(Boolean);
 let hlItem = null;
+// deep-linked passage (?sid=, optional &to=): stays outlined while that attempt is shown
+let PIN = null;
+function pinned(id) {
+  if (!PIN || PIN.cur !== cur) return false;
+  if (!PIN.ids) {
+    const ids = attempts[cur].reasoning.map((x) => x.id), x = ids.indexOf(PIN.start), y = ids.indexOf(PIN.end);
+    PIN.ids = new Set(x < 0 ? [] : ids.slice(x, (y < x ? x : y) + 1));
+  }
+  return PIN.ids.has(id);
+}
 let ME = P.get("me") || lsGet("me", "mark");
 let notes = [];
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
@@ -97,6 +107,7 @@ async function loadDiff() {
     const i = /^\d+$/.test(LINK.item) ? +LINK.item - 1 : attempts.findIndex((x) => x.key === LINK.item);
     if (i >= 0 && i < attempts.length) { cur = i; VIEW = "diff"; }
   }
+  if (LINK.sid && !LINK.ref) PIN = { cur, start: LINK.sid, end: P.get("to") || LINK.sid };
   setView(VIEW);
   if (LINK.ref) { const r = LINK.ref; LINK = {}; setTimeout(() => jumpRef(r), 50); }
   else if (LINK.sid) { const id = LINK.sid; LINK = {}; setTimeout(() => jumpSid(id), 50); } else LINK = {};
@@ -449,8 +460,8 @@ function jumpRef(ref) {
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 function sentHTML(s, cov, st) {
-  if (s.kind === "code_block") return `<span class="row code_block" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>`;
-  let style = "", cls = "row";
+  if (s.kind === "code_block") return `<span class="row code_block${pinned(s.id) ? ` pinned${s.id === PIN.start ? " pin0" : ""}` : ""}" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>`;
+  let style = "", cls = pinned(s.id) ? `row pinned${s.id === PIN.start ? " pin0" : ""}` : "row";
   if (cov) {
     const agree = cov.find((x) => x.status === "agree" || x.status === "na"), bOnly = cov.find((x) => x.status === "b_only"), aOnly = cov.find((x) => x.status === "a_only");
     if (agree) style += `background:var(--c-${agree.label});`;
