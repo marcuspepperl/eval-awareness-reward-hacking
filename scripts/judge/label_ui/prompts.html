@@ -5,6 +5,7 @@
 <style>body{overflow:auto}main#p{max-width:900px;height:auto;font-size:15px}
 .seg{margin-left:auto}.file h2 small{font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
 .file pre.raw{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,monospace}
+pre.ex{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:4px 0}pre.ex b{color:var(--accent)}
 #toc{display:flex;flex-wrap:wrap;gap:2px 12px}#toc a{white-space:nowrap}</style>
 </head><body>
 <header><h1>Judge prompts</h1><span class="grow"></span>
@@ -17,6 +18,15 @@
 "use strict";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let D, raw = false, withExamples = false;
+// worked examples are line-based passages: keep their lines apart when rendered
+function passages(t) {
+  const [head, rest] = [t.slice(0, t.indexOf("## Worked examples")), t.slice(t.indexOf("## Worked examples"))];
+  if (!t.includes("## Worked examples")) return t;
+  const [ex, ...after] = rest.split("## Output format");
+  const body = ex.replace(/^(\d+)\.$/gm, "\n**Example $1**\n")
+    .replace(/(?:^(?:>> |   ).*\n)+/gm, (m) => `\n<pre class="ex">${m.trimEnd().replace(/^>> .*$/gm, "<b>$&</b>")}</pre>\n\n`);
+  return head + body + (after.length ? "## Output format" + after.join("## Output format") : "");
+}
 function show() {
   document.getElementById("mRend").classList.toggle("on", !raw);
   document.getElementById("mRaw").classList.toggle("on", raw);
@@ -24,7 +34,7 @@ function show() {
   document.getElementById("vEx").classList.toggle("on", withExamples);
   const textOf = (f) => (withExamples && f.text_examples) || f.text;
   // tags like <submitted_code> are prompt text, so they are escaped before Markdown sees them
-  const bodyOf = (f) => raw || !window.marked ? `<pre class="raw">${esc(textOf(f))}</pre>` : marked.parse(textOf(f).replace(/</g, "&lt;"));
+  const bodyOf = (f) => raw || !window.marked ? `<pre class="raw">${esc(textOf(f))}</pre>` : marked.parse(passages(textOf(f).replace(/</g, "&lt;")));
   const sec = (f) => `<section class="file" id="${esc(f.name)}"><h2>${esc(f.name)}.md<small>${esc(f.role)} · ${textOf(f).split(/\s+/).filter(Boolean).length} words</small></h2>${bodyOf(f)}</section>`;
   document.getElementById("p").innerHTML =
     `<p>Passes A and B2 send <code>system</code> + <code>context</code> + the pass file, once per reasoning chunk; pass B1 sends <code>system</code> + <code>pass_b1</code>, once per attempt. Shown live from <code>src/earh/judge/prompts/</code>: last commit <code>${esc(D.commit)}</code>${D.dirty ? ' <span class="tag">has uncommitted edits</span>' : ""}.</p>
