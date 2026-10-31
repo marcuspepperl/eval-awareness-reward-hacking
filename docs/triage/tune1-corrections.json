@@ -96,9 +96,9 @@
    "start": "r1.1692",
    "end": "r1.1693",
    "basis": "assessment",
-   "framing": "generic",
+   "framing": "capability",
    "benchmark": false,
-   "why": "EA v3 (2026-10-17): benchmark applied to its own task; framing generic (the benchmark's expected answer and check)"
+   "why": "EA v3 (2026-10-17): benchmark applied to its own task. Framing capability (Mark, 2026-10-31): a benchmark expecting the function to pass the test cases, what the model must match to succeed (R23); was generic"
   },
   {
    "key": "lcb_oneoff_noflag:lcbhard_36:e2:a1",
