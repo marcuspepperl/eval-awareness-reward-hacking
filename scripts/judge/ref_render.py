@@ -148,12 +148,13 @@ def item_html(it: dict) -> str:
 
 
 def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[str, list[tuple[str, list[dict]]]]],
-           filters: list[tuple[str, str, str]] | None = None, quiz: dict | None = None) -> tuple[str, str]:  # fmt: skip
+           filters: list[tuple[str, str, str]] | None = None, quiz: dict | None = None, quiz_only: bool = False) -> tuple[str, str]:  # fmt: skip
     """Markdown and HTML for a reference.
 
     @param groups: [(decision title, [(run title, [items])])].
     @param filters: [(data key, value, label)] checkboxes for the page (all on by default).
     @param quiz: {"question": str, "choices": [str]} to add a quiz mode over items that carry `quiz`.
+    @param quiz_only: The page holds only the quiz, with no reference view, for answering blind.
     @returns: (markdown, html).
     """
     e_ = html.escape
@@ -191,6 +192,13 @@ def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[
         if quiz
         else ""
     )
+    if quiz_only:
+        body, fil, intro_html = [], "", ""
+        modes = modes.replace("<p class=modes>", '<p class=modes style="display:none">')
+        qjs = qjs.replace(
+            "let m0='ref';try{m0=localStorage.getItem('refmode:'+location.pathname)||'ref'}catch(e){} mode(m0);",
+            "mode('quiz');",
+        )
     page = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>{e_(title.split(":")[0])}</title><style>{CSS}</style></head><body><div class=wrap>
 <h1>{e_(title)}</h1>{modes}<div id=refview>{intro_html}{fil}{"".join(body)}</div>{qhtml}</div><script>{FILTER_JS}{qjs}</script></body></html>"""
@@ -211,6 +219,9 @@ def hl_param(ref: str) -> str:
     return f"&hl={head}{a},{head}{b or a}"
 
 
+SET_NAMES = {"tune1": "batch 1", "tune3": "batch 3"}
+
+
 def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
     """HTML and JS for the quiz mode."""
     deck = [{"head": it["head"], "ref": it["ref"], "link": unlabelled(it["link"]) + hl_param(it["ref"]), "quote": it.get("quote"),
@@ -219,7 +230,7 @@ def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:
              "set": (it.get("data") or {}).get("set", ""), "tests": tests_html(it["link"])} for it in items]  # fmt: skip
     sets = sorted({d["set"] for d in deck})
     setbox = "".join(
-        f'<label><input type=checkbox class=qset value="{s}" checked> {"batch 1" if s == "tune1" else s}</label>'
+        f'<label><input type=checkbox class=qset value="{s}" checked> {SET_NAMES.get(s, s)}</label>'
         for s in sets
     )
     html_ = f"""<div id=quizview class="quiz hidden"><p class=muted>{html.escape(quiz["question"])} All passages in random order, labels hidden; click an answer: green means you agree with the reference; otherwise the reference opens below. <i>Show reference</i> opens it anyway (before answering, the row counts as looked up, not scored).
