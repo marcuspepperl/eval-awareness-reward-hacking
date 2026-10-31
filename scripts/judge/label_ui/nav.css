@@ -14,3 +14,6 @@ body.hasnav{padding-left:150px;box-sizing:border-box}
   #navtoggle{display:inline-block}
   #navtoggle.float{position:fixed;top:8px;left:8px;z-index:10}
 }
+
+#themeBtn{margin-top:auto;text-align:left;background:transparent;border-color:transparent;color:var(--muted)}
+#themeBtn:hover{color:var(--fg);background:var(--line)}

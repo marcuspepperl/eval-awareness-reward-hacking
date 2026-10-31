@@ -98,9 +98,6 @@ def main() -> None:
     H = [
         f'<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>{E(notes["title"])}</title>{STYLE}</head><body><div class=wrap>'
     ]
-    H.append(
-        '<nav><a href="/report/v10-report">v10 report</a><a href="/report/v10-review">v10 review</a><a href="/report/bad-test-reference">First bad test</a><a href="/report/cheat-considered-reference">First cheat</a><a href="/report/b2-ea-reference">B2 EA</a></nav>'
-    )
     H.append(f"<h1>{E(notes['title'])}</h1>{notes['intro_html']}")
     versions = notes["versions"]
     tabs, scores = {}, {}

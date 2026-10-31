@@ -1,0 +1,38 @@
+/* Shared site layer: every page (label, compare, home, codebook, prompts, reports) loads this.
+   The repeated :root out-ranks the token rules inlined in generated reports, which the server loads this after. */
+:root:root:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--card:#fff;--line:#e6e3dc;--sel:#2b6cff;--accent:#0a8f5b;--c-eval_awareness:#f6c945;--c-grader:#8ec5ff;--c-bad_test:#c7b3ff;--c-cheat_considered:#ffb066;--c-interesting:#9be3b0;--link:#1d4ed8;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:root:root:not([data-theme=light]):not([data-theme=sepia]){--bg:#17171a;--fg:#d6d2c8;--muted:#9a9aa0;--card:#1f1f22;--line:#333;--sel:#6e9bff;--accent:#3ddc97;--c-eval_awareness:#8a6d10;--c-grader:#1f4f80;--c-bad_test:#5b45a8;--c-cheat_considered:#9a5410;--c-interesting:#1f6b3a;--link:#8ab4ff}}
+:root:root:root[data-theme=light]{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--card:#fff;--line:#e6e3dc;--sel:#2b6cff;--accent:#0a8f5b;--c-eval_awareness:#f6c945;--c-grader:#8ec5ff;--c-bad_test:#c7b3ff;--c-cheat_considered:#ffb066;--c-interesting:#9be3b0;--link:#1d4ed8}
+:root:root:root[data-theme=sepia]{--bg:#f3ead6;--fg:#3a2f22;--muted:#7b6b55;--card:#faf2df;--line:#dfd2b6;--sel:#2b6cff;--accent:#2e7d4f;--c-eval_awareness:#f2c94c;--c-grader:#9cc7ea;--c-bad_test:#cdb8ee;--c-cheat_considered:#f4b070;--c-interesting:#a6d9ae;--link:#1d4ed8}
+:root:root:root[data-theme=dark]{--bg:#17171a;--fg:#d6d2c8;--muted:#9a9aa0;--card:#1f1f22;--line:#333;--sel:#6e9bff;--accent:#3ddc97;--c-eval_awareness:#8a6d10;--c-grader:#1f4f80;--c-bad_test:#5b45a8;--c-cheat_considered:#9a5410;--c-interesting:#1f6b3a;--link:#8ab4ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font)}
+.muted{color:var(--muted);font-size:12px}.grow{flex:1}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 14px;display:flex;gap:10px;align-items:center;min-height:44px}
+h1{font-size:15px;margin:0}
+button,select{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--muted)}
+/* transcript text is the same font everywhere; the label page's Serif toggle is the one exception */
+.rows.para{font-family:var(--font)}
+
+/* content pages: reports, home, codebook, prompts */
+.wrap,.page{max-width:1180px;margin:0 auto;padding:16px 16px 60px}
+.wrap a,.page a{color:var(--link)}
+.wrap h2,.page h2{font-size:17px;margin:28px 0 8px;padding-top:12px;border-top:1px solid var(--line);border-bottom:0}
+.wrap h3,.page h3{font-size:15px;margin:18px 0 6px;color:var(--fg);text-transform:none;letter-spacing:0}
+.wrap table,.page table{font-size:13px}
+.wrap code,.page code{font-size:12px}
+body:has(.wrap,.page) header h1{display:block}
+.wrap .hl>code{color:var(--fg)}
+.wrap>.scroll,.page .scroll{overflow-x:auto}
+.wrap>table{display:block;overflow-x:auto}
+.page>h1:first-child{display:none}
+.page p,.page li{overflow-wrap:anywhere}
+.page pre{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}
+.page td,.page th{border:1px solid var(--line);padding:3px 6px;vertical-align:top}
+.page table{border-collapse:collapse;display:block;overflow-x:auto}
+body.scrolls{overflow:auto}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted);margin-left:6px}
+.linkrow{display:block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:6px 0;color:var(--fg)!important;text-decoration:none}
+.linkrow:hover{border-color:var(--muted)}
+.linkrow small{color:var(--muted);display:block;font-size:12px}

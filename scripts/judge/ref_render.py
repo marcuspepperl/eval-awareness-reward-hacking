@@ -30,7 +30,6 @@ from pathlib import Path
 
 LABELSETS = Path("logs/12-judge/labelsets")
 BASE = "http://localhost:7581"
-NAV = [("EA", "ea-reference"), ("Grader", "grader-reference"), ("Grader pre-cheat", "grader-precheat-reference"), ("Grader addendum", "grader-addendum"), ("First bad test", "bad-test-reference"), ("First cheat", "cheat-considered-reference"), ("B1", "b1-reference"), ("B2 EA", "b2-ea-reference"), ("B2 grader", "b2-grader-reference"), ("v10 report", "v10-report")]  # fmt: skip
 
 CSS = """:root{--bg:#fff;--fg:#1d1d1f;--link:#1d4ed8;--muted:#6b6b70;--line:#e3e3e6;--mk:#fde68a}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--mk:#713f12;--link:#8ab4ff}}
@@ -180,7 +179,6 @@ def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[
             md.append("")
             body.append("</section>")
         body.append("</section>")
-    nav = " ".join(f'<a href="/report/{p}">{e_(t)}</a>' for t, p in NAV)
     fil = ""
     if filters:
         fil = "<p class=filters><b>Show:</b> " + "".join(
@@ -195,7 +193,7 @@ def render(title: str, intro_md: list[str], intro_html: str, groups: list[tuple[
     )
     page = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>{e_(title.split(":")[0])}</title><style>{CSS}</style></head><body><div class=wrap>
-<nav><a href="/home">Home</a> {nav}</nav><h1>{e_(title)}</h1>{modes}<div id=refview>{intro_html}{fil}{"".join(body)}</div>{qhtml}</div><script>{FILTER_JS}{qjs}</script></body></html>"""
+<h1>{e_(title)}</h1>{modes}<div id=refview>{intro_html}{fil}{"".join(body)}</div>{qhtml}</div><script>{FILTER_JS}{qjs}</script></body></html>"""
     return "\n".join(md) + "\n", page
 
 

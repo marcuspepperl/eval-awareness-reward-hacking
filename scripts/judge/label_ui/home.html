@@ -1,26 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Labelling home</title>
-<link rel="stylesheet" href="/static/label.css"><link rel="stylesheet" href="/static/nav.css">
+<title>Home</title>
+<link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/label.css"><link rel="stylesheet" href="/static/nav.css">
 <style>
 body{overflow:auto}
-main#home{height:auto;max-width:900px;margin:0 auto;padding:8px 16px 60px;font-size:15px}
-main#home h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:26px 0 8px}
+main#home{height:auto;max-width:900px;margin:0 auto;padding:0 16px 60px;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .card b{font-size:15px}
 .card a.btn{display:inline-block;font-size:14px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);text-decoration:none;min-height:36px}
 .card a.btn.pri{background:var(--fg);color:var(--bg)}
 .card input,.card select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-height:36px;max-width:150px;width:auto}
 .card .cmp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-basis:100%}
-.rep{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:8px 0;color:var(--fg);text-decoration:none}
-.rep small{color:var(--muted);display:block}
 </style></head><body>
-<header><h1>Labelling</h1><nav id="topnav"></nav></header>
-<main id="home">
+<header><h1>Home</h1><nav id="topnav"></nav></header>
+<main id="home" class="page">
+  <h2 id="references">References</h2>
+  <p class="muted">The current labelled examples for each rule. Grader is the pre-first-cheat window (A4).</p>
+  <div id="refList" class="muted">Loading…</div>
+  <h2 id="rules">Rules and prompts</h2>
+  <a class="linkrow" href="/codebook">Codebook<small>definitions and rules for the labels</small></a>
+  <a class="linkrow" href="/prompts">Judge prompts<small>the prompts the judge runs on now</small></a>
   <h2 id="sets">Label sets</h2><div id="setList" class="muted">Loading…</div>
-  <h2 id="reports">Reports</h2><div id="repList" class="muted">Loading…</div>
-  <h2>Reference</h2>
-  <div class="card"><a class="btn" href="/codebook">Codebook</a><span class="muted">definitions and rules for the labels</span></div>
+  <h2 id="reports">Reports</h2>
+  <p class="muted">One-off write-ups, newest first.</p>
+  <div id="repList" class="muted">Loading…</div>
 </main>
 <script src="/static/nav.js"></script>
 <script>
@@ -58,9 +61,9 @@ const q = (o) => new URLSearchParams(o).toString();
     c.querySelector(".lblLink").addEventListener("click", () => put("earh:labeler", lab.value.trim()));
   });
   const reps = await (await fetch("/api/reports")).json();
-  const rb = document.getElementById("repList");
-  rb.className = "";
-  rb.innerHTML = reps.map((r) => `<a class="rep" href="/report/${encodeURIComponent(r.name)}">${esc(r.title)}<small>${esc(r.name)}.html · ${new Date(r.mtime * 1000).toLocaleString()}</small></a>`).join("")
-    || '<span class="muted">No reports yet (HTML files in logs/12-judge/reports/).</span>';
+  const row = (r, date) => `<a class="linkrow" href="/report/${encodeURIComponent(r.name)}">${esc(r.title)}${r.tag ? `<span class="tag">${esc(r.tag)}</span>` : ""}<small>${esc(r.note || "")}${r.note && date ? " · " : ""}${date ? new Date(r.mtime * 1000).toLocaleDateString() : ""}</small></a>`;
+  const fill = (id, html, none) => { const el = document.getElementById(id); el.className = ""; el.innerHTML = html || `<span class="muted">${none}</span>`; };
+  fill("refList", reps.filter((r) => r.group === "reference").map((r) => row(r, false)).join(""), "No reference pages yet.");
+  fill("repList", reps.filter((r) => r.group !== "reference").map((r) => row(r, true)).join(""), "No reports yet (HTML files in logs/12-judge/reports/).");
 })();
 </script></body></html>

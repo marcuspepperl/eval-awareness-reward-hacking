@@ -678,8 +678,7 @@ $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("dClose").addEventListener("click", closeDrawer);
 
 // ---------- reading aids: focus paragraph, bands, serif, theme, quarter-way milestones ----------
-const VIEW = { bands: lsGet("v:bands", true), serif: lsGet("v:serif", true), theme: lsGet("v:theme", "auto") };
-const THEMES = ["auto", "light", "sepia", "dark"];
+const VIEW = { bands: lsGet("v:bands", true), serif: lsGet("v:serif", false) };
 let aidRaf = 0;
 function checkMilestones() {
   if (!data || view !== "label") return;
@@ -695,14 +694,14 @@ function checkMilestones() {
   lsSet(key, [...got]);
 }
 function applyView() {
-  document.documentElement.dataset.theme = VIEW.theme;
   const d = $("doc");
   ["bands", "serif"].forEach((k) => { d.classList.toggle(k, VIEW[k]); $("v" + k[0].toUpperCase() + k.slice(1)).classList.toggle("on", VIEW[k]); });
-  $("vTheme").textContent = "Theme: " + VIEW.theme;
+  $("vTheme").textContent = "Theme: " + (document.documentElement.dataset.theme || "auto");
   placeHandles();
 }
 ["Bands", "Serif"].forEach((n) => $("v" + n).addEventListener("click", () => { const k = n.toLowerCase(); VIEW[k] = !VIEW[k]; lsSet("v:" + k, VIEW[k]); applyView(); }));
-$("vTheme").addEventListener("click", () => { VIEW.theme = THEMES[(THEMES.indexOf(VIEW.theme) + 1) % THEMES.length]; lsSet("v:theme", VIEW.theme); applyView(); });
+$("vTheme").addEventListener("click", () => window.earhCycleTheme());
+document.addEventListener("earh-theme", applyView);
 $("doc").addEventListener("scroll", () => { if (!aidRaf) aidRaf = requestAnimationFrame(() => { aidRaf = 0; checkMilestones(); }); }, { passive: true });
 document.addEventListener("toggle", () => placeHandles(), true);
 applyView();

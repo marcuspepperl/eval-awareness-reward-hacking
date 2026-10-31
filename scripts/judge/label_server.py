@@ -7,7 +7,8 @@ Routes:
   GET  /                                  labelling page when ?set= is given (label.html); else redirect to /home
   GET  /home                              site home: sets, compare, reports, codebook (home.html)
   GET  /codebook                          rendered codebook page (codebook.html)
-  GET  /report/<name>                     logs/12-judge/reports/<name>.html (name or name.html)
+  GET  /report/<name>                     logs/12-judge/reports/<name>.html (name or name.html), in the site shell
+  GET  /prompts                           the judge prompts (prompts.html; data from /api/prompts)
   GET  /api/reports                       [{name, title, mtime}] for the HTML reports
   GET  /diff                              comparison page (scripts/judge/label_ui/diff.html)
   GET  /static/<file>                     page assets (scripts/judge/label_ui/)
@@ -32,6 +33,7 @@ import hmac
 import json
 import os
 import re
+import subprocess
 import threading
 import time
 import uuid
@@ -47,6 +49,32 @@ LABELS = REPO / "logs/12-judge/labels"
 CODEBOOK = REPO / "docs/cookbook/cookbook-v3.md"
 NOTES = REPO / "logs/12-judge/notes"
 REPORTS = REPO / "logs/12-judge/reports"
+PROMPTS = REPO / "src/earh/judge/prompts"
+PROMPT_FILES = [
+    ("system", "every request"),
+    ("context", "passes A and B2"),
+    ("pass_a", "pass A: eval awareness and grader"),
+    ("pass_b2", "pass B2: first bad test, first cheat considered"),
+    ("pass_b1", "pass B1: does the submitted code cheat"),
+    ("context_agentic", "Track B: replaces context"),
+    ("pass_b1_agentic", "Track B: replaces pass B1"),
+]
+# Home page: the references in use now, in reading order (name -> one-line note).
+CURRENT_REFERENCES = {
+    "ea-reference": "calib + batch 1, whole attempts",
+    "grader-precheat-reference": "calib + batch 1, before the first cheat considered",
+    "bad-test-reference": "first bad test, calib + batch 1",
+    "cheat-considered-reference": "first cheat considered, calib + batch 1",
+    "b1-reference": "does the submitted code cheat",
+    "b2-ea-reference": "batch 2, whole attempts",
+    "b2-grader-reference": "batch 2, before the first cheat considered",
+    "grader-addendum": "constructed grader edge cases",
+}
+SUPERSEDED = {
+    "grader-reference": "whole-attempt grader; replaced by the pre-cheat reference",
+    "triage-v8": "judge v8",
+    "triage-v9": "judge v9",
+}
 NOTES_LOCK = threading.Lock()
 NAME = re.compile(r"^[A-Za-z0-9_-]+$")
 
@@ -89,15 +117,77 @@ def _report_title(path: Path) -> str:
 
 
 def _list_reports() -> list[dict]:
-    """Reports under REPORTS, newest first."""
+    """Reports under REPORTS: current references in reading order, then the rest newest first."""
     if not REPORTS.is_dir():
         return []
-    out = [
-        {"name": p.stem, "title": _report_title(p), "mtime": p.stat().st_mtime}
-        for p in REPORTS.glob("*.html")
-        if _safe(p.stem)
-    ]
-    return sorted(out, key=lambda r: -r["mtime"])
+    out = []
+    for p in REPORTS.glob("*.html"):
+        if _safe(p.stem):
+            note = CURRENT_REFERENCES.get(p.stem)
+            old = SUPERSEDED.get(p.stem)
+            out.append(
+                {
+                    "name": p.stem,
+                    "title": _report_title(p),
+                    "mtime": p.stat().st_mtime,
+                    "group": "reference" if note is not None else "report",
+                    "note": note if note is not None else old or "",
+                    "tag": "superseded" if old else "",
+                }
+            )
+    order = list(CURRENT_REFERENCES)
+    return sorted(
+        out,
+        key=lambda r: (
+            (order.index(r["name"]), 0)
+            if r["group"] == "reference"
+            else (len(order), -r["mtime"])
+        ),
+    )
+
+
+def _wrap_report(path: Path) -> bytes:
+    """A generated report inside the site shell: shared styles and sidebar, its own top links removed.
+
+    Done here rather than in the generators so that every report gets it, including those
+    whose one-off generators are gone.
+    """
+    text = re.sub(r"<nav\b.*?</nav>", "", path.read_text(), count=1, flags=re.S)
+    head = "".join(
+        f'<link rel="stylesheet" href="/static/{c}">' for c in ("site.css", "nav.css")
+    )
+    text = text.replace("</head>", head + "</head>", 1)
+    tail = '<script src="/static/nav.js"></script>'
+    return (
+        text.replace("</body>", tail + "</body>", 1)
+        if "</body>" in text
+        else text + tail
+    ).encode()
+
+
+def _prompts() -> dict:
+    """The judge prompt files in the order a request uses them, with their last commit."""
+
+    def git(*args: str) -> str:
+        """Output of a git command limited to the prompts folder."""
+        cmd = ["git", *args, "--", str(PROMPTS)]
+        return subprocess.run(
+            cmd, cwd=REPO, capture_output=True, text=True
+        ).stdout.strip()
+
+    files = []
+    for name, role in PROMPT_FILES:
+        path = PROMPTS / f"{name}.md"
+        if path.is_file():
+            text = path.read_text()
+            files.append(
+                {"name": name, "role": role, "text": text, "words": len(text.split())}
+            )
+    return {
+        "commit": git("log", "-1", "--format=%h %cs"),
+        "dirty": bool(git("status", "--porcelain")),
+        "files": files,
+    }
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -155,8 +245,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(_list_reports())
         if parts[0] == "report" and len(parts) == 2:
             name = parts[1].removesuffix(".html")
-            if _safe(name):
-                return self._file(REPORTS / f"{name}.html", "text/html; charset=utf-8")
+            path = REPORTS / f"{name}.html"
+            if _safe(name) and path.is_file():
+                return self._send(200, _wrap_report(path), "text/html; charset=utf-8")
+        if parts == ["prompts"]:
+            return self._file(UI / "prompts.html", "text/html; charset=utf-8")
+        if parts == ["api", "prompts"]:
+            return self._json(_prompts())
         if parts == ["diff"]:
             return self._file(UI / "diff.html", "text/html; charset=utf-8")
         if parts == ["api", "sets"]:

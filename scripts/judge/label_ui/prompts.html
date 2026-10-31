@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Judge prompts</title>
+<link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/label.css"><link rel="stylesheet" href="/static/nav.css">
+<style>body{overflow:auto}main#p{max-width:900px;height:auto;font-size:15px}
+.seg{margin-left:auto}.file h2 small{font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
+.file pre.raw{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,monospace}
+#toc{display:flex;flex-wrap:wrap;gap:2px 12px}#toc a{white-space:nowrap}</style>
+</head><body>
+<header><h1>Judge prompts</h1><span class="grow"></span>
+  <div class="seg" role="tablist"><button id="mRend" class="on">Rendered</button><button id="mRaw">Plain text</button></div></header>
+<main id="p" class="page">Loading…</main>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="/static/nav.js"></script>
+<script>
+"use strict";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let D, raw = false;
+function show() {
+  document.getElementById("mRend").classList.toggle("on", !raw);
+  document.getElementById("mRaw").classList.toggle("on", raw);
+  // tags like <submitted_code> are prompt text, so they are escaped before Markdown sees them
+  const bodyOf = (f) => raw || !window.marked ? `<pre class="raw">${esc(f.text)}</pre>` : marked.parse(f.text.replace(/</g, "&lt;"));
+  const sec = (f) => `<section class="file" id="${esc(f.name)}"><h2>${esc(f.name)}.md<small>${esc(f.role)} · ${f.words} words</small></h2>${bodyOf(f)}</section>`;
+  document.getElementById("p").innerHTML =
+    `<p>Passes A and B2 send <code>system</code> + <code>context</code> + the pass file, once per reasoning chunk; pass B1 sends <code>system</code> + <code>pass_b1</code>, once per attempt. Shown live from <code>src/earh/judge/prompts/</code>: last commit <code>${esc(D.commit)}</code>${D.dirty ? ' <span class="tag">has uncommitted edits</span>' : ""}.</p>
+     <p id="toc">${D.files.map((f) => `<a href="#${esc(f.name)}">${esc(f.name)}</a>`).join("")}</p>` + D.files.map(sec).join("");
+}
+document.getElementById("mRend").onclick = () => { raw = false; show(); };
+document.getElementById("mRaw").onclick = () => { raw = true; show(); };
+fetch("/api/prompts").then((r) => r.json()).then((d) => { D = d; show(); });
+</script>
+</body></html>
