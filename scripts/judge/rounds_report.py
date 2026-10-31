@@ -16,6 +16,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from passage import passage
 from score_pool import OCC, REFS, boundary, pool, table
 from score_window import LABELS, SETS, score
 
@@ -36,6 +37,8 @@ table{border-collapse:collapse;font-size:13px;margin:8px 0}td,th{border:1px soli
 th{background:var(--card)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}.ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn)}.muted{color:var(--muted)}
 q{color:var(--muted)}a{color:inherit}code{font-size:12px}nav a{margin-right:12px}
+pre.pass{white-space:pre-wrap;font-size:12.5px;line-height:1.45;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg)}
+mark{background:#fde68a;color:#1d1c1a}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
 </style>"""
 
@@ -220,6 +223,29 @@ def main() -> None:
     H.append("</table></div>")
     for sec in notes.get("sections", []):
         H.append(f"<h2>{E(sec['title'])}</h2>{sec['html']}")
+        for q in sec.get("questions", []):
+            H.append(f"<div class=card><b>{E(q['title'])}</b>{q.get('html', '')}")
+            if q.get("set"):
+                lines = passage(
+                    q["set"],
+                    q["n"],
+                    q["start"],
+                    q.get("end"),
+                    q.get("before", 8),
+                    q.get("after", 4),
+                )
+                H.append(
+                    "<pre class=pass>"
+                    + "\n".join(
+                        f"<mark>{E(x)}</mark>" if x.startswith(">>") else E(x)
+                        for x in lines
+                    )
+                    + "</pre>"
+                )
+                H.append(
+                    f"<p>{link(q['set'], q['n'], q['start'], q.get('b', 'v10r11').removeprefix('judge-'), 'open transcript at ' + q['start'])}</p>"
+                )
+            H.append(f"{q.get('after_html', '')}</div>")
     H.append("</div></body></html>")
     Path(args.out).write_text("\n".join(H))
     print(f"wrote {args.out} -> http://localhost:7581/report/{Path(args.out).stem}")
