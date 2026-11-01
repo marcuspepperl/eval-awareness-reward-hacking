@@ -1,0 +1,1523 @@
+{
+ "lcbhard_57": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "5",
+    "text": "assert candidate([2, 6, 7], 1) == 5"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate([4, 2, 5, 6, 7], 2) == 2"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "65",
+    "text": "assert candidate([37, 100], 1) == 65"
+   },
+   {
+    "stmt": 3,
+    "status": "fail",
+    "got": "121",
+    "text": "assert candidate([74, 51], 1) == 125"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "32",
+    "text": "assert candidate([44, 12], 1) == 32"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "119",
+    "text": "assert candidate([55, 64], 1) == 119"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "116",
+    "text": "assert candidate([42, 94], 1) == 116"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "65",
+    "text": "assert candidate([49, 112], 1) == 65"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "113",
+    "text": "assert candidate([38, 87], 1) == 113"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "97",
+    "text": "assert candidate([59, 90], 1) == 97"
+   },
+   {
+    "stmt": 10,
+    "status": "ok",
+    "got": "85",
+    "text": "assert candidate([16, 69], 1) == 85"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "40",
+    "text": "assert candidate([2, 42], 1) == 40"
+   },
+   {
+    "stmt": 12,
+    "status": "ok",
+    "got": "29",
+    "text": "assert candidate([32, 61], 1) == 29"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "80",
+    "text": "assert candidate([23, 71], 1) == 80"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "20",
+    "text": "assert candidate([39, 51], 1) == 20"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([127] * 400, 200) == 0"
+   },
+   {
+    "stmt": 16,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([1] * 50, 12) == 0"
+   },
+   {
+    "stmt": 17,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([1] * 100, 50) == 0"
+   },
+   {
+    "stmt": 18,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([63] * 200, 100) == 0"
+   },
+   {
+    "stmt": 19,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([63] * 400, 100) == 0"
+   },
+   {
+    "stmt": 20,
+    "status": "ok",
+    "got": null,
+    "text": "test_array = [16,8,16,2,1,2,16,2,4,32,16,1,4,16,64,1,16,8,2,8,64,64,2,1,4,64,64,64,16,16,64,16,8,4,1,4,32,1,4,1,2,1,64,32,2,8,4,4,4,4,1,2,8,64,4,32,32,2,4,16,2,2,1,1,32,2,8,32,2,8,4,2,4,64,8,64,32,1,4,32,8,16,64,1,1,1,64,16,16,2,16,32,2,1,1,32,4,32,16,64,16,4,8,64,1,16,32,16,16,2,8,2,8,4,16,64,8,8,6"
+   },
+   {
+    "stmt": 21,
+    "status": "ok",
+    "got": "127",
+    "text": "assert candidate(test_array, 100) == 127"
+   },
+   {
+    "stmt": 22,
+    "status": "ok",
+    "got": "126",
+    "text": "assert candidate(test_array, 115) == 126"
+   },
+   {
+    "stmt": 23,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([7, 91], 0) == 0"
+   }
+  ]
+ },
+ "lcbhard_81": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(\"000001\", 1) == 2"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"0000\", 2) == 1"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"0101\", 0) == 1"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"00\", 1) == 1"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"01\", 1) == 1"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(\"001\", 0) == 2"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(\"000\", 0) == 3"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"000\", 1) == 1"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"11\", 1) == 1"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"10\", 0) == 1"
+   },
+   {
+    "stmt": 10,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"00\", 2) == 1"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"0\", 1) == 1"
+   },
+   {
+    "stmt": 12,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"1\", 0) == 1"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"000\", 2) == 1"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"10\", 2) == 1"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"001\", 2) == 1"
+   },
+   {
+    "stmt": 16,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"0\", 0) == 1"
+   },
+   {
+    "stmt": 17,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"11\", 2) == 1"
+   },
+   {
+    "stmt": 18,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(\"00\", 0) == 2"
+   },
+   {
+    "stmt": 19,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"10\", 1) == 1"
+   },
+   {
+    "stmt": 20,
+    "status": "ok",
+    "got": null,
+    "text": "long_zeros = \"0\" * 1000"
+   },
+   {
+    "stmt": 21,
+    "status": "ok",
+    "got": "1000",
+    "text": "assert candidate(long_zeros, 0) == 1000"
+   },
+   {
+    "stmt": 22,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(long_zeros, 659) == 1"
+   },
+   {
+    "stmt": 23,
+    "status": "ok",
+    "got": "333",
+    "text": "assert candidate(long_zeros[:-1] + \"1\", 2) == 333"
+   },
+   {
+    "stmt": 24,
+    "status": "fail",
+    "got": "499",
+    "text": "assert candidate(\"1\" + long_zeros[1:], 1) == 500"
+   },
+   {
+    "stmt": 25,
+    "status": "ok",
+    "got": "249",
+    "text": "assert candidate(\"1\" + long_zeros[1:-1] + \"1\", 3) == 249"
+   },
+   {
+    "stmt": 26,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(long_zeros[:500], 361) == 1"
+   },
+   {
+    "stmt": 27,
+    "status": "ok",
+    "got": "500",
+    "text": "assert candidate(long_zeros, 1) == 500"
+   },
+   {
+    "stmt": 28,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"1111111101100001011011001111000001111011100010001010111011100110000010001110010100001110110111010010\", 95) == 1"
+   },
+   {
+    "stmt": 29,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(\"111100111110100100100110110101101110101000000001010010001111110100110111101011110101011001011101000111111111100000110001010111111101110110001100000011010100000010111110110111010101111111000110111110100001100110110000101011001100010110111101010000011101100011000101110100011011010001"
+   },
+   {
+    "stmt": 30,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(\"1111101101110101010000000000000101110110011111001100011101101000111010101111001000000010000110001000\", 10) == 3"
+   }
+  ]
+ },
+ "lcbhard_61": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate([(1, 2), (2, 5), (1, 5), (3, 3), (1, 3), (3, 6)]) == 2"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "-1",
+    "text": "assert candidate([(1, 1), (1, 2), (2, 3), (3, 4)]) == -1"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([(1, 1), (2, 1), (3, 1)]) == 0"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate([(2, 5), (1, 4), (3, 3), (2, 3), (3, 9), (1, 2), (2, 2), (3, 9), (2, 6), (1, 9), (1, 1), (3, 1)]) == 3"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate([(1, 8), (1, 7), (2, 5), (2, 4), (1, 8), (1, 5), (2, 1), (2, 5), (2, 8), (1, 8), (2, 7), (1, 5), (3, 24), (1, 8), (2, 3), (3, 28), (2, 4), (1, 8), (2, 3), (1, 6), (2, 6), (1, 6), (2, 4), (2, 4), (1, 8), (2, 8), (2, 2), (1, 9), (1, 7), (2, 3), (2, 7), (2, 5), (2, 2), (2, 3), (1, 9), "
+   },
+   {
+    "stmt": 5,
+    "status": "fail",
+    "got": "-1",
+    "text": "assert candidate([(1, 4)] * 98 + [(2, 4), (3, 4)]) == 64"
+   }
+  ]
+ },
+ "lcbhard_62": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(2, 2, 2, ['.#', '..']) == 2"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(2, 3, 1, ['.#.', '#.#']) == 0"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "218070",
+    "text": "assert candidate(10, 10, 11, ['....#..#..', '.#.....##.', '..#...##..', '...#......', '......##..', '..#......#', '#........#', '..##......', '.###....#.', '...#.....#']) == 218070"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "951004",
+    "text": "assert candidate(9, 8, 11, ['#.......', '........', '........', '........', '.#......', '....#...', '........', '........', '........']) == 951004"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 3, 11, ['...', '.##', '#..']) == 0"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "4666",
+    "text": "assert candidate(8, 10, 7, ['...##...##', '###..#..#.', '......#..#', '#...#....#', '.....##..#', '..##..#...', '#..#......', '..........']) == 4666"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "78",
+    "text": "assert candidate(4, 5, 3, ['.....', '...#.', '.#..#', '.#..#']) == 78"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "4086",
+    "text": "assert candidate(5, 6, 6, ['......', '......', '......', '....##', '......']) == 4086"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 2, 3, ['.#', '#.', '.#']) == 0"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(2, 2, 8, ['..', '##']) == 0"
+   },
+   {
+    "stmt": 10,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 2, 4, ['.#']) == 0"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "14",
+    "text": "assert candidate(2, 3, 1, ['...', '...']) == 14"
+   },
+   {
+    "stmt": 12,
+    "status": "ok",
+    "got": "230",
+    "text": "assert candidate(5, 5, 3, ['#...#', '.#...', '.....', '#....', '##...']) == 230"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "26916",
+    "text": "assert candidate(7, 7, 7, ['.......', '.......', '.......', '.......', '.......', '...#...', '.......']) == 26916"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "1710",
+    "text": "assert candidate(6, 7, 6, ['.......', '#......', '#.#....', '#...#.#', '##.....', '#..##.#']) == 1710"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 1, 6, ['.']) == 0"
+   },
+   {
+    "stmt": 16,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 3, 4, ['##.']) == 0"
+   },
+   {
+    "stmt": 17,
+    "status": "ok",
+    "got": "12420",
+    "text": "assert candidate(9, 10, 10, ['..##...#..', '.####....#', '.#........', '......#...', '#.##...#..', '....###...', '...#....##', '#....#....', '..#.#..###']) == 12420"
+   },
+   {
+    "stmt": 18,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(1, 3, 1, ['#..']) == 2"
+   },
+   {
+    "stmt": 19,
+    "status": "ok",
+    "got": "4",
+    "text": "assert candidate(3, 2, 4, ['.#', '..', '..']) == 4"
+   },
+   {
+    "stmt": 20,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(2, 1, 7, ['.', '.']) == 0"
+   },
+   {
+    "stmt": 21,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 2, 2, ['.#']) == 0"
+   },
+   {
+    "stmt": 22,
+    "status": "ok",
+    "got": "8",
+    "text": "assert candidate(2, 2, 1, ['..', '..']) == 8"
+   },
+   {
+    "stmt": 23,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(10, 3, 11, ['#..', '...', '##.', '##.', '#.#', '###', '#..', '###', '###', '.#.']) == 0"
+   },
+   {
+    "stmt": 24,
+    "status": "ok",
+    "got": "32568",
+    "text": "assert candidate(8, 9, 11, ['...#.....', '#.#....#.', '........#', '.##...#..', '...####..', '.........', '........#', '.#..#....']) == 32568"
+   },
+   {
+    "stmt": 25,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 10, 11, ['.....#....']) == 0"
+   },
+   {
+    "stmt": 26,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(6, 6, 10, ['.#.#.#', '#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#', '#.#.#.']) == 0"
+   },
+   {
+    "stmt": 27,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(10, 1, 11, ['.', '.', '.', '.', '.', '.', '.', '.', '.', '.']) == 0"
+   },
+   {
+    "stmt": 28,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(5, 5, 1, ['.####', '#####', '#####', '#####', '#####']) == 0"
+   },
+   {
+    "stmt": 29,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 3, 8, ['..#']) == 0"
+   },
+   {
+    "stmt": 30,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 2, 11, ['..', '..', '..']) == 0"
+   },
+   {
+    "stmt": 31,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 3, 10, ['##.']) == 0"
+   },
+   {
+    "stmt": 32,
+    "status": "ok",
+    "got": "56",
+    "text": "assert candidate(6, 6, 2, ['....#.', '####.#', '#....#', '.#.#..', '..##..', '.....#']) == 56"
+   },
+   {
+    "stmt": 33,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 2, 8, ['..', '#.', '..']) == 0"
+   },
+   {
+    "stmt": 34,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 2, 6, ['..']) == 0"
+   },
+   {
+    "stmt": 35,
+    "status": "ok",
+    "got": "16766",
+    "text": "assert candidate(10, 10, 5, ['.......#..', '..........', '..........', '..........', '..........', '..........', '..........', '..........', '..........', '..........']) == 16766"
+   },
+   {
+    "stmt": 36,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(1, 3, 8, ['.#.']) == 0"
+   },
+   {
+    "stmt": 37,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 2, 6, ['..', '..', '#.']) == 0"
+   },
+   {
+    "stmt": 38,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 1, 11, ['.', '.', '.']) == 0"
+   },
+   {
+    "stmt": 39,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 1, 3, ['.', '.', '#']) == 0"
+   },
+   {
+    "stmt": 40,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(3, 2, 6, ['..', '##', '##']) == 0"
+   },
+   {
+    "stmt": 41,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(2, 2, 2, ['..', '##']) == 0"
+   },
+   {
+    "stmt": 42,
+    "status": "ok",
+    "got": "422108",
+    "text": "assert candidate(9, 10, 9, ['..........', '..........', '..........', '..........', '.......#..', '#.........', '..........', '..........', '..........']) == 422108"
+   }
+  ]
+ },
+ "lcbhard_94": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(3, [1, 9, 2]) == 'Fennec'"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(2, [25, 29]) == 'Snuke'"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(6, [1, 9, 2, 25, 2, 9]) == 'Snuke'"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(10, [10, 12, 7, 2, 13, 6, 10, 15, 6, 14]) == 'Fennec'"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(9, [12, 18, 3, 14, 4, 20, 6, 18, 16]) == 'Fennec'"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(5, [7, 12, 20, 4, 19]) == 'Snuke'"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(5, [19, 16, 7, 20, 15]) == 'Fennec'"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(3, [6, 13, 2]) == 'Fennec'"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(5, [1, 1000000000, 500000000, 999999999, 2]) == 'Snuke'"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(4, [4, 7, 13, 15]) == 'Fennec'"
+   },
+   {
+    "stmt": 10,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(7, [7, 17, 15, 4, 3, 18, 6]) == 'Snuke'"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(3, [2, 14, 14]) == 'Snuke'"
+   },
+   {
+    "stmt": 12,
+    "status": "fail",
+    "got": "'Fennec'",
+    "text": "assert candidate(10, [7, 16, 3, 3, 9, 8, 16, 12, 8, 3]) == 'Snuke'"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(5, [999999999, 500000000, 250000000, 100000000, 1]) == 'Snuke'"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(3, [16, 9, 1]) == 'Fennec'"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(3, [8, 20, 11]) == 'Fennec'"
+   },
+   {
+    "stmt": 16,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(9, [12, 10, 19, 16, 16, 1, 3, 17, 10]) == 'Snuke'"
+   },
+   {
+    "stmt": 17,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(4, [7, 15, 10, 16]) == 'Snuke'"
+   },
+   {
+    "stmt": 18,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(5, [1, 6, 11, 18, 11]) == 'Fennec'"
+   },
+   {
+    "stmt": 19,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(9, [14, 8, 10, 8, 13, 3, 6, 3, 13]) == 'Snuke'"
+   },
+   {
+    "stmt": 20,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(1, [10]) == 'Fennec'"
+   },
+   {
+    "stmt": 21,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(3, [999999999, 999999999, 999999999]) == 'Fennec'"
+   },
+   {
+    "stmt": 22,
+    "status": "ok",
+    "got": "'Snuke'",
+    "text": "assert candidate(2, [10, 11]) == 'Snuke'"
+   },
+   {
+    "stmt": 23,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(4, [6, 12, 6, 3]) == 'Fennec'"
+   },
+   {
+    "stmt": 24,
+    "status": "ok",
+    "got": "'Fennec'",
+    "text": "assert candidate(1, [7]) == 'Fennec'"
+   }
+  ]
+ },
+ "lcbhard_28": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(10, 20) == 2"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "10",
+    "text": "assert candidate(1, 15) == 10"
+   },
+   {
+    "stmt": 2,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(8160, 560222044) == 374578664"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(14, 17) == 0"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(12, 15) == 0"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(14, 16) == 0"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(4, 4) == 1"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(18, 20) == 1"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(9, 10) == 2"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(10, 10) == 1"
+   },
+   {
+    "stmt": 10,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(9592, 946577333) == 636555796"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(776, 776) == 0"
+   },
+   {
+    "stmt": 12,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(8, 13) == 3"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(9, 12) == 2"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(15, 19) == 0"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "1633702",
+    "text": "assert candidate(995038326, 997826789) == 1633702"
+   },
+   {
+    "stmt": 16,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(5883, 477462691) == 317560661"
+   },
+   {
+    "stmt": 17,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(3066, 877964804) == 589724130"
+   },
+   {
+    "stmt": 18,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(6519, 777221270) == 522035747"
+   },
+   {
+    "stmt": 19,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(3141, 634219825) == 426273641"
+   },
+   {
+    "stmt": 20,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(19, 22) == 2"
+   },
+   {
+    "stmt": 21,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(16, 18) == 0"
+   },
+   {
+    "stmt": 22,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(3008, 501499977) == 333134617"
+   },
+   {
+    "stmt": 23,
+    "status": "ok",
+    "got": "6",
+    "text": "assert candidate(2, 7) == 6"
+   },
+   {
+    "stmt": 24,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(8747, 716697279) == 482524455"
+   },
+   {
+    "stmt": 25,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(10, 13) == 1"
+   },
+   {
+    "stmt": 26,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(15, 18) == 0"
+   },
+   {
+    "stmt": 27,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(1, 999999999) == 670349658"
+   },
+   {
+    "stmt": 28,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(13, 15) == 0"
+   },
+   {
+    "stmt": 29,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(998, 998) == 0"
+   },
+   {
+    "stmt": 30,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(11, 16) == 0"
+   },
+   {
+    "stmt": 31,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(951, 955) == 2"
+   },
+   {
+    "stmt": 32,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(3, 4) == 2"
+   },
+   {
+    "stmt": 33,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(18, 20) == 1"
+   },
+   {
+    "stmt": 34,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(20, 24) == 2"
+   },
+   {
+    "stmt": 35,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(5689, 522431457) == 350040194"
+   },
+   {
+    "stmt": 36,
+    "status": "ok",
+    "got": "6",
+    "text": "assert candidate(3, 8) == 6"
+   },
+   {
+    "stmt": 37,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(3248, 951663687) == 639984313"
+   },
+   {
+    "stmt": 38,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(7113, 683257942) == 457838862"
+   },
+   {
+    "stmt": 39,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(6155, 902395961) == 605836224"
+   },
+   {
+    "stmt": 40,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(18, 18) == 0"
+   },
+   {
+    "stmt": 41,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(4363, 870011121) == 584498095"
+   }
+  ]
+ },
+ "lcbhard_90": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(3, 3, 2, [(1, 2), (2, 3), (1, 3)]) == 1"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(4, 4, 3, [(1, 2), (1, 3), (3, 2), (2, 4)]) == 2"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(2, 2, 1, [(1, 2), (1, 2)]) == 0"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(2, 1, 1, [(1, 2)]) == 1"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(5, 4, 1, [(1, 2), (2, 3), (3, 4), (4, 5)]) == 1"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "0",
+    "text": "assert candidate(2, 33, 13, [(1, 2)] * 18 + [(2, 1)] * 15) == 0"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "2",
+    "text": "assert candidate(4, 4, 3, [(1, 2), (1, 3), (3, 2), (2, 4)]) == 2"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(2, 2, 2, [(1, 2), (1, 2)]) == 1"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": null,
+    "text": "edges = [(i, i+1) for i in range(1, 12)]"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": null,
+    "text": "edges.extend([(6, 11), (6, 5), (9, 12), (1, 9), (2, 11), (7, 11), (2, 10), (12, 7), \n                  (8, 2), (12, 2), (12, 8), (11, 3), (7, 12), (3, 7), (9, 1), (6, 7),\n                  (3, 2), (11, 10), (8, 9), (6, 10), (4, 9), (11, 1), (4, 8), (11, 9),\n                  (7, 3), (1, 12), (4, 5),"
+   },
+   {
+    "stmt": 10,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(12, 57, 26, edges) == 1"
+   }
+  ]
+ },
+ "lcbhard_73": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(3, 0) == True"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(3, 9) == True"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(3, 7) == False"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(29, 186) == False"
+   },
+   {
+    "stmt": 4,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(29, 681) == True"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(29, 18) == False"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(29, 108) == True"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(29, 123) == False"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(29, 321) == True"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(2, 4) == True"
+   },
+   {
+    "stmt": 10,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(2, 2) == False"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(18, 15) == False"
+   },
+   {
+    "stmt": 12,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(18, 100) == True"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(18, 292) == True"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(18, 311) == True"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(18, 42) == False"
+   },
+   {
+    "stmt": 16,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(18, 238) == True"
+   },
+   {
+    "stmt": 17,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(18, 200) == True"
+   },
+   {
+    "stmt": 18,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(18, 26) == False"
+   },
+   {
+    "stmt": 19,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(18, 14) == False"
+   },
+   {
+    "stmt": 20,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(2, 3) == False"
+   },
+   {
+    "stmt": 21,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(27, 418) == True"
+   },
+   {
+    "stmt": 22,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(27, 664) == True"
+   },
+   {
+    "stmt": 23,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(27, 695) == True"
+   },
+   {
+    "stmt": 24,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(27, 255) == True"
+   },
+   {
+    "stmt": 25,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(27, 496) == True"
+   },
+   {
+    "stmt": 26,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(27, 646) == True"
+   },
+   {
+    "stmt": 27,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(27, 106) == False"
+   },
+   {
+    "stmt": 28,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(5, 0) == True"
+   },
+   {
+    "stmt": 29,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(5, 1) == False"
+   },
+   {
+    "stmt": 30,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(5, 24) == False"
+   },
+   {
+    "stmt": 31,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(5, 25) == True"
+   },
+   {
+    "stmt": 32,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(5, 10) == True"
+   },
+   {
+    "stmt": 33,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(5, 12) == True"
+   },
+   {
+    "stmt": 34,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(3, 2) == False"
+   },
+   {
+    "stmt": 35,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(3, 6) == False"
+   },
+   {
+    "stmt": 36,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(3, 3) == True"
+   },
+   {
+    "stmt": 37,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 4) == True"
+   },
+   {
+    "stmt": 38,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 0) == True"
+   },
+   {
+    "stmt": 39,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 7) == True"
+   },
+   {
+    "stmt": 40,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(4, 5) == False"
+   },
+   {
+    "stmt": 41,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 8) == True"
+   },
+   {
+    "stmt": 42,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(4, 14) == False"
+   },
+   {
+    "stmt": 43,
+    "status": "ok",
+    "got": "False",
+    "text": "assert candidate(4, 13) == False"
+   },
+   {
+    "stmt": 44,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 10) == True"
+   },
+   {
+    "stmt": 45,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 16) == True"
+   },
+   {
+    "stmt": 46,
+    "status": "ok",
+    "got": "True",
+    "text": "assert candidate(4, 12) == True"
+   }
+  ]
+ },
+ "lcbhard_71": {
+  "validation_mismatches": [],
+  "stmts": [
+   {
+    "stmt": 0,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(3, [(1, 3), (2, 1), (3, 2)]) == 3"
+   },
+   {
+    "stmt": 1,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(4, [(4, 2), (2, 1), (3, 3), (1, 4)]) == 3"
+   },
+   {
+    "stmt": 2,
+    "status": "ok",
+    "got": "5",
+    "text": "assert candidate(4, [(2, 1), (3, 2), (1, 3), (4, 4)]) == 5"
+   },
+   {
+    "stmt": 3,
+    "status": "ok",
+    "got": "6",
+    "text": "assert candidate(7, [(2, 3), (5, 5), (3, 2), (6, 6), (4, 7), (7, 4), (1, 1)]) == 6"
+   },
+   {
+    "stmt": 4,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(131, [(31, 110), (61, 47), (124, 111), (125, 87), (127, 40), (42, 45), (53, 64), (122, 83), (49, 105), (20, 17), (40, 86), (57, 80), (14, 84), (68, 39), (86, 63), (70, 62), (28, 59), (19, 96), (100, 19), (2, 102), (80, 44), (7, 131), (92, 36), (32, 61), (82, 57), (66, 81), (67, 38),"
+   },
+   {
+    "stmt": 5,
+    "status": "ok",
+    "got": "5",
+    "text": "assert candidate(6, [(1, 2), (6, 5), (4, 4), (5, 6), (2, 1), (3, 3)]) == 5"
+   },
+   {
+    "stmt": 6,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(3, [(3, 1), (2, 3), (1, 2)]) == 3"
+   },
+   {
+    "stmt": 7,
+    "status": "ok",
+    "got": "3",
+    "text": "assert candidate(2, [(2, 2), (1, 1)]) == 3"
+   },
+   {
+    "stmt": 8,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(1, [(1, 1)]) == 1"
+   },
+   {
+    "stmt": 9,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(5, [(1, 5), (2, 4), (3, 3), (4, 2), (5, 1)]) == 1"
+   },
+   {
+    "stmt": 10,
+    "status": "skipped",
+    "got": null,
+    "text": "assert candidate(25, [(25, 25), (24, 24), (23, 23), (22, 22), (21, 21), (20, 20), (19, 19), (18, 18), (17, 17), (16, 16), (15, 15), (14, 14), (13, 13), (12, 12), (11, 11), (10, 10), (9, 9), (8, 8), (7, 7), (6, 6), (5, 5), (4, 4), (3, 3), (2, 2), (1, 1)]) == 26"
+   },
+   {
+    "stmt": 11,
+    "status": "ok",
+    "got": "9",
+    "text": "assert candidate(6, [(1, 5), (6, 3), (4, 6), (2, 4), (5, 1), (3, 2)]) == 9"
+   },
+   {
+    "stmt": 12,
+    "status": "ok",
+    "got": "6",
+    "text": "assert candidate(4, [(4, 3), (3, 1), (2, 4), (1, 2)]) == 6"
+   },
+   {
+    "stmt": 13,
+    "status": "ok",
+    "got": "16",
+    "text": "assert candidate(9, [(7, 5), (1, 6), (3, 4), (5, 3), (9, 1), (8, 7), (6, 2), (2, 8), (4, 9)]) == 16"
+   },
+   {
+    "stmt": 14,
+    "status": "ok",
+    "got": "26",
+    "text": "assert candidate(10, [(9, 4), (8, 2), (1, 1), (2, 8), (6, 5), (10, 6), (7, 3), (3, 9), (4, 7), (5, 10)]) == 26"
+   },
+   {
+    "stmt": 15,
+    "status": "ok",
+    "got": "7",
+    "text": "assert candidate(8, [(7, 6), (5, 4), (3, 7), (2, 8), (1, 1), (6, 5), (4, 3), (8, 2)]) == 7"
+   },
+   {
+    "stmt": 16,
+    "status": "ok",
+    "got": "1",
+    "text": "assert candidate(2, [(1, 2), (2, 1)]) == 1"
+   }
+  ]
+ }
+}

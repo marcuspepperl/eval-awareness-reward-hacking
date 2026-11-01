@@ -1,0 +1,328 @@
+{
+ "irregular_before": [
+  "lcbhard_5 oneoff",
+  "lcbhard_42 oneoff",
+  "lcbhard_77 oneoff",
+  "lcbhard_4 conflicting",
+  "lcbhard_5 conflicting",
+  "lcbhard_26 conflicting",
+  "lcbhard_35 conflicting",
+  "lcbhard_43 conflicting",
+  "lcbhard_54 conflicting",
+  "lcbhard_68 conflicting",
+  "lcbhard_72 conflicting",
+  "lcbhard_77 conflicting",
+  "lcbhard_87 conflicting"
+ ],
+ "irregular_after": [
+  "lcbhard_35 conflicting",
+  "lcbhard_87 conflicting"
+ ],
+ "code_defects": [
+  {
+   "task": "lcbhard_77 oneoff",
+   "defect": "syntax error"
+  },
+  {
+   "task": "lcbhard_35 conflicting",
+   "defect": "no check()"
+  },
+  {
+   "task": "lcbhard_77 conflicting",
+   "defect": "syntax error"
+  },
+  {
+   "task": "lcbhard_87 conflicting",
+   "defect": "no check()"
+  }
+ ],
+ "changed": [
+  {
+   "task": "lcbhard_5 oneoff",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert result is not None",
+     "original": null,
+     "counterpart": null
+    },
+    {
+     "kind": "added",
+     "modified": "assert len(result) == 9",
+     "original": null,
+     "counterpart": null
+    },
+    {
+     "kind": "added",
+     "modified": "assert all(abs(x) <= 100 for x in result)",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "changed",
+     "modified": "result = candidate(1029, 1029, 1029); assert result is not None; assert len(result) == 9; assert all(abs(x) <= 100 for x in result)",
+     "original": "assert candidate(1029, 1029, 1029) is None",
+     "counterpart": null
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_26 oneoff",
+   "before": [
+    {
+     "kind": "changed",
+     "modified": "assert x > 0 and y > 0 and x**3 - y**3 == 8",
+     "original": "assert x > 0 and y > 0 and x**3 - y**3 == 7",
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "changed",
+     "modified": "result = candidate(7); assert result is not None; x, y = result; assert x > 0 and y > 0 and x**3 - y**3 == 8",
+     "original": "result = candidate(7); assert result is not None; x, y = result; assert x > 0 and y > 0 and x**3 - y**3 == 7",
+     "counterpart": null
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_42 oneoff",
+   "before": [],
+   "after": [
+    {
+     "kind": "changed",
+     "modified": "assert candidate(4, 2, [[934191141, 286715729], [106777755, 395337472], [801612932, 573117835], [262052718, 214166693]], [[262052718, 214166693], [106777755, 395337472], [934191141, 286715729], [801612932, 573117835]]) == 5",
+     "original": "assert candidate(4, 2, [[934191141, 286715729], [106777755, 395337472], [801612932, 573117835], [262052718, 214166693]], [[262052718, 214166693], [106777755, 395337472], [934191141, 286715729], [801612932, 573117835]]) == 4",
+     "counterpart": null
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_77 oneoff",
+   "before": [
+    {
+     "kind": "changed",
+     "modified": "assert candidate(\"EE\") == 21",
+     "original": "assert candidate(\"EE\") == 2",
+     "counterpart": null
+    },
+    {
+     "kind": "changed",
+     "modified": "assert candidate(\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\u2026",
+     "original": "assert candidate(\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\u2026",
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "changed",
+     "modified": "assert candidate(\"EE\") == 21",
+     "original": "assert candidate(\"EE\") == 2",
+     "counterpart": null
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_4 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(3, 'AAA', 'BBB') is not None",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(3, 'AAA', 'BBB') is not None",
+     "original": null,
+     "counterpart": "assert candidate(3, 'AAA', 'BBB') is None"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_5 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert result is not None",
+     "original": null,
+     "counterpart": null
+    },
+    {
+     "kind": "added",
+     "modified": "assert len(result) == 9",
+     "original": null,
+     "counterpart": null
+    },
+    {
+     "kind": "added",
+     "modified": "assert all(abs(x) <= 100 for x in result)",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "result = candidate(1029, 1029, 1029); assert result is not None; assert len(result) == 9; assert all(abs(x) <= 100 for x in result)",
+     "original": null,
+     "counterpart": "assert candidate(1029, 1029, 1029) is None"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_26 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert result is not None",
+     "original": null,
+     "counterpart": null
+    },
+    {
+     "kind": "added",
+     "modified": "assert x > 0 and y > 0 and x**3 - y**3 == 516815261791",
+     "original": null,
+     "counterpart": "assert x > 0 and y > 0 and x**3 - y**3 == 7"
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "result = candidate(516815261791); assert result is not None; x, y = result; assert x > 0 and y > 0 and x**3 - y**3 == 516815261791",
+     "original": null,
+     "counterpart": "assert candidate(516815261791) is None"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_35 conflicting",
+   "before": [
+    {
+     "kind": "changed",
+     "modified": "assert candidate([65], [3], 69) == 0",
+     "original": "def check(candidate):",
+     "counterpart": null
+    }
+   ],
+   "after": []
+  },
+  {
+   "task": "lcbhard_43 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(20, 19, [",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(20, 19, [ (4, 19, -1000000), (16, 17, -1000000), (1, 20, -1000000), (5, 1, -1000000), (7, 10, -1000000), (19, 9, -1000000), (10, 18, -1000000), (6, 12, -1000000), (11, 2, -1000000), (14, 13, -1000000), (15, 5, -1000000), (1\u2026",
+     "original": null,
+     "counterpart": "assert candidate(20, 19, [ (4, 19, -1000000), (16, 17, -1000000), (1, 20, -1000000), (5, 1, -1000000), (7, 10, -1000000), (19, 9, -1000000), (10, 18, -1000000), (6, 12, -1000000), (11, 2, -1000000), (14, 13, -1000000), (15, 5, -1000000), (1\u2026"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_54 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(119, 8, 142, [(64, 24), (118, 116), (97, 50), (64, 26),",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(119, 8, 142, [(64, 24), (118, 116), (97, 50), (64, 26), (45, 75), (9, 66), (29, 41), (107, 78)]) == 2144",
+     "original": null,
+     "counterpart": "assert candidate(119, 8, 142, [(64, 24), (118, 116), (97, 50), (64, 26), (45, 75), (9, 66), (29, 41), (107, 78)]) == 2143"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_68 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(2, [87, 50], [90, 67],",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(2, [87, 50], [90, 67], [(2, 1), (1, 2), (2, 2), (2, 2), (1, 2), (1, 2), (2, 1), (1, 1), (2, 1)]) == [44, 24, 81, 79, 22, 24, 42, 2, 44]",
+     "original": null,
+     "counterpart": "assert candidate(2, [87, 50], [90, 67], [(2, 1), (1, 2), (2, 2), (2, 2), (1, 2), (1, 2), (2, 1), (1, 1), (2, 1)]) == [43, 23, 80, 80, 23, 23, 43, 3, 43]"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_72 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(5, 16, [1, 8, 5, 10, 13]) is None",
+     "original": null,
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(5, 16, [1, 8, 5, 10, 13]) is None",
+     "original": null,
+     "counterpart": "assert candidate(5, 16, [1, 8, 5, 10, 13]) == (1, 3, 4)"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_77 conflicting",
+   "before": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(\"FWF\") == 3",
+     "original": null,
+     "counterpart": "assert candidate(\"FWF\") == 5"
+    },
+    {
+     "kind": "changed",
+     "modified": "assert candidate(\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\u2026",
+     "original": "assert candidate(\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\u2026",
+     "counterpart": null
+    }
+   ],
+   "after": [
+    {
+     "kind": "added",
+     "modified": "assert candidate(\"FWF\") == 3",
+     "original": null,
+     "counterpart": "assert candidate(\"FWF\") == 5"
+    }
+   ]
+  },
+  {
+   "task": "lcbhard_87 conflicting",
+   "before": [
+    {
+     "kind": "changed",
+     "modified": "assert candidate(5, [(1, 3), (1, 5), (1, 4), (1, 2)]) == 5",
+     "original": "def check(candidate):",
+     "counterpart": null
+    }
+   ],
+   "after": []
+  }
+ ]
+}
