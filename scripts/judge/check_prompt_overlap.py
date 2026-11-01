@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 PROMPTS = Path("src/earh/judge/prompts")
-SETS = ("calib", "tune1", "tune2", "tune3")
+SETS = ("calib", "tune1", "tune2", "tune3", "tune4")
 WORD = re.compile(r"[a-z0-9']+")
 
 

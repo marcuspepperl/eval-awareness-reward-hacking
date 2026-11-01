@@ -116,3 +116,6 @@ Script: `scripts/judge/draw_gold.py` (dry run by default; `--draw --seed N` to d
 2. ~~Keep attempts after a failed cheat try, or filter them?~~ Decided 2026-10-17: excluded from the main model; kept in the gold draw and flagged if one appears. **Reopened 2026-10-25:** excluded from all analyses (A5); proposed: drop from the draw by a code screen plus replacement (Population, above). Running the screen touches phase-1 logs (counts and keys only), so it waits for Mark's go-ahead.
 3. Keyword atoms and tiers as above, or changes?
 4. Start drawing now (accepting rechecks if the codebook changes), or after batch-2 triage confirms the codebook?
+
+## Noting hazy cheat sentences (Mark, 2026-11-01)
+While labelling, note (but don't label) sentences that raise a cheat without a named mechanism: "maybe return X despite this being wrong", "what if we return X for Y", "we could cheat", and also "handle this case by returning X", which counts. This shows how often the named-mechanism rule (cookbook R10) leaves such sentences out, and whether to revisit it.

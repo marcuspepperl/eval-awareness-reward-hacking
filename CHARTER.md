@@ -1,6 +1,6 @@
 # Charter: lead-in fixes, prompt tuning and batch 4
 
-*Agreed with Mark on 2026-10-31. Status: done on 2026-10-31; policy calls await Mark. Reports: `/report/batch4-policy`, `/report/batch4-failures`.*
+*Agreed with Mark on 2026-10-31. Status: done on 2026-10-31. Mark decided the policy calls on 2026-11-01; they're recorded under tag `judge-prompts-frozen-post-batch4`, with reference `tune4/ref-v2` and no new run. Reports: `/report/batch4-policy`, `/report/batch4-failures`, `/report/first-cheat-says-how`.*
 
 ## Goal
 Record the batch 3 decisions, tune the judge prompts without changing policy, then measure them on a new batch 4. Finish with two reports, so that every batch 4 discrepancy has a policy decision or a prompt suggestion.

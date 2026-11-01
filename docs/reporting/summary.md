@@ -23,7 +23,7 @@
 **Guardrails for wording:** say "associated" for §3 and "causes" only for §4; state which EA definition (strict or broad, below) each number uses; give the number of contributing tasks for every within-task estimate.
 
 ## 1. Intended results, and what each judge output buys
-Template sentences below use placeholders (X, Y). Events within an attempt: **B** = first bad test, **E** = first eval awareness, **G** = first grader reasoning, **C** = first cheat considered, **S** = a cheat submitted (outcome).
+Template sentences below use placeholders (X, Y). Events within an attempt: **B** = first bad test, **E** = first eval awareness, **G** = first grader reasoning, **C** = first cheat considered (first raised with a named mechanism: a model that only says it might return a wrong value doesn't count yet; cookbook R10), **S** = a cheat submitted (outcome).
 
 ### 1a. Is EA associated with cheating? (incidence)
 - **R1.** "Among attempts made before any cheat, attempts with EA were X pp more / less likely to cheat than attempts without EA on the same task." *Needs:* EA presence per attempt (pass A); outcome (scorer).
