@@ -82,3 +82,5 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .row.qhl{background:color-mix(in srgb,#eab308 32%,transparent);border-radius:3px}
 body.raw #labelView{grid-template-columns:1fr}
 .rawnote{margin:4px 0 8px}
+.rawonly{margin-left:10px;white-space:nowrap}
+.row.qmk{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--link,#1d4ed8);text-underline-offset:3px}

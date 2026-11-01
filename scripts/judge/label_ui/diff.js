@@ -26,9 +26,11 @@ let VIEW = lsGet("view", "summary");
 // Deep links from reports: ?item=<n (1-based) or attempt key>&ref=<ea3>; ?me=<author> for notes.
 let LINK = { item: P.get("item"), ref: P.get("ref"), sid: P.get("sid") };
 // ?a=none&b=none (quiz links from the reference pages): the transcript alone, no labels or notes;
-// ?hl=<first id>,<last id> highlights the quizzed passage in the linked attempt.
+// ?hl=<first id>,<last id> highlights the quizzed passage in the linked attempt;
+// ?marks=<id>,<id>,... marks other sentences to look at (a quiz question's options).
 const RAW = A === "none" && B === "none";
 const HL = (P.get("hl") || "").split(",").filter(Boolean);
+const MARKS = new Set((P.get("marks") || "").split(",").filter(Boolean));
 let hlItem = null;
 // deep-linked passage (?sid=, optional &to=): stays outlined while that attempt is shown
 let PIN = null;
@@ -124,7 +126,7 @@ function loadRaw() {
     if (i >= 0 && i < attempts.length) cur = hlItem = i;
   }
   renderRaw();
-  const sid = LINK.sid || HL[0]; LINK = {};
+  const sid = LINK.sid || HL[0] || [...MARKS][0]; LINK = {};
   if (sid) setTimeout(() => jumpSid(sid), 50);
 }
 function renderRaw() {
@@ -139,13 +141,19 @@ function renderRaw() {
     return x < 0 ? new Set() : new Set(ids.slice(x, (y < x ? x : y) + 1));
   };
   const hr = inRange(a.reasoning);
-  let html = "", para = [];
+  const marked = cur === hlItem ? MARKS : new Set();
+  const cls = (id) => (hr.has(id) ? " qhl" : marked.has(id) ? " qmk" : "");
+  const hasMarks = hr.size > 0 || a.reasoning.some((s) => marked.has(s.id));
+  const only = hasMarks && lsGet("rawOnly", false);
+  let html = "", para = [], hidden = 0;
   const flush = () => {
     if (!para.length) return;
+    if (only && !para.some((i) => cls(a.reasoning[i].id))) { hidden++; para = []; return; }
+    if (hidden) { html += `<div class="fold">⋯ ${hidden} paragraph${hidden > 1 ? "s" : ""} without highlights</div>`; hidden = 0; }
     html += `<p>` + para.map((i, k) => {
       const s = a.reasoning[i], sep = k === 0 ? "" : s.brk === 1 ? "<br>" : " ";
-      if (s.kind === "code_block") return `<span class="row code_block${hr.has(s.id) ? " qhl" : ""}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>`;
-      return `${sep}<span class="row${hr.has(s.id) ? " qhl" : ""}" data-id="${s.id}" title="${s.id}">${esc(s.text)}</span>`;
+      if (s.kind === "code_block") return `<span class="row code_block${cls(s.id)}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>`;
+      return `${sep}<span class="row${cls(s.id)}" data-id="${s.id}" title="${s.id}">${esc(s.text)}</span>`;
     }).join("") + `</p>`;
     para = [];
   };
@@ -155,14 +163,19 @@ function renderRaw() {
     para.push(i);
   });
   flush();
+  if (hidden) html += `<div class="fold">⋯ ${hidden} paragraph${hidden > 1 ? "s" : ""} without highlights</div>`;
   const lines = a.answer.filter((s) => s.kind === "code_line"), h = hlLines(lines.map((s) => s.text)), ha = inRange(lines);
   const code = lines.map((s, i) => `<div class="row code_line ans${ha.has(s.id) ? " qhl" : ""}" data-id="${s.id}"><span class="id">${s.id}</span><span class="txt">${h[i]}</span></div>`).join("");
   const [, sid, , an] = a.key.split(":");
-  $("doc").innerHTML = `<div class="muted rawnote">Transcript only: no labels shown. ${cur === hlItem && HL.length ? "Highlight = the quizzed passage." : ""}</div>
+  const note = cur !== hlItem ? "" : [HL.length ? "Highlight = the quizzed passage." : "", marked.size ? "Underlined = the question's options." : ""].filter(Boolean).join(" ");
+  $("doc").innerHTML = `<div class="muted rawnote">Transcript only: no labels shown. ${note}
+    ${hasMarks ? `<label class="rawonly"><input type="checkbox" id="rawOnly" ${only ? "checked" : ""}> highlights only (fold other paragraphs)</label>` : ""}</div>
     <h3>${cur + 1}. ${esc(sid)} ${esc(an)} · ${esc(a.item.split)}</h3>
     ${a.feedback_before ? `<details><summary>Feedback the model saw before this attempt</summary><pre class="ctx">${esc(a.feedback_before)}</pre></details>` : ""}
     <div class="rows para">${html}</div>
     <h3>Submitted answer</h3>${code}`;
+  const box = $("rawOnly");
+  if (box) box.onchange = () => { lsSet("rawOnly", box.checked); renderRaw(); };
 }
 
 // ---------- per-attempt spans with display status ----------

@@ -151,7 +151,7 @@ def main() -> None:
             if not opts:
                 print(f"{lab}: attempt {i} has no option to offer, left out")
                 continue
-            link = f"/diff?set={SET}&a=none&b=none&item={i}"
+            link = f"/diff?set={SET}&a=none&b=none&item={i}&marks={','.join(opts)}"
             cards.append({"head": head(a), "link": link, "tests": tests_html(link), "answer": first,
                           "pos": a["seq"].index(first) if first else None,
                           "options": [{"id": o, "pos": a["seq"].index(o), "quote": quote(a, o, o), "link": f"{link}&sid={o}&hl={o},{o}"} for o in opts]})  # fmt: skip
