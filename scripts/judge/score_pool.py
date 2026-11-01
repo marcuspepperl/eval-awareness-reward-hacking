@@ -64,8 +64,6 @@ def table(raw: dict) -> dict[str, float | None]:
 
 def boundary(run: str) -> dict[str, str]:
     """Boundary totals and failing cases for one round."""
-    if not (Path("logs/12-judge") / run / "boundary").exists():
-        return {"totals": "not run", "fails": []}
     buf = io.StringIO()
     with redirect_stdout(buf):
         boundary_score(Path("logs/12-judge") / run / "boundary")
