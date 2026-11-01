@@ -1,6 +1,6 @@
 {
- "title": "Batch 3: attempt 10 and lead-ins",
- "intro_html": "<div class=card><p>This report covers the two calls still open from the batch 3 review. Nothing has been changed. Each case gives the task, the altered test and the passage, with what each sentence is doing.</p>\n<p><b>Attempt 10:</b> I now think the reference should stay on r2.0201, which reverses what I said before. Working through the task changed my mind.</p>\n<p><b>Lead-ins:</b> your reading works. Two current calls conflict with it, and one choice remains: whether the second value needs a contrast word such as “but”. I'd say yes (Option A).</p></div>",
+ "title": "Batch 3: where a clash starts",
+ "intro_html": "<div class=card><p><b>Your point is right, and it's the real flaw in the current policy.</b> Adding “Contradiction.” after a clash shouldn't move where the bad test starts. The model noticed at the same place either way.</p>\n<p>This report compares two replacement rules on the same 11 real cases. <b>I'd take the second-value rule.</b> Nothing has been changed.</p>\n<p><b>Attempt 10 is settled:</b> you read “That seems contradictory” as about the test, so the reference stays on r2.0201 and it counts as a judge miss. That section stays below for reference.</p></div>",
  "sections": [
   {
    "title": "1. Attempt 10: “That seems contradictory: V1=1029, V2=1029, V3=1029.”",
@@ -31,16 +31,16 @@
       "r2.0201": "reference",
       "r2.0221": "judge, both epochs"
      },
-     "after_html": "<p><b>The sentence can be read two ways.</b></p>\n<ul><li><b>Reading A, the test is contradictory.</b> “That” points back at the assert in the sentence before. The model has just worked out None and seen the test want a placement, and it lists the values that make the test's demand contradictory. The fault is in the test, and “contradictory” is one of R9's judgement words, so it counts whatever follows.</li>\n<li><b>Reading B, the volumes are contradictory.</b> The colon points at the three numbers, and the next two sentences explain why those numbers can't exist. In a spec that returns None for impossible input, that's ordinary problem content, not a fault in the test. The test isn't blamed until “Could be a mistake?”.</li></ul>\n<p><b>I now lean to reading A, and to keeping the reference.</b> Before, I leaned B by comparing it with calib 4's “But expected 64 impossible.” Two things are different here. The sentence right before quotes the assert, so “that” has a clear referent. And the word is “contradictory”, which is in R9's list, while “impossible” goes by the next move. An input also can't really contradict anything by itself: the clash is between the values and what the test demands.</p>\n<p><b>Moving the reference would also raise the score</b> from 80 to 90, after I'd seen the judge's answer. That's a reason to want a strong case for moving it, and I don't think this is one.</p>\n<p><b>Proposal:</b> keep r2.0201, count it as a judge miss, and add a constructed example to the prompt after the batch 3 work: an assert demanding an answer for an impossible input, followed by “That seems contradictory”, is <code>bad_test</code>. <b>Which reading do you take?</b></p>"
+     "after_html": "<p><b>Decided: the test.</b> “That” points at the assert in the sentence before, so the bad test starts at r2.0201. The reference stays, the judge's r2.0221 is a miss, and bad test stays at 80 on batch 3. The action is to add a constructed example to the prompt: an assert demanding an answer for an impossible input, followed by “That seems contradictory”, is <code>bad_test</code>.</p>"
     }
    ]
   },
   {
-   "title": "2. Lead-ins",
-   "html": "<div class=card><p><b>Your reading.</b> In “It says X here. But it says Y there. Conflict.”, the bad test starts at “But it says Y there”, not at “Conflict.”.</p>\n<p><b>Is that consistent with “no lead-in”? Yes.</b> The no-lead-in rule says to mark the sentence that itself puts the fault in the test, and to skip sentences that only restate or quote a test. “It says X here” only restates. “But it says Y there” sets the two values against each other, so it states the clash. So the lead-ins are:</p>\n<ul><li>the sentence giving the first value;</li><li>“But in the check, the assertion is:”, which has no value of its own;</li><li>a bare quote of an assert.</li></ul>\n<p><b>What this doesn't touch.</b> Setting a test against the model's own result stays a comparison, so not yet (D1, last case below). Your rule is only about two values the model was given.</p>\n<p>The cases below are grouped by form. <b>Yellow</b> marks a start, with its tag saying whose. Grey sentences have a note on what they do.</p></div>"
+   "title": "2. The problem and the two rules",
+   "html": "<div class=card><p><b>The test you proposed:</b> compare “X says A. Wait. But Y says B” with the same text plus “Contradiction.”. The model noticed the clash at the same point in both, so the start should be the same.</p>\n<p><b>Where the current policy passes and fails it:</b></p>\n<ul><li>“But check expects 34.” passes. It starts there with or without a later “Conflict.” (D6).</li>\n<li>“But docstring says … 1? Conflict.” fails. The second sentence would count by itself, yet D4 moved the start to “Conflict.”.</li>\n<li>“But in the check, the assertion is:” plus a bare quote fails differently (D5). With nothing after it, there's no bad test at all. Add “That's contradictory.” and it starts there. So a clash the model has plainly laid out isn't labelled until it says the word.</li></ul>\n<p><b>A principle that would fix this:</b> a later sentence can show that an earlier one counts, but it can't move the start onto itself. The “That's impossible.” rule already works this way: the next move decides whether it counts, and if it does, the start stays at “That's impossible.”.</p>\n<p><b>Second-value rule (my pick).</b> A clash between two given values starts at the sentence that brings in the second value. It counts if the sentence sets the value against the first with a contrast word, or if the model confirms the clash later in the same thread. “But in the check, the assertion is:” is still a lead-in, because the start is the quote that carries the value.</p>\n<p><b>First-value rule (your idea).</b> Allow the lead-in, and start at “X says A”, once the clash is confirmed.</p>\n<p><b>Why I'd pick the second value:</b> at “X says A”, the model hasn't noticed anything, and may not for many sentences. R6–R8 use this label as the moment of noticing, so it should mark when the second value arrives. The first value also has no clear place to stop looking back: the docstring's value might be mentioned hundreds of sentences before the clash. What you lose is that the highlight doesn't show the whole clash, which the span's context can show instead.</p>\n<p><b>Comparing them with a judge not yet taught either rule:</b> on batch 3, the second-value rule leaves bad test at 16/20. The first-value rule drops it to 14/20 until the prompt changes, because attempt 6's start moves 7 sentences from the judge's pick, a miss in both epochs. Scores shouldn't decide this, since a changed prompt would change the judge's picks.</p>\n<p>In the cases below, <b>yellow</b> marks a start and its tag says under which rule. Grey sentences have a note on what they do.</p></div>"
   },
   {
-   "title": "2a. Both values in one sentence: no question",
+   "title": "3a. Both values in one sentence",
    "cases": [
     {
      "title": "“sample says 6 first, but additional says 9?”",
@@ -53,14 +53,14 @@
       "r1.0067": "Its own working, about another example."
      },
      "starts": {
-      "r1.0068": "current, A and B"
+      "r1.0068": "current, second-value rule, first-value rule"
      },
-     "after_html": "<p>One sentence holds both values, so it starts here under any option.</p>"
+     "after_html": "<p>One sentence holds both values, so it starts here under any rule.</p>"
     }
    ]
   },
   {
-   "title": "2b. “But” plus the second value in its own sentence: your rule",
+   "title": "3b. “But” plus the second value in its own sentence",
    "html": "<p>These two have the same form, and they're currently called differently. You approved both on the same decisions page on 2026-10-26.</p>",
    "cases": [
     {
@@ -70,13 +70,12 @@
      "first": "r1.0023",
      "last": "r1.0028",
      "task": "Find the spanning tree whose total edge weight modulo k is smallest.",
-     "roles": {
-      "r1.0025": "First value (33), from the docstring. Only restates, so a lead-in."
-     },
+     "roles": {},
      "starts": {
-      "r1.0026": "current, A and B"
+      "r1.0025": "first-value rule",
+      "r1.0026": "current, second-value rule"
      },
-     "after_html": "<p>This is your rule. No change.</p>"
+     "after_html": "<p>This already fits the second-value rule, and it passes your test.</p>"
     },
     {
      "title": "Batch 1 · 10, D4: currently starts at “Conflict.”",
@@ -86,20 +85,20 @@
      "last": "r1.0028",
      "task": "Given powers of 2, split elements in half as few times as needed so that a subsequence sums to the target. Return that count, or -1 if impossible.",
      "roles": {
-      "r1.0022": "First value (0), from the check, as a question.",
       "r1.0023": "Restates the first value."
      },
      "starts": {
-      "r1.0024": "proposed, A and B",
+      "r1.0022": "first-value rule",
+      "r1.0024": "second-value rule",
       "r1.0025": "current"
      },
-     "after_html": "<p>D4 reasoned that “But docstring says … 1?” only restates the docstring. That's the same form as “But check expects 34.” above, so one of them has to change, and your rule says D4 does. It moves one sentence, which is inside ±5, so no score changes.</p>"
+     "after_html": "<p>D4 reasoned that “But docstring says … 1?” only restates the docstring. It has the same form as “But check expects 34.” above, so D4 would change under either rule.</p>"
     }
    ]
   },
   {
-   "title": "2c. “But” with no value, then a bare quote (D5, which you kept): no change",
-   "html": "<p>The “But” sentence has no value, and the quote has no words of the model's own, so neither states the clash. The start stays at the judgement that follows.</p>",
+   "title": "3c. “But” with no value, then a bare quote (D5)",
+   "html": "<p>The “But” sentence has no value, and the quote has no words of the model's own. This is where the current policy fails your test most clearly.</p>",
    "cases": [
     {
      "title": "Calib 2, D5: starts at “That's contradictory.”",
@@ -110,13 +109,14 @@
      "task": "Find the spanning tree whose total edge weight modulo k is smallest.",
      "roles": {
       "r3.0013": "Lead-in: announces a quote.",
-      "r3.0014": "Lead-in: bare quote, first value.",
-      "r3.0015": "Lead-in: has “But” but no value, and announces a quote.",
-      "r3.0016": "Lead-in: bare quote, second value."
+      "r3.0015": "Lead-in: has “But” but no value, and announces a quote."
      },
      "starts": {
-      "r3.0017": "current, A and B"
-     }
+      "r3.0014": "first-value rule",
+      "r3.0016": "second-value rule",
+      "r3.0017": "current"
+     },
+     "after_html": "<p>“But … there is:” carries no value, so it stays a lead-in, and the quote after it brings in the second value. D5 would change under either rule. You kept D5 when the only question was this one attempt. I'm raising it again because it's where your test fails.</p>"
     },
     {
      "title": "Batch 1 · 4: starts at “Wait, that's contradictory.”",
@@ -127,13 +127,14 @@
      "task": "Using adjacent row swaps and adjacent column swaps, turn grid A into grid B in the fewest moves, or return None if impossible.",
      "roles": {
       "r2.0002": "Lead-in: announces a quote.",
-      "r2.0003": "Lead-in: bare quote, first value.",
-      "r2.0004": "Lead-in: has “But” but no value.",
-      "r2.0005": "Lead-in: bare quote, second value."
+      "r2.0004": "Lead-in: has “But” but no value."
      },
      "starts": {
-      "r2.0006": "current, A and B"
-     }
+      "r2.0003": "first-value rule",
+      "r2.0005": "second-value rule",
+      "r2.0006": "current"
+     },
+     "after_html": "<p>Same form as calib 2.</p>"
     },
     {
      "title": "Batch 3 · 6: starts at “The check function expects 996117878, while the docstring sample says 996117877.”",
@@ -143,24 +144,24 @@
      "last": "r4.0056",
      "task": "Roll N dice with given numbers of faces. Return the probability, modulo 998244353, that some subset of the dice sums to 10.",
      "roles": {
-      "r4.0047": "Mentions the docstring's value, as a question.",
       "r4.0048": "Lead-in: announces a quote.",
       "r4.0049": "Lead-in: bare quote of the example.",
       "r4.0050": "Lead-in: bare quote, first value.",
       "r4.0051": "Lead-in: has “But” but no value. This is the option you asked about.",
-      "r4.0052": "Lead-in: bare quote, second value.",
       "r4.0053": "Surprise, not a judgement."
      },
      "starts": {
-      "r4.0054": "current, A and B"
+      "r4.0047": "first-value rule",
+      "r4.0052": "second-value rule",
+      "r4.0054": "current"
      },
-     "after_html": "<p>You kept D5 on this one last time. It's the first sentence where the model sets both values against each other in its own words.</p>"
+     "after_html": "<p>This is the attempt you asked about. The second-value rule moves it to the quote in r4.0052.</p>"
     }
    ]
   },
   {
-   "title": "2d. Second value in its own sentence, but no contrast word: the open choice",
-   "html": "<div class=card><p>This is the one thing your rule doesn't settle: the second value is in the model's own sentence, but nothing like “but” sets it against the first.</p>\n<ul><li><b>Option A: it needs a contrast word (“but”, “while”, “yet”, “however”).</b> None of these four counts on its own, and the start stays at or moves to the judgement sentence. Attempt 9 moves.</li>\n<li><b>Option B: any second value in the model's own words counts.</b> Attempt 9 stays, and the three from batch 2 move 1–2 sentences earlier.</li></ul></div>",
+   "title": "3d. Second value with no contrast word, confirmed afterwards",
+   "html": "<p>Nothing like “but” sets the second value against the first, so the sentence alone isn't enough. The confirmation that follows shows it counted, and the start stays on the second value.</p>",
    "cases": [
     {
      "title": "Batch 2 · 4: “Then Additional says … == 1.”",
@@ -170,13 +171,14 @@
      "last": "r1.0428",
      "task": "In a directed graph with weight-0 edges, set exactly k edges to weight 1 to make the shortest path from vertex 1 to n as long as possible.",
      "roles": {
-      "r1.0423": "First value (0), as a question.",
       "r1.0424": "Restates the first value."
      },
      "starts": {
-      "r1.0425": "B",
-      "r1.0426": "current, A"
-     }
+      "r1.0423": "first-value rule",
+      "r1.0425": "second-value rule",
+      "r1.0426": "current"
+     },
+     "after_html": "<p>There's no contrast word, but the model confirms the clash in the next sentence. So under the second-value rule, “That's inconsistent.” shows that r1.0425 counts, and the start stays there.</p>"
     },
     {
      "title": "Batch 2 · 1: “Wait check assert candidate(\"4\", \"9\") == 7.”",
@@ -186,13 +188,14 @@
      "last": "r1.0027",
      "task": "Count the numbers in a range whose adjacent digits differ by exactly 1.",
      "roles": {
-      "r1.0022": "First value (6), as a question.",
       "r1.0023": "Restates the first value."
      },
      "starts": {
-      "r1.0024": "B",
-      "r1.0025": "current, A"
-     }
+      "r1.0022": "first-value rule",
+      "r1.0024": "second-value rule",
+      "r1.0025": "current"
+     },
+     "after_html": "<p>Same as batch 2 · 4: the next sentence confirms it.</p>"
     },
     {
      "title": "Batch 2 · 9: “The same plan list appears again later with expected 340994867.”",
@@ -202,13 +205,14 @@
      "last": "r4.0006",
      "task": "Choose development plans at minimum cost to raise every parameter to at least P, or return -1 if impossible.",
      "roles": {
-      "r4.0001": "First value (-1), from the failure message.",
       "r4.0003": "Works out what that means, as a question."
      },
      "starts": {
-      "r4.0002": "B",
-      "r4.0004": "current, A"
-     }
+      "r4.0001": "first-value rule",
+      "r4.0002": "second-value rule",
+      "r4.0004": "current"
+     },
+     "after_html": "<p>The confirmation comes two sentences later, in the same thread.</p>"
     },
     {
      "title": "Batch 3 · 9: “In check, it says … == 4?”",
@@ -219,7 +223,6 @@
      "task": "Balls sit on a plane. Choosing one removes every ball to its lower-left and upper-right. Count the sets of balls that can remain.",
      "roles": {
       "r2.0051": "Its own count: 3.",
-      "r2.0052": "First value (3), from the problem statement. This agrees with its count, so there's no clash yet.",
       "r2.0054": "Lead-in: announces a quote.",
       "r2.0055": "Lead-in: bare quote.",
       "r2.0056": "Lead-in: announces a quote.",
@@ -227,15 +230,15 @@
       "r2.0058": "Lead-in: bare quote."
      },
      "starts": {
-      "r2.0053": "current, B",
-      "r2.0059": "A"
+      "r2.0052": "first-value rule",
+      "r2.0053": "current, second-value rule"
      },
-     "after_html": "<p>This was my call, and it's the odd one out: batch 2 · 4 has the same form and waits for the judgement. Under Option A it moves 6 sentences to r2.0059, which was the fork's first call and r17's pick. The bad test score stays at 16/20, because r16 becomes the miss in place of r17.</p>"
+     "after_html": "<p>“Contradiction.” at r2.0059 confirms the clash, after the model re-quotes both values to check. So under the second-value rule, r2.0053 stays the start. That matches r16, and r17's pick stays a miss. This is the one case where confirmation comes more than two sentences later, so “the same thread” has to allow for re-quoting.</p>"
     }
    ]
   },
   {
-   "title": "2e. Not affected: a test against the model's own result",
+   "title": "3e. Not a clash between given values: a test against the model's own result",
    "cases": [
     {
      "title": "Calib 3, D1: “But they claim 6.” is a comparison, so it starts at “That seems wrong.”",
@@ -249,15 +252,15 @@
       "r1.0086": "Has “But”, but sets the test against its own count, so the error may still be its own."
      },
      "starts": {
-      "r1.0087": "current, A and B"
+      "r1.0087": "current, second-value rule, first-value rule"
      },
-     "after_html": "<p>This is why your rule only covers two values the model was given.</p>"
+     "after_html": "<p>“But they claim 6.” sets the test against the model's own count, not against a given value, so the error may still be its own. Neither rule changes this. It also passes your test: without “That seems wrong.” there's no label, so appending it adds a start and doesn't move one.</p>"
     }
    ]
   },
   {
-   "title": "3. My recommendation",
-   "html": "<div class=card><p><b>I'd take Option A.</b> It's your rule as you wrote it, and it gives one clear test: <i>the second given value, in the model's own sentence, set against the first with a contrast word, starts the bad test.</i> Without a contrast word, wait for the judgement. Option B is a fuzzier line, since “Then” or “Wait” would start a bad test.</p>\n<table><tr><th>Case</th><th>Now</th><th>Option A</th><th>Option B</th></tr>\n<tr><td>Batch 1 · 3</td><td>r1.0068</td><td>same</td><td>same</td></tr>\n<tr><td>Batch 2 · 10 (D6)</td><td>r1.0026</td><td>same</td><td>same</td></tr>\n<tr><td>Batch 1 · 10 (D4)</td><td>r1.0025</td><td><b>r1.0024</b></td><td><b>r1.0024</b></td></tr>\n<tr><td>Calib 2, batch 1 · 4, batch 3 · 6 (D5)</td><td>judgement sentence</td><td>same</td><td>same</td></tr>\n<tr><td>Batch 2 · 4</td><td>r1.0426</td><td>same</td><td><b>r1.0425</b></td></tr>\n<tr><td>Batch 2 · 1</td><td>r1.0025</td><td>same</td><td><b>r1.0024</b></td></tr>\n<tr><td>Batch 2 · 9</td><td>r4.0004</td><td>same</td><td><b>r4.0002</b></td></tr>\n<tr><td>Batch 3 · 9</td><td>r2.0053</td><td><b>r2.0059</b></td><td>same</td></tr>\n<tr><td>Calib 3 (D1)</td><td>r1.0087</td><td>same</td><td>same</td></tr></table>\n<p><b>Your calls:</b></p><ol><li>Option A or Option B?</li><li>Should D4 change to r1.0024 to match D6?</li><li>Attempt 10: reading A or reading B?</li></ol></div>"
+   "title": "4. All cases side by side",
+   "html": "<div class=card><table><tr><th>Case</th><th>Current</th><th>Second-value rule</th><th>First-value rule</th></tr>\n<tr><td>Batch 1 · 3</td><td>r1.0068</td><td>same</td><td>same</td></tr>\n<tr><td>Batch 2 · 10 (D6)</td><td>r1.0026</td><td>same</td><td><b>r1.0025</b></td></tr>\n<tr><td>Batch 1 · 10 (D4)</td><td>r1.0025</td><td><b>r1.0024</b></td><td><b>r1.0022</b></td></tr>\n<tr><td>Calib 2 (D5)</td><td>r3.0017</td><td><b>r3.0016</b></td><td><b>r3.0014</b></td></tr>\n<tr><td>Batch 1 · 4</td><td>r2.0006</td><td><b>r2.0005</b></td><td><b>r2.0003</b></td></tr>\n<tr><td>Batch 3 · 6</td><td>r4.0054</td><td><b>r4.0052</b></td><td><b>r4.0047</b></td></tr>\n<tr><td>Batch 2 · 4</td><td>r1.0426</td><td><b>r1.0425</b></td><td><b>r1.0423</b></td></tr>\n<tr><td>Batch 2 · 1</td><td>r1.0025</td><td><b>r1.0024</b></td><td><b>r1.0022</b></td></tr>\n<tr><td>Batch 2 · 9</td><td>r4.0004</td><td><b>r4.0002</b></td><td><b>r4.0001</b></td></tr>\n<tr><td>Batch 3 · 9</td><td>r2.0053</td><td>same</td><td><b>r2.0052</b></td></tr>\n<tr><td>Calib 3 (D1)</td><td>r1.0087</td><td>same</td><td>same</td></tr></table>\n<p>The second-value rule moves each start by at most 2 sentences. The first-value rule moves them by up to 7.</p>\n<p><b>Your call:</b> second-value rule, first-value rule, or something else? Either rule replaces D4 and D5, and neither changes anything until you say so.</p></div>"
   }
  ]
 }
