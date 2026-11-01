@@ -16,6 +16,7 @@ REFS = {
     "tune1": "opus-adj",
     "tune2": "ref-v3",
     "tune3": "ref-v3",
+    "tune4": "ref-v1",
 }
 
 

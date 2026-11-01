@@ -17,7 +17,7 @@ from pathlib import Path
 from rounds_report import STYLE
 
 E = html.escape
-NAME = {"calib": "calib", "tune1": "batch 1", "tune2": "batch 2", "tune3": "batch 3"}
+NAME = {"calib": "calib", "tune1": "batch 1", "tune2": "batch 2", "tune3": "batch 3", "tune4": "batch 4"}
 CSS = """<style>.ln{font:12.5px/1.45 ui-monospace,Menlo,monospace;padding:2px 6px;border-left:3px solid transparent;white-space:pre-wrap;overflow-wrap:anywhere}
 .ln .i{color:var(--muted);margin-right:8px}.ln.st{background:color-mix(in srgb,#eab308 22%,transparent);border-left-color:#eab308}
 .ln.role{background:color-mix(in srgb,var(--line) 45%,transparent)}.role-t{display:block;font:12.5px/1.4 -apple-system,system-ui,sans-serif;color:var(--muted);margin-top:1px}
