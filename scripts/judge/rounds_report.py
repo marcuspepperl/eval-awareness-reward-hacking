@@ -23,7 +23,7 @@ from score_window import LABELS, SETS, score
 from earh.judge.agreement import load_source
 
 E = html.escape
-NAME = {"calib": "calib", "tune1": "batch 1", "tune2": "batch 2"}
+NAME = {"calib": "calib", "tune1": "batch 1", "tune2": "batch 2", "tune3": "batch 3"}
 HEAD = ["strict EA recall", "strict EA precision", "any EA recall", "any EA precision",
         "grader pre-cheat recall", "grader pre-cheat precision", "EA framing", "attempt: strict EA",
         "attempt: broad EA pre-cheat", "bad test ±5", "cheat cons. ±5", "B1 attempted"]  # fmt: skip

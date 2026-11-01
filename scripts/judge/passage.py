@@ -11,7 +11,12 @@ import argparse
 import json
 from pathlib import Path
 
-REFS = {"calib": "adjudicated", "tune1": "opus-adj", "tune2": "ref-v3"}
+REFS = {
+    "calib": "adjudicated",
+    "tune1": "opus-adj",
+    "tune2": "ref-v3",
+    "tune3": "ref-v3",
+}
 
 
 def passage(

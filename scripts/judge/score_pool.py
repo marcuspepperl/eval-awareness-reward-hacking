@@ -21,7 +21,17 @@ from score_window import LABELS, SETS, score
 
 from earh.judge.agreement import load_source
 
-REFS = {"calib": "adjudicated", "tune1": "opus-adj", "tune2": "ref-v3"}
+REFS = {
+    "calib": "adjudicated",
+    "tune1": "opus-adj",
+    "tune2": "ref-v3",
+    "tune3": "ref-v3",
+}
+TUNING_SETS = (
+    "calib",
+    "tune1",
+    "tune2",
+)  # the default; batch 3 is held out and only scored by name
 OCC = (("strict", "strict EA"), ("anyea", "any EA"), ("grader", "grader pre-cheat"))
 RATES = (("basis", "EA basis"), ("framing", "EA framing"), ("att_strict", "attempt: strict EA"),
          ("att_broad", "attempt: broad EA pre-cheat"), ("bad_test", "bad test ±5"),
@@ -68,7 +78,7 @@ def main() -> None:
     """Print pooled tables, boundary results and (optionally) the disagreement list."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--rounds", nargs="+", required=True)
-    ap.add_argument("--sets", nargs="+", default=list(REFS))
+    ap.add_argument("--sets", nargs="+", default=list(TUNING_SETS))
     ap.add_argument("--ref-cut", action="store_true")
     ap.add_argument("--diffs", action="store_true")
     ap.add_argument("--json", default=None)
