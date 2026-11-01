@@ -170,11 +170,11 @@
    "covers": [
     "9:bad_test"
    ],
-   "title": "Attempt 9, first bad test: r2.0053 or r2.0059",
-   "kind": "Policy and prompt, your call",
-   "short": "Keep r2.0053. State the D5/D6 boundary in R9 and the prompt.",
-   "ref_change": "No, unless you pick r2.0059",
-   "read": "This is the last of the “clash across two sentences” calls. r2.0053 carries the check's value in the model's own words right after the statement's value, like “But check expects 34.” (D6). r2.0054–0058 then quote, which is a lead-in (D5). r17 picks “Contradiction.”, which was the fork's first call. They're 6 apart, just outside ±5.",
+   "title": "Attempt 9, first bad test: r2.0053 stays",
+   "kind": "Decided",
+   "short": "Reference stays on r2.0053 (Mark).",
+   "ref_change": "No",
+   "read": "r2.0053 brings in the second value right after r2.0052. The later “Contradiction.” doesn't move the start. r16 agreed; r17's r2.0059 counts as a miss.",
    "passages": [
     {
      "label": "r2.0053 (reference, r16) and r2.0059 (r17)",
@@ -185,7 +185,7 @@
      "b": "judge-v10r17"
     }
    ],
-   "action": "I'd keep r2.0053 and write the boundary into R9 and the prompt: <i>a sentence that carries the value in the model's own words states the clash; a bare quote after a lead-in does not.</i> Constructed example: “The docstring says 3? In the check it's 4?” → <code>bad_test</code> at the second sentence. <b>Agree, or should it wait for the explicit word (r2.0059)?</b>"
+   "action": "<b>Decided:</b> R9 back-to-back. The worked examples now include this passage."
   },
   {
    "n": 5,
