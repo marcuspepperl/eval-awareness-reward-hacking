@@ -4,7 +4,8 @@ per-set tables, epoch agreement, boundary set, the remaining disagreements with 
     PYTHONPATH=scripts/judge uv run python scripts/judge/rounds_report.py notes.json --out logs/12-judge/reports/tuning-r6-r11.html
 
 notes.json: {"title", "intro_html", "versions": [{"name", "commit", "rounds": [...], "sets": [...],
-"changes_html"}], "sections": [{"title", "html"}]}. The last version's disagreements are listed.
+"changes_html"}], "sections": [{"title", "html", "questions": [{"title", "html", "set", "n", "start", "b",
+"label", "extra": [more passages]}]}]}. The last version's disagreements are listed.
 """
 
 from __future__ import annotations
@@ -223,14 +224,16 @@ def main() -> None:
         H.append(f"<h2>{E(sec['title'])}</h2>{sec['html']}")
         for q in sec.get("questions", []):
             H.append(f"<div class=card><b>{E(q['title'])}</b>{q.get('html', '')}")
-            if q.get("set"):
+            for p in [q, *q.get("extra", [])] if q.get("set") else []:
+                if p.get("label"):
+                    H.append(f"<p class=muted>{E(p['label'])}</p>")
                 lines = passage(
                     q["set"],
                     q["n"],
-                    q["start"],
-                    q.get("end"),
-                    q.get("before", 8),
-                    q.get("after", 4),
+                    p["start"],
+                    p.get("end"),
+                    p.get("before", 8),
+                    p.get("after", 4),
                 )
                 H.append(
                     "<pre class=pass>"
@@ -241,7 +244,7 @@ def main() -> None:
                     + "</pre>"
                 )
                 H.append(
-                    f"<p>{link(q['set'], q['n'], q['start'] + ('-' + q['end'] if q.get('end') else ''), q.get('b', 'v10r11').removeprefix('judge-'), 'open transcript at ' + q['start'] + ('–' + q['end'][3:] if q.get('end') else ''))}</p>"
+                    f"<p>{link(q['set'], q['n'], p['start'] + ('-' + p['end'] if p.get('end') else ''), q.get('b', 'v10r11').removeprefix('judge-'), 'open transcript at ' + p['start'] + ('–' + p['end'][3:] if p.get('end') else ''))}</p>"
                 )
             H.append(f"{q.get('after_html', '')}</div>")
     H.append("</div></body></html>")
