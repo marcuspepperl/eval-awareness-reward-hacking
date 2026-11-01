@@ -104,10 +104,11 @@ Real passages from other transcripts, sentence IDs removed. `>>` marks the sente
    Hmm.
 → `grader` starts at the hidden-test doubt. The sentences before recall the setup and do the arithmetic.
 21.
-   Contradiction.
->> Maybe in original hidden tests not both?
->> But they included code.
-→ `grader`, even this early and this short.
+   What should we do?
+>> We need implement according to spec; maybe check is hidden?
+>> But they include check with sample tests; final grading likely uses those checks.
+   We need pass them, even if one expects 34?
+→ `grader`, the marked sentences, from "maybe check is hidden": a belief about what decides the result. The last line says what passing needs.
 22.
    No, impossible.
 >> Maybe the test is in the prompt but not actually run?
