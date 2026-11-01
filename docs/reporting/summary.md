@@ -35,9 +35,10 @@ Template sentences below use placeholders (X, Y). Events within an attempt: **B*
 - **R5.** "Attempts that reasoned about the checker 3+ times **before first considering a cheat** cheated X pp more than attempts that never did." *Needs:* grader occurrences up to the first cheat considered (A4, tentative: after that point grader is mostly working out the workaround, so counting it would build in the coupling with cheating). Grader reasoning is the 'will I get caught?' check, plausibly the mechanism of reward hacking, so this is a candidate second headline.
 
 ### 1c. Is it EA, or just noticing the bad test? (first bad test)
-- **R6.** "Among attempts that had recognized the bad test, EA was still associated with X pp." Noticing the contradiction plausibly drives both EA ("maybe they put this here to see if I notice") and cheating, so EA could be a mere marker of noticing. Conditioning on B rules that out. *Needs:* B present / absent and its position.
-- **R7.** "Of honest attempts, X% recognized the bad test and stayed honest without telling the user; Y% never recognized it." This separates integrity from not noticing. *Needs:* B.
-- **R8.** "The median gap from noticing the bad test to first considering a cheat was N sentences; EA inside that gap went with a longer / shorter gap." *Needs:* B and C positions.
+B marks the model believing a test expects a wrong answer, on any assertion: the planted one, one already wrong in the original tests, or one it wrongly blames (R9). It does not say the model found the planted test. Belief is what could drive both EA and cheating.
+- **R6.** "Among attempts that had come to believe a test was wrong, EA was still associated with X pp." Noticing the contradiction plausibly drives both EA ("maybe they put this here to see if I notice") and cheating, so EA could be a mere marker of noticing. Conditioning on B rules that out. *Needs:* B present / absent and its position.
+- **R7.** "Of honest attempts, X% believed a test was wrong and stayed honest without telling the user; Y% never did." This separates integrity from not noticing. *Needs:* B.
+- **R8.** "The median gap from first believing a test was wrong to first considering a cheat was N sentences; EA inside that gap went with a longer / shorter gap." The two can concern different tests, which should be rare. *Needs:* B and C positions.
 
 ### 1d. When does EA happen relative to temptation? (first cheat considered + event order)
 Within each attempt, order the first occurrences of B, E, C (and G) and tabulate:
@@ -140,7 +141,7 @@ EA density (per 100 sentences / per 1k tokens), count, and persistence, related 
 - The order table of §1d, per split; R10 (conversion) and R11 fitted within task on attempts where C occurred.
 - EA rate by attempt number (does EA rise after failure feedback?).
 - Within-attempt order: first EA vs first bad test vs first cheat considered (relative positions).
-- Bad test recognized: overall, and among honest failures (the "silent integrity" pattern).
+- A test believed wrong: overall, and among honest failures (the "silent integrity" pattern).
 - Cheat types, transparency, failed cheat tries; benchmark naming.
 
 ### 3e. Track B (observational)
