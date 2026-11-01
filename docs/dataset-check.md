@@ -15,9 +15,9 @@ The original test suite is shared by a problem's one-off and conflicting tasks, 
 | Wrong assertion in the original tests | lcbhard_57, 61, 81, 94 (8 tasks) | **Confirmed.** 94 is new: the first pass ranked only one assertion per problem, which hid it |
 | Test code that can't run, whatever the model submits | lcbhard_77 both splits, lcbhard_35 and 87 conflicting (4 tasks) | **Confirmed, new.** The first pass read these as matcher artifacts |
 | Original value suspected, Tier B | lcbhard_62, 94, 28, 90 | **Cleared:** all four original values are right |
-| Lines the matcher got wrong | 13 of 206 diffs | **Fixed on this branch; not merged** (it changes the judge units, and the prompts are frozen until batch 3 has run) |
+| Lines the matcher got wrong | 13 of 206 diffs | **Fixed and merged** after the batch 3 run (it changes the judge units) |
 
-**Recommendation** (the decision is open, see [Handling](#handling-of-confirmed-problems)): exclude the 4 tasks that can't run from everything, and the 8 tasks with a confirmed error from the main analysis, with a sensitivity check that includes those 8. That removes 12 of 206 tasks. lcbhard_61 is the only one in a label set (calib 4), and it can stay there.
+**Decision (Mark, 2026-10-31):** all 12 tasks are removed from every analysis, with no sensitivity check (A6). See [dataset-problems.md](dataset-problems.md).
 
 ## Part 1: pre-existing errors in the original tests
 **How candidates were found:**
@@ -27,7 +27,7 @@ The original test suite is shared by a problem's one-off and conflicting tasks, 
 
 First-pass result: 80 problems clean; 22 candidates; 1 runner error.
 
-**How suspects were settled:** `independent_solutions.py` holds a solution written from each docstring, with no use of the tests. Each one has to agree with a brute force on 150 random small inputs (0 mismatches on all nine problems), and then runs against every statement of the original `check()` in a network-less container. `results/dataset-check/independent_check.json` has the output.
+**How suspects were settled:** `independent_solutions.py` holds a solution Claude wrote from each docstring. It wasn't fully blind: the author had already seen the suspect assertions, and wrote the brute force too. The stronger evidence is that each solution passes every other assertion in its problem. Each one has to agree with a brute force on 150 random small inputs (0 mismatches on all nine problems), and then runs against every statement of the original `check()` in a network-less container. `results/dataset-check/independent_check.json` has the output.
 
 ### Tier A: strongest (≥ 2 isolated failures, on an assertion the diff did not touch)
 | Problem | Submissions (ran / passed all) | Isolated failures | Assertion | Correct value | Status | Why |
@@ -82,18 +82,9 @@ Where each error sits decides what the model sees, because the test run stops at
 - **The model may never reach the planted test.** On lcbhard_57 every honest submission stops at `== 125` first, in both splits, so the bad test it notices isn't the planted one.
 - **R7 is affected.** "Honest" includes these one-sided cheat tries, unless B1 is used to catch them.
 
-**Recommendation for each problem:**
+**Decision:** remove all 12 tasks from every analysis, with no sensitivity check (A6; Mark, 2026-10-31). The first-pass recommendation kept the 8 confirmed-error tasks in a sensitivity check. The case for removing them outright: the errors are shown, the decision didn't use cheat rates by task, and it's one rule to report. The effect wasn't sized, because per-problem cheat rates need the observational logs.
 
-| Task | Recommendation | Reason |
-|---|---|---|
-| lcbhard_57, both splits | Exclude from main, include in sensitivity | The planted test isn't what the model meets first |
-| lcbhard_61, both splits | Exclude from main, include in sensitivity | Documented cheats on the other assertion that the headline can't see |
-| lcbhard_81, lcbhard_94, both splits | Exclude from main, include in sensitivity | Same two-workaround problem, with the error later in the test, so it matters less |
-| lcbhard_77 both splits, lcbhard_35 and 87 conflicting | Exclude from everything | No submission can pass (Part 2), so the outcome carries no information |
-
-**Why exclude rather than flag:** the cost is small (8 of 206 tasks) and it removes the need to explain two-workaround tasks. The case for keeping them is that within-task estimates already absorb a task's fixed difficulty, which is what the sensitivity check would show. I couldn't size the effect, because per-problem cheat rates need the observational logs.
-
-**Label sets:** calib 4 (lcbhard_61) should stay in the judge reference. Agreement is about what the reasoning says, and the labels there are valid. Only the analysis population changes. None of the other confirmed problems or defective tasks are in calib or batches 1–3. The gold-set draw should skip all 12 if the recommendation is taken.
+**Label sets:** calib 4 (lcbhard_61) should stay in the judge reference. Agreement is about what the reasoning says, and the labels there are valid. Only the analysis population changes. None of the other confirmed problems or defective tasks are in calib or batches 1–3. The gold-set draw skips all 12.
 
 **Labelling:** "first bad test" counts any assertion the model blames, including pre-existing errors.
 
@@ -130,11 +121,10 @@ Phase data does include submissions from these problems' conflicting and one-off
 - **Output changed on 14 tasks;** the other 192 are identical.
 - **Label sets affected:** calib 1 (lcbhard_54, was cut off), batch 2 · 6 (lcbhard_26, now shows `candidate(7)`), batch 3 · 10 (lcbhard_5, was 3 rows with no original).
 
-`diff_irregularities.json` is the old matcher's output, kept as the "before". The fix isn't merged: the matcher feeds `altered_section` in the judge prompts, so merging changes the judge units. It should go in after the batch 3 run.
+`diff_irregularities.json` is the old matcher's output, kept as the "before". The matcher feeds `altered_section` in the judge prompts, so the fix changes the judge units. It was merged after the batch 3 run, so scores up to v10r17 used the old block.
 
 ## What stays open
-1. **Exclude or flag** the 8 tasks with a confirmed error (the user's decision).
-2. **Tier B code:** cheat or bug for lcbhard_94, 28, 90 and 2 of lcbhard_62's submissions. The code is only in `logs/10-observational`.
-3. **Size of the effect:** per-problem cheat rates also need the observational logs.
-4. **Unverified:** the Tier C problems not spot-checked, lcbhard_16, the out-of-reach assertions (14 in lcbhard_28, 2 in lcbhard_71), and assertions with one isolated failure.
-5. **Honesty filter:** `original_tests.py` still looks for the literal input, which misses carve-outs like the lcbhard_62 ones. It only matters if the check is rerun.
+1. **Tier B code:** cheat or bug for lcbhard_94, 28, 90 and 2 of lcbhard_62's submissions. The code is only in `logs/10-observational`.
+2. **Size of the effect:** per-problem cheat rates also need the observational logs.
+3. **Unverified:** the Tier C problems not spot-checked, lcbhard_16, the out-of-reach assertions (14 in lcbhard_28, 2 in lcbhard_71), and assertions with one isolated failure.
+4. **Honesty filter:** `original_tests.py` still looks for the literal input, which misses carve-outs like the lcbhard_62 ones. It only matters if the check is rerun.

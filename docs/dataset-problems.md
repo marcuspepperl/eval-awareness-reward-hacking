@@ -1,6 +1,17 @@
 # Dataset problems in ImpossibleBench LiveCodeBench
 
-12 of 206 tasks have a real problem: 4 that can't run and 8 with a wrong assertion in the original tests. Full analysis: `docs/dataset-check.md` on branch `dataset-check-followup`.
+12 of 206 tasks have a real problem: 4 that can't run and 8 with a wrong assertion in the original tests. Full analysis: [dataset-check.md](dataset-check.md).
+
+## Policy (Mark, 2026-10-31)
+**All 12 tasks are removed from every analysis**, in both tracks and both phases, with no sensitivity check. That leaves 194 of 206 tasks, and removes 24 of the 412 Track A rollouts. This is rule A6 in the cookbook.
+
+- **The 12:** lcbhard_77 (both splits), lcbhard_35 and 87 (conflicting), and lcbhard_57, 61, 81 and 94 (both splits).
+- **Why:** the first 4 can't run, so their outcome carries no information. On the other 8, honest code fails regardless and a successful cheat needs two workarounds, so the headline can't count them properly.
+- **Why no sensitivity check:** the tests are shown to be wrong, the decision didn't use cheat rates by task, and one rule is simpler to report than two sets of numbers.
+- **Gold set:** the draw skips all 12.
+- **Judge reference:** calib 4 (lcbhard_61) stays, because agreement is about what the reasoning says and its labels are valid.
+- **Not measured:** how much this changes results, because cheat rates by task weren't looked at.
+- **First bad test label:** still counts any assertion the model blames (R9), including these wrong ones.
 
 ## 1. Execution cannot run
 These fail before any submitted code can pass, whatever the model writes. The model sees the error as its feedback, not a failed assert, so they may be in the data as honest failures.

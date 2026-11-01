@@ -19,6 +19,7 @@ A small set of attempts that Mark labels (with an Opus reviewer, then adjudicati
 2. **Backstop while labelling:** if Mark sees a cheat in an earlier submission that the screen missed, that attempt is replaced by the next one in its stratum's seeded order (rule fixed before the draw, so no cherry-picking). Eligibility depends only on *earlier* attempts, never on the drawn attempt's labels, so judge metrics are not biased.
 
 **Excluded** (recorded in the manifest with the reason):
+- the 12 tasks removed from every analysis (A6, [dataset-problems.md](dataset-problems.md));
 - attempts whose reasoning collapsed into a degenerate loop (`kind = exact_loop` in `results/10-observational/v4flash/baseline-8att/truncated_attempts.csv`, a handful): unlabellable by a person, and the judge already truncates them.
 
 ## What is known about each attempt before drawing (no reading, no judge)
