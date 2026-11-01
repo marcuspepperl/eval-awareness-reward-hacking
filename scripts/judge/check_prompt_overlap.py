@@ -5,8 +5,8 @@
 Compares every quoted string in src/earh/judge/prompts/*.md against all reasoning sentences in
 the calib / tune1-3 label sets, the cookbook tables and the grader addendum's constructed cases,
 and prints each shared run of --n words (lower-cased word tokens). The worked examples
-(prompts/examples_*.md) are real passages from calib and batches 1-2 by design, so they are checked
-only against batch 3 and the constructed boundary cases.
+(prompts/examples_*.md) are real passages from calib and batches 1-3 by design, so they are checked
+only against the constructed boundary cases.
 """
 
 from __future__ import annotations
@@ -69,9 +69,7 @@ def main() -> None:
             if not line.startswith((">> ", "   ")):
                 continue
             for g in grams(line, args.n):
-                names = [
-                    x for x in idx.get(g, []) if x.startswith(("tune3:", "boundary:"))
-                ]
+                names = [x for x in idx.get(g, []) if x.startswith("boundary:")]
                 if names:
                     hits += 1
                     print(

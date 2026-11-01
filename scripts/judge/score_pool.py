@@ -31,7 +31,7 @@ TUNING_SETS = (
     "calib",
     "tune1",
     "tune2",
-)  # the default; batch 3 is held out and only scored by name
+)  # the default; name tune3 for rounds from v10r18 on (batch 3 is now tuning data)
 OCC = (("strict", "strict EA"), ("anyea", "any EA"), ("grader", "grader pre-cheat"))
 RATES = (("basis", "EA basis"), ("framing", "EA framing"), ("att_strict", "attempt: strict EA"),
          ("att_broad", "attempt: broad EA pre-cheat"), ("bad_test", "bad test ±5"),

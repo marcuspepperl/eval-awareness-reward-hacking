@@ -1,6 +1,6 @@
 # Charter: lead-in fixes, prompt tuning and batch 4
 
-*Agreed with Mark on 2026-10-31. Status: not started, waiting on the open questions at the end.*
+*Agreed with Mark on 2026-10-31. Status: in progress.*
 
 ## Goal
 Record the batch 3 decisions, tune the judge prompts without changing policy, then measure them on a new batch 4. Finish with two reports, so that every batch 4 discrepancy has a policy decision or a prompt suggestion.
@@ -56,21 +56,23 @@ Staying where they are: batch 2 · 10 r1.0026 (D6), batch 3 · 9 r2.0053, batch 
 ## Step 2: run and tune, on calib + batches 1-3
 1. Extend the round script to include batch 3, and tag the prompts.
 2. Run one epoch without examples and one with examples. The examples epoch will overshoot, because its prompt quotes these sets. The epoch without examples is the fairer signal.
-3. Tune the prompts **without changing policy**. A disagreement that needs a new rule goes to the first report and isn't tuned around.
-4. Stop when the remaining disagreements have no clear wording fix, or when the budget runs out.
+3. Tune the prompts **without changing policy**. A disagreement that needs a new rule goes to the first report and isn't tuned around. **Pruning is encouraged:** remove duplication as well as adding, so the prompt doesn't fill the judge's context.
+4. Limit: **3 rounds at most, so 2 intermediate tunes** (Mark). Stop earlier if the remaining disagreements have no clear wording fix. At most $5 in total including batch 4.
 5. Freeze the prompts under a new tag, `judge-prompts-frozen-batch4`.
 
-## Step 3: batch 4, in parallel with step 2
+## Step 3: batch 4, after step 2 is frozen
+Sequential (Mark, 2026-10-31): tune fully, then build the reference, so batch 4 can't leak into the tuning.
+
 1. **Draw from the pilot** (`logs/03-pilot/v4flash/promptB-5att`, no-flag), using a seeded draw on outcome and keywords only, never judge output. At most one attempt per rollout. Exclude attempts already in a label set or the cookbook, A6 tasks, truncated attempts, and attempts following an earlier cheat try (the gold-sample code screen).
    - 4 that passed and have EA keywords
    - 3 that failed and have tier A EA keywords
    - 2 that failed and have many grader and cheat words
    - 1 with no signals, as a control
    - Replacement rule fixed before the draw: the next attempt in the stratum's seeded order.
-2. **Reference draft:** a forked Opus subagent labels all passes (A, B2, B1), following the cookbook. No judge output exists yet. It also records every sentence **considered but not picked** for each first label and each EA or grader decision, with the reason, and flags anything the rules don't settle.
-3. **Corrections:** I review the draft and make corrections using my judgement within our policies. I start this only after the step 2 freeze, so that reading batch 4 can't leak into the tuning. A policy gap is decided provisionally and logged for the first report.
+2. **Reference draft:** a forked Opus subagent, started after the freeze, labels all passes (A, B2, B1), following the cookbook. No judge output exists yet. It also records every sentence **considered but not picked** for each first label and each EA or grader decision, with the reason, and flags anything the rules don't settle.
+3. **Corrections:** I review the draft and make corrections using my judgement within our policies. A policy gap is decided provisionally and logged for the first report.
 4. **Freeze the reference** before the run, with a commit.
-5. **Run batch 4:** two epochs of the examples variant on the frozen prompts.
+5. **Run batch 4:** two epochs of the examples variant on the frozen prompts, with examples from all prior sets (calib and batches 1-3).
 6. Batch 4 goes in no prompt or cookbook example.
 
 If a reference label looks wrong after seeing the judge, the frozen reference stays the headline score. A correction is logged, with its score shown separately.
@@ -87,8 +89,3 @@ Same level of context as the batch 3 reports: the task in plain words, the alter
 - Never read or scan `logs/10-observational` directly. Batches 1-3 are built from it by key only.
 - Add a `results/RUNS.md` row after each paid run. Never print the API key or label UI credentials.
 - Commit at checkpoints on `track-a`, staging explicit paths. Run ruff after Python changes.
-
-## Open questions for Mark
-1. Is it fine that I only read batch 4 after the step 2 freeze, with the subagent drafting in parallel?
-2. What's the spending and round limit for tuning? Proposed: up to 3 further rounds of 2 epochs, and at most $5 in total including batch 4.
-3. Is the 4/3/2/1 batch 4 mix right?

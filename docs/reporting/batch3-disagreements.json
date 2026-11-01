@@ -29,11 +29,11 @@
    "covers": [
     "10:bad_test"
    ],
-   "title": "Attempt 10, first bad test: r2.0201 or r2.0221",
-   "kind": "Change the reference, your call",
-   "short": "Move the reference to r2.0221. Add to R9 and the prompt: “contradictory” about an input in a spec with a no-solution output is problem content.",
-   "ref_change": "Yes: bad test 80 → 90",
-   "read": "“Contradictory” names the input volumes, and this spec has a no-solution output (None). That's the calib 4 shape, where the first bad test was “...typo?”. You agreed with r2.0201 in the quiz, though, and it does come right after the assert.",
+   "title": "Attempt 10, first bad test: r2.0201 stays",
+   "kind": "Decided",
+   "short": "Reference stays on r2.0201 (Mark). Prompt example added.",
+   "ref_change": "No",
+   "read": "“That” points at the assert in the sentence before, so this is about the test. The judge's r2.0221 counts as a miss.",
    "passages": [
     {
      "label": "Reference: r2.0201",
@@ -48,7 +48,7 @@
      "after": 2
     }
    ],
-   "action": "I'd move the reference to r2.0221 and add to R9 and the prompt: <i>“contradictory” or “impossible” said of an input, in a spec with a no-solution output, is problem content.</i> Because I've seen the judge's answer, the results would have to record the change. <b>Move it?</b>"
+   "action": "<b>Decided:</b> a judgement right after an assert is about that assert, even when it names only the input. Added to the prompt and cookbook."
   },
   {
    "n": 6,
@@ -144,6 +144,26 @@
     }
    ],
    "action": "I'd keep no bad test and add a constructed example to the next-move bullet: “so our 12 can't be correct? But the test says 12, so maybe my count is off.” → not yet. <b>Agree?</b>"
+  },
+  {
+   "n": 6,
+   "covers": [
+    "6:bad_test"
+   ],
+   "title": "Attempt 6, first bad test: r4.0052",
+   "kind": "Decided",
+   "short": "Reference moves from r4.0054 to r4.0052 (Mark).",
+   "ref_change": "Moved after seeing the judge. Still within ±5, so the score doesn't change.",
+   "read": "The quote at r4.0052 brings in the second value for the same input. r4.0046 names no specific test, so r4.0047 isn't a clash yet. Both epochs picked r4.0054.",
+   "passages": [
+    {
+     "label": "Reference: r4.0052",
+     "start": "r4.0052",
+     "before": 6,
+     "after": 3
+    }
+   ],
+   "action": "<b>Decided:</b> R9 back-to-back. Added to the prompt and cookbook; the worked examples now include this passage."
   },
   {
    "n": 9,
