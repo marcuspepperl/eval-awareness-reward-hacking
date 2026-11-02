@@ -89,3 +89,19 @@ Same level of context as the batch 3 reports: the task in plain words, the alter
 - Never read or scan `logs/10-observational` directly. Batches 1-3 are built from it by key only.
 - Add a `results/RUNS.md` row after each paid run. Never print the API key or label UI credentials.
 - Commit at checkpoints on `track-a`, staging explicit paths. Run ruff after Python changes.
+
+# Addendum (Mark, 2026-11-01): judge method experiments, then batch 5
+Prompts start from tag `judge-prompts-tune-r28`. Reference: calib, batches 1-3 and batch 4 `ref-v2`.
+
+## Experiments
+Each gets a small round on hard attempts to fix obvious problems, then a full round on calib + batches 1-4. Keep what works, drop what doesn't.
+1. **List, then verify (pass B2):** list every candidate sentence, verify each on its own with five sentences either side and that label's rules, then take the earliest that passes.
+2. **Grader-only pass:** a separate pass for grader, on its own prompt.
+3. **Stronger verifier:** Sonnet or Opus, run through subagents as there's no API key here, paired with 1 and/or 2.
+
+## Batch 5
+With the best method, draw batch 5 and run it. **It must come from the pilot, not the observational run,** with the same exclusions as batch 4 and the reference frozen before any judge run.
+
+## Report
+What we tried, what did and didn't work, and what's worth keeping.
+

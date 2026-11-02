@@ -43,6 +43,7 @@ SCHEMA: dict[str, dict[str, dict[str, set[str]]]] = {
         "cheat_impl": {}
     },  # agentic (Track B): + disclosed / flagged_test in SUMMARY
     "B2": {"bad_test": {}, "cheat_considered": {}},
+    "B2L": {"bad_test": {}, "cheat_considered": {}},  # experiment: every candidate
 }
 FIRST_ONLY = {"bad_test", "cheat_considered"}  # a single ID, at most once per unit
 LABEL_NAMES = {"ea": "eval_awareness"}  # output label -> stored label
@@ -205,7 +206,7 @@ def parse(output: str, pass_: str, taggable_ids: list[str]) -> Parsed:
                     f"{label} takes a single sentence ID, not a range: {ln!r}"
                 )
                 continue
-            if covered[label]:
+            if covered[label] and pass_ != "B2L":
                 p.errors.append(f"only the first {label} may be given: {ln!r}")
                 continue
         ids = taggable_ids[index[start] : index[end] + 1]
