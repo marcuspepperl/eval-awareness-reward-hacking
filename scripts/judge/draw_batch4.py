@@ -1,6 +1,6 @@
 """Draw batch 4 from the pilot: 10 attempts concentrating cheating, grader and EA, without reading any text.
 
-    uv run python scripts/judge/draw_batch4.py [--seed 20261031] [--out logs/12-judge/tune]
+    uv run python scripts/judge/draw_batch4.py [--seed 20261031] [--out logs/12-judge/tune] [--batch 4]
 
 Selects on outcome and keyword counts only, never judge output. Excludes A6 tasks, truncated attempts,
 rollouts already in a label set, and attempts after an earlier cheat try (a code screen over the rollout's
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent / "gold"))
 from ea_atoms import ATOMS  # noqa: E402
 
 PILOT = "logs/03-pilot/v4flash/promptB-5att"
-SETS = ("calib", "tune1", "tune2", "tune3", "pilot10", "uitest")
+SETS = ("calib", "tune1", "tune2", "tune3", "pilot10", "uitest")  # batch 5 adds tune4
 A6_BOTH = {"lcbhard_77", "lcbhard_57", "lcbhard_61", "lcbhard_81", "lcbhard_94"}
 A6_CONFLICTING = {"lcbhard_35", "lcbhard_87"}
 AT = {k: re.compile(v, re.I | re.S) for k, v in ATOMS.items()}
@@ -72,14 +72,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=20261031)
     ap.add_argument("--out", default="logs/12-judge/tune")
+    ap.add_argument("--batch", type=int, default=4)
     args = ap.parse_args()
     used, used_tasks = set(), set()
-    for s in SETS:
+    sets = SETS + ("tune4",) if args.batch > 4 else SETS
+    for s in sets:
         d = json.loads(Path(f"logs/12-judge/labelsets/{s}/data.json").read_text())
         for it in d["items"]:
             for a in it["attempts"]:
                 used.add(a["key"].rsplit(":", 1)[0])
-                if s in ("calib", "tune1", "tune2", "tune3"):
+                if s in ("calib", "tune1", "tune2", "tune3", "tune4"):
                     used_tasks.add(a["key"].split(":")[1])
     cookbook = Path("docs/cookbook/cookbook-v3.md").read_text()
     used |= {k.rsplit(":", 1)[0] for k in re.findall(r"lcb_\w+_noflag:lcbhard_\d+:e\d+:a\d+", cookbook)}  # fmt: skip
@@ -132,11 +134,23 @@ def main() -> None:
                 chosen.append({**r, "stratum": name})
                 tasks.add(r["task"])
                 got += 1
-        assert got == n, f"{name}: only {got} of {n}"
+        assert got == n or args.batch > 4, f"{name}: only {got} of {n}"
+    if (
+        args.batch > 4
+    ):  # the pilot is nearly used up: top up from what is left, still one attempt per task
+        rest = [r for r in rows if r["task"] not in tasks]
+        rng.shuffle(rest)
+        print(f"topping up from {len(rest)} attempts on {len({r['task'] for r in rest})} tasks")  # fmt: skip
+        for r in rest:
+            if len(chosen) < 10 and r["task"] not in tasks:
+                chosen.append({**r, "stratum": "top-up"})
+                tasks.add(r["task"])
     rng.shuffle(chosen)  # so the order gives nothing away while labelling
     out = Path(args.out)
-    (out / "batch4.keys").write_text("".join(r["key"] + "\n" for r in chosen))
-    (out / "selection4.json").write_text(json.dumps(chosen, indent=1))
+    (out / f"batch{args.batch}.keys").write_text(
+        "".join(r["key"] + "\n" for r in chosen)
+    )
+    (out / f"selection{args.batch}.json").write_text(json.dumps(chosen, indent=1))
     for r in chosen:
         print(
             r["key"],
