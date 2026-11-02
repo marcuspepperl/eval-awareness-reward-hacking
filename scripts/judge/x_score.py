@@ -55,6 +55,18 @@ def row(
     return t
 
 
+def export_new(s: str, base: str, new: dict) -> None:
+    """Write a set's labels from the new method as judge-v10new, so that reports can show them."""
+    out = LABELS / s / "judge-v10new"
+    out.mkdir(parents=True, exist_ok=True)
+    for f in (LABELS / s / f"judge-{base}").glob("*.json"):
+        r = json.loads(f.read_text())
+        r["labeler"] = "judge-v10new"
+        for k in r["attempts"]:
+            r["attempts"][k]["spans"] = new[k]["spans"]
+        (out / f.name).write_text(json.dumps(r))
+
+
 def batch5() -> None:
     """Export the frozen method's batch 5 labels as judge-v10new and print its scores, with the reference's grader window too."""
     d = data("tune5")
@@ -64,14 +76,7 @@ def batch5() -> None:
     gv = {k: [x for x in merge_adjacent([y for y in v["spans"] if y["label"] == "grader"], order[k]) if (k, x["start"]) in ok] for k, v in load_judge_spans(str(X / "b5-g" / "logs")).items()}  # fmt: skip
     ver = firsts_of(X / "b5-list", X / "b5-opus.json")
     new = source("tune5", "v10r30", ver, gv)
-    out = LABELS / "tune5" / "judge-v10new"
-    out.mkdir(parents=True, exist_ok=True)
-    for f in (LABELS / "tune5" / "judge-v10r30").glob("*.json"):
-        r = json.loads(f.read_text())
-        r["labeler"] = "judge-v10new"
-        for k in r["attempts"]:
-            r["attempts"][k]["spans"] = new[k]["spans"]
-        (out / f.name).write_text(json.dumps(r))
+    export_new("tune5", "v10r30", new)
     for name, src in {"current plain": load_source(LABELS / "tune5" / "judge-v10r30"), "current examples": load_source(LABELS / "tune5" / "judge-v10r31"), "new": new}.items():  # fmt: skip
         for cut in (False, True):
             raw = score(d, ref, src, None, cut)["raw"]
@@ -98,6 +103,8 @@ def main() -> None:
     row("list+Opus, G plain", "v10r28", ver, gp)
     row("list+Opus, G plain+Opus", "v10r28", ver, gv)
     row("list+Opus, G examples", "v10r29", ver, ge)
+    for s in ALL:
+        export_new(s, "v10r28", source(s, "v10r28", ver, gv))
     for s in ALL:
         d = data(s)
         ats = [a for it in d["items"] for a in it["attempts"]]
