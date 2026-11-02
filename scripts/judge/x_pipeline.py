@@ -444,7 +444,8 @@ def main() -> None:
             [Path(h) for h in args.have],
         )
     elif args.cmd == "dump-grader":
-        chosen = {k for _, _, k in json.loads((Path(args.run) / "chosen.json").read_text()) if not args.small or k in SMALL_KEYS()}  # fmt: skip
+        small = SMALL_KEYS()
+        chosen = {k for _, _, k in json.loads((Path(args.run) / "chosen.json").read_text()) if (not args.small or k in small) and (not args.rest or k not in small)}  # fmt: skip
         dump_grader(Path(args.run), Path(args.out), args.parts, chosen)
     elif args.cmd == "report":
         report(Path(args.run), [Path(v) for v in args.verified], args.variant)
