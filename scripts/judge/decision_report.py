@@ -27,6 +27,7 @@ NAME = {
     "tune2": "batch 2",
     "tune3": "batch 3",
     "tune4": "batch 4",
+    "tune5": "batch 5",
 }
 CSS = """<style>.ln{font:12.5px/1.45 ui-monospace,Menlo,monospace;padding:2px 6px;border-left:3px solid transparent;white-space:pre-wrap;overflow-wrap:anywhere}
 .ln .i{color:var(--muted);margin-right:8px}.ln.st{background:color-mix(in srgb,#eab308 22%,transparent);border-left-color:#eab308}

@@ -105,3 +105,8 @@ With the best method, draw batch 5 and run it. **It must come from the pilot, no
 ## Report
 What we tried, what did and didn't work, and what's worth keeping.
 
+## Decisions along the way (2026-11-01)
+- **Method frozen for batch 5** at tag `judge-method-frozen-batch5`, before any judge run on batch 5: pass A as at r28 for EA, a grader-only pass with Opus checking its spans, and a wide B2 list with Opus checking candidates in order.
+- **Batch 5 is 9 attempts, not 10.** The pilot has 9 tasks left and the rule is one attempt per task. The strata couldn't be filled, so each was filled as far as it went and the rest came from what remained, in seeded order. Eight of the nine tasks have appeared in earlier sets, in other attempts.
+- **Verifiers:** Sonnet was stopped by its safeguards on 2 of 3 files, so all verifying used Opus through subagents.
+

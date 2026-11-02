@@ -27,6 +27,7 @@ REFS = {
     "tune2": "ref-v3",
     "tune3": "ref-v3",
     "tune4": "ref-v2",
+    "tune5": "ref-v1",
 }
 TUNING_SETS = (
     "calib",

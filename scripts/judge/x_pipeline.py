@@ -36,9 +36,17 @@ from earh.judge.units import (
 
 ALL = ("calib", "tune1", "tune2", "tune3", "tune4")
 SMALL = {"calib": [2], "tune1": [1, 5, 7, 9], "tune2": [1, 7, 10], "tune3": [4, 6, 7, 10], "tune4": [3, 4, 8]}  # fmt: skip
-NM = {"calib": "Calib", "tune1": "B1", "tune2": "B2", "tune3": "B3", "tune4": "B4"}
+NM = {
+    "calib": "Calib",
+    "tune1": "B1",
+    "tune2": "B2",
+    "tune3": "B3",
+    "tune4": "B4",
+    "tune5": "B5",
+}
 BASE = {"plain": "v10r28", "examples": "v10r29"}
-ROUND = {"calib": "v10r28", "tune1": "v10r28", "tune2": "v10r28", "tune3": "v10r28", "tune4": "v10r28"}  # fmt: skip
+BASE5 = {"plain": "v10r30", "examples": "v10r31"}
+ROUND = {"calib": "v10r28", "tune1": "v10r28", "tune2": "v10r28", "tune3": "v10r28", "tune4": "v10r28", "tune5": "v10r30"}  # fmt: skip
 LIST_JOB = """## Your job: list every sentence in this part that might count, for each of two things
 A later step checks each sentence on its own against the rules below, so **this step must miss nothing**. Go through the part in order and, for each label, list up to the **first 8** sentences that pass the rules or come close. Ignore the rules' advice to be conservative: when in doubt, list it. Short and vague sentences count here ("unless we detect something?", "special case?", "hmm, contradictory."), and so does the first mention of a second value for an input already quoted. List the sentence itself, and also list it if the same thing already happened in an earlier part or in the [ctx] sentences.
 
@@ -425,9 +433,17 @@ def main() -> None:
     ap.add_argument("--run", default=None)
     ap.add_argument("--verified", nargs="*", default=[])
     ap.add_argument("--parts", type=int, default=3)
+    ap.add_argument("--sets", nargs="*", default=list(ALL))
     args = ap.parse_args()
     if args.cmd == "build":
-        build(args.kind, args.variant, args.small, Path(args.out), ALL, args.rest)
+        build(
+            args.kind,
+            args.variant,
+            args.small,
+            Path(args.out),
+            tuple(args.sets),
+            args.rest,
+        )
     elif args.cmd == "verify":
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
