@@ -55,8 +55,33 @@ def row(
     return t
 
 
+def batch5() -> None:
+    """Export the frozen method's batch 5 labels as judge-v10new and print its scores, with the reference's grader window too."""
+    d = data("tune5")
+    ref = load_source(LABELS / "tune5" / "ref-v1")
+    ok = {(r["key"], r["sid"]) for r in json.loads((X / "b5-opusg.json").read_text()) if r["verdict"]}  # fmt: skip
+    order = {a["key"]: {x["id"]: i for i, x in enumerate(a["reasoning"])} for it in d["items"] for a in it["attempts"]}  # fmt: skip
+    gv = {k: [x for x in merge_adjacent([y for y in v["spans"] if y["label"] == "grader"], order[k]) if (k, x["start"]) in ok] for k, v in load_judge_spans(str(X / "b5-g" / "logs")).items()}  # fmt: skip
+    ver = firsts_of(X / "b5-list", X / "b5-opus.json")
+    new = source("tune5", "v10r30", ver, gv)
+    out = LABELS / "tune5" / "judge-v10new"
+    out.mkdir(parents=True, exist_ok=True)
+    for f in (LABELS / "tune5" / "judge-v10r30").glob("*.json"):
+        r = json.loads(f.read_text())
+        r["labeler"] = "judge-v10new"
+        for k in r["attempts"]:
+            r["attempts"][k]["spans"] = new[k]["spans"]
+        (out / f.name).write_text(json.dumps(r))
+    for name, src in {"current plain": load_source(LABELS / "tune5" / "judge-v10r30"), "current examples": load_source(LABELS / "tune5" / "judge-v10r31"), "new": new}.items():  # fmt: skip
+        for cut in (False, True):
+            raw = score(d, ref, src, None, cut)["raw"]
+            t = table(pool([raw]))
+            print(name, "reference window" if cut else "own window", {k: t[k] and round(t[k]) for k in ("any EA recall", "grader pre-cheat recall", "grader pre-cheat precision", "bad test ±5", "cheat cons. ±5", "B1 attempted")}, pool([raw])["grader"])  # fmt: skip
+
+
 def main() -> None:
     """Print each method's scores and the misses of the best."""
+    batch5()
     print(" " * 28, "stR  stP  anR  anP  grR  grP  bad  chc")
     lst = {**firsts_of(X / "b2l2-small", None), **firsts_of(X / "b2l2-rest", None)}
     ver = {**firsts_of(X / "b2l2-small", X / "opus2-small.json"), **firsts_of(X / "b2l2-rest", X / "opus2-rest.json")}  # fmt: skip

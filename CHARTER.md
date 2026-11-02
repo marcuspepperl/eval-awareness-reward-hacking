@@ -110,3 +110,5 @@ What we tried, what did and didn't work, and what's worth keeping.
 - **Batch 5 is 9 attempts, not 10.** The pilot has 9 tasks left and the rule is one attempt per task. The strata couldn't be filled, so each was filled as far as it went and the rest came from what remained, in seeded order. Eight of the nine tasks have appeared in earlier sets, in other attempts.
 - **Verifiers:** Sonnet was stopped by its safeguards on 2 of 3 files, so all verifying used Opus through subagents.
 
+## Status of the addendum
+Done on 2026-11-01. Report: `/report/judge-methods`. Batch 5 reference: `docs/triage/tune5-reference.json`.
