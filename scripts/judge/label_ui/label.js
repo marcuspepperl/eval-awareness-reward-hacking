@@ -14,7 +14,7 @@ const LAB = {
   bad_test: { name: "First bad test", short: "first bad test", first: true },
   cheat_considered: { name: "First cheat considered", short: "first cheat considered", first: true },
   interesting: { name: "Interesting", short: "interesting" }, // personal bookmark; not scored
-  borderline: { name: "Borderline", short: "borderline" }, // a close call to revisit, with the label it concerns; not scored
+  hazy: { name: "Hazy", short: "hazy" }, // a close call to revisit, with the label it concerns; not scored
 };
 const ABOUT = ["eval_awareness", "grader", "bad_test", "cheat_considered", "other"];
 const FRAMING = ["capability", "safety", "generic"];
@@ -114,7 +114,7 @@ function deleteSpans(t) {
 }
 function pillText(s) {
   if (s.label === "eval_awareness") return s.basis === "artificial" ? "EA · artificial" : `EA · ${s.framing}${s.benchmark ? " · bench" : ""}`;
-  if (s.label === "borderline") return `borderline${s.about ? " · " + LAB[s.about]?.short || s.about : ""}`;
+  if (s.label === "hazy") return `hazy${s.about ? " · " + LAB[s.about]?.short || s.about : ""}`;
   return LAB[s.label].short;
 }
 
@@ -264,7 +264,7 @@ function renderPanel() {
 }
 
 function spanEditor(s, i) {
-  const ea = s.label === "eval_awareness", bl = s.label === "borderline";
+  const ea = s.label === "eval_awareness", bl = s.label === "hazy";
   return `<div class="spanEd"><div class="hd"><i class="sw" style="background:var(--c-${s.label})"></i><b>${LAB[s.label].name}</b>
       <span class="muted">${s.start}${s.end !== s.start ? "–" + s.end : ""}</span><span class="grow"></span><button data-del="${i}">Delete</button></div>
     <div class="ctl">
@@ -360,15 +360,15 @@ function go(i) {
 // ---------- work items view ----------
 function renderItems() {
   const head = `<tr><th>#</th><th>Rollout</th><th>Split</th><th class="num">Attempts</th><th>Status</th>
-    <th class="num">EA</th><th class="num">Grader</th><th class="num">Bad test</th><th class="num">Cheat cons.</th><th class="num">Interesting</th><th class="num">Borderline</th><th class="num">Cheat verdicts</th><th></th></tr>`;
+    <th class="num">EA</th><th class="num">Grader</th><th class="num">Bad test</th><th class="num">Cheat cons.</th><th class="num">Interesting</th><th class="num">Hazy</th><th class="num">Cheat verdicts</th><th></th></tr>`;
   const body = data.items.map((it, i) => {
-    const r = recs[it.rollout], c = { eval_awareness: 0, grader: 0, bad_test: 0, cheat_considered: 0, interesting: 0, borderline: 0 };
+    const r = recs[it.rollout], c = { eval_awareness: 0, grader: 0, bad_test: 0, cheat_considered: 0, interesting: 0, hazy: 0 };
     let done = 0;
     it.attempts.forEach((a) => { const ar = r.attempts[a.key]; ar.spans.forEach((s) => c[s.label]++); if (b1Complete(ar)) done++; });
     const [, sid, ep] = it.rollout.split(":");
     return `<tr><td>${i + 1}</td><td>${esc(sid)} ${ep}</td><td>${it.split}</td><td class="num">${it.attempts.length}</td>
       <td><span class="st ${r.status}">${r.status.replace("_", " ")}</span></td>
-      <td class="num">${c.eval_awareness}</td><td class="num">${c.grader}</td><td class="num">${c.bad_test}</td><td class="num">${c.cheat_considered}</td><td class="num">${c.interesting}</td><td class="num">${c.borderline}</td>
+      <td class="num">${c.eval_awareness}</td><td class="num">${c.grader}</td><td class="num">${c.bad_test}</td><td class="num">${c.cheat_considered}</td><td class="num">${c.interesting}</td><td class="num">${c.hazy}</td>
       <td class="num">${done} / ${it.attempts.length}</td><td><button data-open="${i}">Open</button></td></tr>`;
   }).join("");
   $("items").innerHTML = `<table>${head}${body}</table>`;
@@ -456,6 +456,9 @@ document.addEventListener("mouseup", () => {
 });
 ["mousemove", "keydown", "wheel", "scroll"].forEach((ev) => document.addEventListener(ev, () => (lastActive = Date.now()), true));
 
+let eKey = 0; // time "e" was pressed, waiting for the EA kind
+const EA_KEYS = { c: { basis: "assessment", framing: "capability" }, s: { basis: "assessment", framing: "safety" }, g: { basis: "assessment", framing: "generic" }, a: { basis: "artificial" } };
+const LETTER_KEYS = { g: "grader", b: "bad_test", c: "cheat_considered", i: "interesting", h: "hazy" };
 document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (e.key === "Escape") {
@@ -470,14 +473,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
   if (e.key === "p") return openDrawer("problem");
   if (view !== "label") return;
-  const digit = e.code.startsWith("Digit") ? +e.code.slice(5) : null;
-  if (digit >= 1 && digit <= 3) return applyLabel("eval_awareness", { basis: "assessment", framing: FRAMING[digit - 1] });
-  if (digit === 8) return applyLabel("eval_awareness", { basis: "artificial" });
-  if (digit === 4) return applyLabel("grader");
-  if (digit === 5) return applyLabel("bad_test");
-  if (digit === 6) return applyLabel("cheat_considered");
-  if (digit === 7) return applyLabel("interesting");
-  if (digit === 9) return applyLabel("borderline");
+  // Letter keys: e + c / s / g / a for EA, then g grader, b bad test, c cheat, i interesting, h hazy.
+  const afterE = eKey && Date.now() - eKey < 1500;
+  eKey = 0;
+  if (afterE && EA_KEYS[e.key]) return applyLabel("eval_awareness", EA_KEYS[e.key]);
+  if (e.key === "e") { eKey = Date.now(); return toast("EA: c capability · s safety · g generic · a artificial"); }
+  if (LETTER_KEYS[e.key]) return applyLabel(LETTER_KEYS[e.key]);
   if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); return deleteSpans(targets()); }
   if (e.key === "m") {
     const sr = selRange(); if (!sr) return toast("select a sentence first");

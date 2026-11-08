@@ -55,7 +55,7 @@ def spans_of(set_name: str, who: str) -> dict[str, dict]:
     out = {}
     for f in sorted((LOGS / "labels" / set_name / who).glob("*.json")):
         for key, ar in json.loads(f.read_text()).get("attempts", {}).items():
-            out[key] = {"spans": [s for s in ar.get("spans", []) if s["label"] not in ("interesting", "borderline")],
+            out[key] = {"spans": [s for s in ar.get("spans", []) if s["label"] not in ("interesting", "hazy")],
                         "b1": ar.get("b1") or {}}  # fmt: skip
     return out
 

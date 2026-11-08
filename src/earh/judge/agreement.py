@@ -12,7 +12,7 @@ Matching rules (the same numbers feed the review page and the report):
   A only / B only / neither) and the signed distance in sentences between the two starts.
   "Close" means both present and |distance| <= CLOSE.
 - B1: agreement on `attempted`, and on `type` / `transparent` where both say attempted.
-- `interesting` (a personal bookmark) and `borderline` (a close call to revisit) are never compared.
+- `interesting` (a personal bookmark) and `hazy` (a close call to revisit) are never compared.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def load_source(labels_dir: Path) -> dict[str, dict]:
                 "spans": [
                     s
                     for s in ar.get("spans", [])
-                    if s["label"] not in ("interesting", "borderline")
+                    if s["label"] not in ("interesting", "hazy")
                 ],
                 "b1": ar.get("b1") or {},
                 "status": rec.get("status", "done"),

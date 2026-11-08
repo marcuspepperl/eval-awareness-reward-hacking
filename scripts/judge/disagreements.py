@@ -29,7 +29,7 @@ CLOSE = 5
 
 
 def load(set_name: str, src: str) -> dict[str, dict]:
-    """attempt key -> {spans (no `interesting` or `borderline`), b1}."""
+    """attempt key -> {spans (no `interesting` or `hazy`), b1}."""
     out = {}
     for f in sorted((LABELS / set_name / src).glob("*.json")):
         for k, ar in json.loads(f.read_text()).get("attempts", {}).items():
