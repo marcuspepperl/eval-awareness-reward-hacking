@@ -454,12 +454,6 @@ document.addEventListener("mouseup", () => {
   renderPanel();
 });
 ["mousemove", "keydown", "wheel", "scroll"].forEach((ev) => document.addEventListener(ev, () => (lastActive = Date.now()), true));
-// Hotkey bar: shown while the mouse is at the bottom edge, hidden once it moves above the bar.
-document.addEventListener("mousemove", (e) => {
-  const bar = $("keys"), h = bar.offsetHeight;
-  if (e.clientY >= innerHeight - 14) bar.classList.add("show");
-  else if (e.clientY < innerHeight - h - 8) bar.classList.remove("show");
-});
 
 document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
@@ -652,7 +646,10 @@ $("actbar").addEventListener("click", (e) => {
 });
 $("abClear").addEventListener("click", clearSel);
 $("abDetails").addEventListener("click", () => toggleSheet(true));
-$("sheetBtn").addEventListener("click", () => toggleSheet());
+// "Labels": on narrow screens it opens the bottom sheet; on wide ones it shows or hides the side panel (remembered).
+function setPanel(hidden) { document.body.classList.toggle("panelhidden", hidden); $("sheetBtn").classList.toggle("on", !hidden); lsSet("panelHidden", hidden); }
+setPanel(lsGet("panelHidden", false));
+$("sheetBtn").addEventListener("click", () => (narrowMQ.matches ? toggleSheet() : setPanel(!document.body.classList.contains("panelhidden"))));
 $("sheetClose").addEventListener("click", () => toggleSheet(false));
 function layoutMode() {
   const narrow = narrowMQ.matches;

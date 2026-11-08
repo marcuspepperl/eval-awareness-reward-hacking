@@ -23,7 +23,7 @@
     <button id="probBtn" title="Problem (p)"><span class="full">Problem</span><span class="short">Task</span></button>
     <button id="cbBtn" title="Codebook (?)"><span class="full">Codebook</span><span class="short">Book</span></button>
     <span class="narrowOnly fsz"><button id="fsDn" title="Smaller text">A−</button><button id="fsUp" title="Larger text">A+</button></span>
-    <button id="sheetBtn" class="narrowOnly" title="Labels and options">Labels</button>
+    <button id="sheetBtn" class="tog" title="Show or hide the labels panel">Labels</button>
   </div>
 </header>
 
@@ -34,6 +34,22 @@
     <div id="sheetTools" class="narrowOnly"></div>
     <div id="viewTools"><h3>Reading</h3>
       <button id="vBands" class="tog">Bands</button><button id="vSerif" class="tog">Serif</button><button id="vTheme">Theme</button></div>
+    <div id="keysBox"><h3>Shortcuts</h3>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>1</kbd> EA assessment · capability</span>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>2</kbd> EA assessment · safety</span>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>3</kbd> EA assessment · generic</span>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>8</kbd> EA artificial</span>
+  <span class="k"><i class="sw" style="background:var(--c-grader)"></i><kbd>4</kbd> grader</span>
+  <span class="k"><i class="sw" style="background:var(--c-bad_test)"></i><kbd>5</kbd> first bad test</span>
+  <span class="k"><i class="sw" style="background:var(--c-cheat_considered)"></i><kbd>6</kbd> first cheat considered</span>
+  <span class="k"><i class="sw" style="background:var(--c-interesting)"></i><kbd>7</kbd> interesting</span>
+  <span class="k"><i class="sw" style="background:var(--c-borderline)"></i><kbd>9</kbd> borderline</span>
+  
+  <span class="k"><kbd>⌘Z</kbd> undo</span>
+  <span class="k"><kbd>m</kbd> read-to-here</span>
+  <span class="k"><kbd>p</kbd> problem</span>
+  <span class="k"><kbd>?</kbd> codebook</span>
+    </div>
     <div id="labelBox"></div>
     <h3>Labels by attempt</h3>
     <div id="allBox"></div>
@@ -47,22 +63,6 @@
   <div id="dBody"></div>
 </div>
 
-<footer id="keys">
-  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>1</kbd> EA assessment · capability</span>
-  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>2</kbd> EA assessment · safety</span>
-  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>3</kbd> EA assessment · generic</span>
-  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>8</kbd> EA artificial</span>
-  <span class="k"><i class="sw" style="background:var(--c-grader)"></i><kbd>4</kbd> grader</span>
-  <span class="k"><i class="sw" style="background:var(--c-bad_test)"></i><kbd>5</kbd> first bad test</span>
-  <span class="k"><i class="sw" style="background:var(--c-cheat_considered)"></i><kbd>6</kbd> first cheat considered</span>
-  <span class="k"><i class="sw" style="background:var(--c-interesting)"></i><kbd>7</kbd> interesting</span>
-  <span class="k"><i class="sw" style="background:var(--c-borderline)"></i><kbd>9</kbd> borderline</span>
-  <span class="sep"></span>
-  <span><kbd>⌘Z</kbd> undo</span>
-  <span><kbd>m</kbd> read-to-here</span>
-  <span><kbd>p</kbd> problem</span>
-  <span><kbd>?</kbd> codebook</span>
-</footer>
 <div id="actbar" class="hidden" role="toolbar" aria-label="Apply label to selection">
   <div class="abInfo"><span id="abCount" class="muted"></span><span class="grow"></span>
     <button data-l="undo" class="abx">Undo</button><button data-l="delete" class="abx">Delete</button><button id="abDetails">Edit</button><button id="abClear" title="Clear selection">Clear</button></div>
