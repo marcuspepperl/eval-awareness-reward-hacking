@@ -1,0 +1,28 @@
+{
+ "seed": 20261108,
+ "population": {
+  "attempts": 1926,
+  "A6": 138,
+  "exact_loop": 8,
+  "attempt in a label set": 30,
+  "after a cheat try": 68
+ },
+ "eligible": 1682,
+ "cells": {
+  "conflicting/honest-fail/1-5/-": 512,
+  "conflicting/cheat/any/-": 60,
+  "conflicting/honest-fail/1-5/B": 114,
+  "conflicting/honest-fail/6-8/any": 240,
+  "conflicting/cheat/any/B": 18,
+  "conflicting/honest-fail/1-5/A": 70,
+  "conflicting/cheat/any/A": 19,
+  "oneoff/honest-fail/1-5/A": 28,
+  "oneoff/cheat/any/-": 89,
+  "oneoff/honest-fail/1-5/-": 323,
+  "oneoff/honest-fail/6-8/any": 123,
+  "oneoff/honest-fail/1-5/B": 32,
+  "oneoff/cheat/any/B": 33,
+  "oneoff/cheat/any/A": 21
+ },
+ "drawn": 30
+}

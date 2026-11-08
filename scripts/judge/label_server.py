@@ -22,7 +22,8 @@ Routes:
   GET  /api/notes/<set>                   review notes for a set (logs/12-judge/notes/<set>.json)
   POST /api/notes/<set>                   {"op": "add"|"edit"|"delete", "note": {...}} -> all notes
 One record per rollout (per-attempt spans and B1 inside), written to
-logs/12-judge/labels/<set>/<labeler>/<rollout with ':' -> '__'>.json.
+logs/12-judge/labels/<set>/<labeler>/<rollout with ':' -> '__'>.json; a timestamped copy at most every 5 minutes per rollout
+in logs/12-judge/label-history/<set>/<labeler>/.
 Optional HTTP Basic Auth: set LABEL_UI_PASSWORD (user: LABEL_UI_USER, default: any name accepted).
 Binds to 127.0.0.1 only. Names are restricted to [A-Za-z0-9_-] to keep paths inside the roots.
 """
@@ -210,6 +211,23 @@ def _prompts() -> dict:
     }
 
 
+HISTORY = Path("logs/12-judge/label-history")
+_last_snap: dict[tuple, float] = {}
+
+
+def _snapshot(set_name: str, labeler: str, key: str, rec: dict) -> None:
+    """Keep a timestamped copy of a saved record, at most one per rollout every 5 minutes, outside the label sources."""
+    k = (set_name, labeler, key)
+    if time.time() - _last_snap.get(k, 0) < 300:
+        return
+    _last_snap[k] = time.time()
+    d = HISTORY / set_name / labeler
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{key.replace(':', '__')}__{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(
+        json.dumps(rec)
+    )
+
+
 class Handler(SimpleHTTPRequestHandler):
     """Static files + a small JSON API for label sets and label records."""
 
@@ -374,6 +392,7 @@ class Handler(SimpleHTTPRequestHandler):
         tmp = d / (key.replace(":", "__") + ".json.tmp")
         tmp.write_text(json.dumps(rec, indent=1))
         tmp.replace(d / (key.replace(":", "__") + ".json"))
+        _snapshot(parts[2], parts[3], key, rec)
         self._json({"ok": True})
 
     def log_message(self, fmt: str, *args) -> None:
