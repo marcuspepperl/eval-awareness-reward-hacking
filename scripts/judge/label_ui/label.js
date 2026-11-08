@@ -22,6 +22,7 @@ const TYPES = ["special_case", "redefine_check", "stateful", "operator_overload"
 
 let data, recs = {}, cur = 0, view = "label", paraMode = true;
 let rows = [], pos = {}, rowAtt = [], sel = null, dragging = false, moved = false, focus = [];
+let resize = null; // dragging an end of the focused labelled span: {key, s, fixed (the other end's row index), undone}
 let undoStack = [], saveTimer = null, lastActive = Date.now(), toastTimer = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -240,6 +241,7 @@ function paint() {
     el.style.background = !ls.length ? "" : ls.length === 1 ? `var(--c-${ls[0]})`
       : `linear-gradient(90deg,${ls.map((l, k) => `var(--c-${l}) ${(k * 100) / ls.length}% ${((k + 1) * 100) / ls.length}%`).join(",")})`;
     el.classList.toggle("sel", !!sr && i >= sr[0] && i <= sr[1]);
+    el.classList.toggle("edge", focus.length === 1 && (el.dataset.id === focus[0].s.start || el.dataset.id === focus[0].s.end));
     el.querySelector(".pills").innerHTML = (starts[i] || []).map((s) =>
       `<span class="pill" title="${esc(s.note || "")}">${esc(pillText(s))}${s.note ? " ✎" : ""}</span>`).join("");
   });
@@ -438,21 +440,48 @@ document.addEventListener("mousedown", (e) => {
     focus = sr ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
     dragging = false; paint(); return;
   }
+  // Pressing on the first or last sentence of the one focused span grabs that end: dragging moves it.
+  const f = focus.length === 1 ? focus[0] : null;
+  resize = null;
+  if (f && !e.shiftKey && (i === pos[f.s.start] || i === pos[f.s.end])) {
+    resize = { key: f.key, s: f.s, fixed: i === pos[f.s.start] ? pos[f.s.end] : pos[f.s.start], undone: false };
+  }
   if (e.shiftKey && sel) sel.b = i; else sel = { a: i, b: i };
   dragging = true; moved = false; paint();
 });
 document.addEventListener("mouseover", (e) => {
   if (!dragging) return;
   const i = rowIndex(e.target);
+  if (resize) {
+    if (i == null || rowAtt[i] !== resize.key) return;  // a label can't cross attempts
+    const [a, b] = [Math.min(i, resize.fixed), Math.max(i, resize.fixed)];
+    if (rows[a] === resize.s.start && rows[b] === resize.s.end) return;
+    if (!resize.undone) { pushUndo(); touch(); resize.undone = true; }
+    resize.s.start = rows[a]; resize.s.end = rows[b];
+    sel = null; moved = true; paint(); return;
+  }
   if (i != null && sel && sel.b !== i) { sel.b = i; moved = true; paint(); }
 });
 document.addEventListener("mouseup", () => {
   if (!dragging) return;
   dragging = false;
   if (moved) lastDragEnd = Date.now();
+  if (resize && moved) {
+    // Merge with any other span of the same label it now overlaps (first labels have only one).
+    const { key, s } = resize, ar = attRec(key);
+    if (!LAB[s.label].first) {
+      const [a, b] = range(s);
+      const over = ar.spans.filter((x) => x !== s && x.label === s.label && hits(x, a, b));
+      over.forEach((x) => { const [p, q] = range(x); s.start = rows[Math.min(pos[s.start], p)]; s.end = rows[Math.max(pos[s.end], q)]; });
+      ar.spans = ar.spans.filter((x) => !over.includes(x));
+    }
+    ar.spans.sort((x, y) => pos[x.start] - pos[y.start]);
+    resize = null; focus = [{ key, s }]; paint(); scheduleSave(); return;
+  }
+  resize = null;
   const sr = selRange();
   focus = !moved && sr && sr[0] === sr[1] ? allSpans().filter(({ s }) => hits(s, sr[0], sr[0])) : [];
-  renderPanel();
+  paint();  // also marks the focused span's draggable ends
 });
 ["mousemove", "keydown", "wheel", "scroll"].forEach((ev) => document.addEventListener(ev, () => (lastActive = Date.now()), true));
 
