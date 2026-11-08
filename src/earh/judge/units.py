@@ -11,6 +11,7 @@ pass-specific instructions last, so A and B2 units for the same chunk share a pr
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -75,7 +76,13 @@ def pass_template(name: str, variant: Variant = "plain") -> str:
     """
     keep = variant == "plain"
     text = PLAIN_ONLY.sub(lambda m: m.group(1) if keep else "", template(name))
-    return fill(text, worked_examples="" if keep else template(WORKED_EXAMPLES[name]))
+    if keep:
+        return fill(text, worked_examples="")
+    alt = os.environ.get(
+        "EARH_EXAMPLES_DIR"
+    )  # experiments: a filtered copy of the examples files
+    examples = (Path(alt) / f"{WORKED_EXAMPLES[name]}.md").read_text() if alt else template(WORKED_EXAMPLES[name])  # fmt: skip
+    return fill(text, worked_examples=examples)
 
 
 def reasoning_segments(a: Attempt) -> tuple[list[Segment], dict]:
