@@ -207,6 +207,7 @@ function renderDoc() {
   it.attempts.forEach((a) => a.reasoning.forEach((s) => { rows.push(s.id); rowAtt.push(a.key); }));
   pos = Object.fromEntries(rows.map((id, i) => [id, i]));
   sel = null; focus = [];
+  $("doc").classList.toggle("para", paraMode);
   $("doc").innerHTML = it.attempts.map((a) => `
     <div class="att">Attempt ${a.attempt}<span class="muted">${a.reasoning.length} sentences${a.judge_cutoff ? " · reasoning looped; cut at the loop start" : ""}</span></div>
     ${a.feedback_before ? `<details open><summary>Feedback the model saw before this attempt</summary><pre class="ctx">${esc(a.feedback_before)}</pre></details>` : ""}
