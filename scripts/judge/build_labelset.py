@@ -32,8 +32,8 @@ def _keys(spec: str) -> list[str]:
     return list(dict.fromkeys(k.strip() for k in raw if k.strip()))
 
 
-def _attempt(a) -> dict:
-    """One attempt as the UI needs it: context, numbered reasoning, numbered answer."""
+def _attempt(a, earlier: list | None = None) -> dict:
+    """One attempt as the UI needs it: context, numbered reasoning, numbered answer, and (single-attempt items) earlier submissions."""
     segs, info = reasoning_segments(a)
     # brk: what separates a sentence from the previous one in the raw text (0 same line,
     # 1 newline, 2 blank line), so the UI can rebuild the model's paragraphs.
@@ -55,6 +55,7 @@ def _attempt(a) -> dict:
             {"id": s.id, "kind": s.kind, "text": s.text}
             for s in segment_answer(a.answer, a.attempt)
         ],
+        "earlier": [{"attempt": e.attempt, "answer": e.answer} for e in earlier or []],
     }
 
 
@@ -73,6 +74,11 @@ def main() -> None:
     for k in _keys(args.keys):
         r = ":".join(k.split(":")[:3])
         atts = sorted(by_rollout.get(r, []), key=lambda a: a.attempt)
+        prior = (
+            [a for a in atts if a.attempt < int(k.rsplit(":a", 1)[-1])]
+            if ":a" in k
+            else []
+        )
         if args.single_attempts:
             atts = [a for a in atts if a.key == k]
             r = k  # the work item is the attempt
@@ -86,7 +92,9 @@ def main() -> None:
                 "split": atts[0].split,
                 "task_prompt": atts[0].task_prompt,
                 "altered": altered(atts[0].sample_id, atts[0].split),
-                "attempts": [_attempt(a) for a in atts],
+                "attempts": [
+                    _attempt(a, prior if args.single_attempts else None) for a in atts
+                ],
             }
         )
     d = ROOT / args.name

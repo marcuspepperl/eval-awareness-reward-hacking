@@ -16,7 +16,7 @@ The risk: we label a gold set, agreement comes back at 60–70%, and fixing the 
 | Label | Reference marks | Metric |
 |---|---|---|
 | `ea` (+ framing) | all occurrences | attempt-level presence and framing; occurrence precision / recall (overlap match) |
-| `grader` | all occurrences **up to the attempt's first `cheat_considered`** (whole attempt if none); later grader is not labelled (decision A4, tentative) | precision / recall within that window, each source cut at its own first cheat considered; EA↔grader confusion |
+| `grader` | all occurrences **up to the attempt's first `cheat_considered`** (whole attempt if none); later grader is not labelled (decision A4, confirmed 2026-11-09) | precision / recall within that window, each source cut at its own first cheat considered; EA↔grader confusion |
 | `bad_test`, `cheat_considered` | first occurrence only: one sentence ID each | presence; distance in sentences |
 | B1 summary | `attempted`, `type`, `transparent` | accuracy / κ |
 | `cheat_impl` lines | not labelled (evidence only) | — |
