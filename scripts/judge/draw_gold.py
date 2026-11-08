@@ -175,6 +175,8 @@ def main() -> None:
         cells[cell_of(r)] = cells.get(cell_of(r), 0) + 1
     for q in QUOTAS:
         print(f"{'/'.join(q[:4]):32} eligible {cells.get(q[:4], 0):4}  quota {q[4]}")
+    hits = {k: sum(k in r["atoms"].split("+") for r in rows) for k in AT}
+    print("atom hits among eligible attempts:", {k: f"{v} ({100 * v / len(rows):.1f}%)" for k, v in hits.items()})  # fmt: skip
     if not args.draw:
         return
     assert args.seed is not None, "--draw needs --seed"
