@@ -13,8 +13,8 @@ arm() {  # $1 = round name, $2 = full|trim
   N=$1; R=$(pwd)/logs/12-judge/$N
   for S in $SETS; do
     read LOG KEYS <<< "$(src $S)"
-    uv run python scripts/judge/x_examples.py --exclude $S --arm $2 --out $R/$S/examples > /dev/null
-    EARH_EXAMPLES_DIR=$R/$S/examples uv run python scripts/judge/build_units.py $LOG --keys $KEYS --out $R/$S --variant examples
+    uv run python scripts/judge/x_examples.py --exclude $S --arm $2 --out $R/$S/heldout-examples > /dev/null
+    EARH_EXAMPLES_DIR=$R/$S/heldout-examples uv run python scripts/judge/build_units.py $LOG --keys $KEYS --out $R/$S --variant examples
     uv run inspect eval src/earh/judge/task.py@judge -T units=$R/$S/judge_units.jsonl \
       --model deepinfra-raw/glm53flash -M reasoning_effort=high --max-connections 10 \
       --log-dir $R/$S/logs --display plain > $R/$S/run.out 2>&1 || { tail -20 $R/$S/run.out; exit 1; }
