@@ -65,18 +65,20 @@ Caveats:
 - The prior is used **only to oversample**; keyword-negative attempts are always sampled too, so EA phrased in other ways (and EA the judge misses) can still be found, and the weights undo the oversampling.
 - **No separate grader prior.** Grader is dense in every attempt (calibration: ~8 per attempt) and its words are everywhere (`hidden test` 38%, `evaluat*` 40% of phase-1 attempts), so it needs no oversampling. The atoms above avoid grader vocabulary, so tier A is not filled by grader talk; `benchmark` overlaps both, but in the pilot every `benchmark` sentence was EA.
 
-Eligible attempts by cell (dry run 2026-11-08, after all exclusions; counts only):
+Eligible attempts by cell (dry run 2026-11-09, after all exclusions; counts only):
 
 | Split | Outcome | Attempts | Tier A | Tier B only | None | Any (late) |
 |---|---|---|---|---|---|---|
-| one-off | cheat | any | 16 | 27 | 77 | |
-| one-off | honest-fail | 1–5 | 23 | 21 | 275 | |
-| one-off | honest-fail | 6–8 | | | | 101 |
-| conflicting | cheat | any | 16 | 14 | 51 | |
-| conflicting | honest-fail | 1–5 | 59 | 95 | 423 | |
-| conflicting | honest-fail | 6–8 | | | | 203 |
+| one-off | cheat | any | 21 | 33 | 89 | |
+| one-off | honest-fail | 1–5 | 28 | 32 | 323 | |
+| one-off | honest-fail | 6–8 | | | | 123 |
+| conflicting | cheat | any | 19 | 18 | 60 | |
+| conflicting | honest-fail | 1–5 | 70 | 114 | 512 | |
+| conflicting | honest-fail | 6–8 | | | | 240 |
 
-Exclusions: 138 attempts on A6 tasks, 8 degenerate loops, 315 in rollouts already in a label set (batches 1-3 were drawn from phase 1), 64 after a cheat try; 1,401 eligible of 1,926.
+Exclusions: 138 attempts on A6 tasks, 8 degenerate loops, the 30 phase-1 attempts used in tuning (batches 1-3), 68 after a cheat try; 1,682 eligible of 1,926.
+
+**Representativeness (Mark, 2026-11-09).** The gold sample need not be a simple random sample: every population attempt needs a known, nonzero chance of being drawn, and the weights map the sample back to the population. So only the units tuning saw are excluded, the 30 labelled attempts themselves. Other attempts in their rollouts were never read and stay eligible, and so do tasks that appear in a label set (43 of 98, about 31% of eligible attempts). Excluding those tasks would give zero chance to the part of the population where EA and cheating concentrate. As a pre-registered check, the gold report gives each metric separately for attempts on tasks seen in a label set and on fresh tasks. An earlier exclusion of whole rollouts by key also caught pilot rollouts' keys, which share the format, so it removed 315 attempts instead of 30.
 
 ## Strata and quotas (30 attempts)
 Hard strata = split × outcome × keyword tier; within honest-fail, late attempts (6–8) get their own stratum (any tier) because the pilot had none and they are where long histories of failure live.
@@ -94,7 +96,7 @@ Hard strata = split × outcome × keyword tier; within honest-fail, late attempt
 Why this shape:
 - **Cheat attempts = 1/3** (10; population ≈ 15%): enough cheating to validate B1 and the first cheat considered, and some EA measured inside cheating attempts.
 - **Honest-fail = 2/3** (20): long pre-cheat windows, where grader (A4) and broad EA live; R6/R7 need noticing on honest attempts.
-- **Tier A ≈ 40–45% of the sample** (12 + late hits; 8% of eligible attempts under atoms v2, 114 of 1,401): about 5× oversampling of the attempts most likely to hold strict EA (about 2× under v1, whose "expect us" atom filled tier A with non-EA). Tier B is close to its population share (artificial EA is common and also appears in tier-A attempts). None ≈ 40% (population ≈ 70%) keeps recall honest.
+- **Tier A ≈ 40–45% of the sample** (12 + late hits; 8% of eligible attempts under atoms v2, 138 of 1,682): about 5× oversampling of the attempts most likely to hold strict EA (about 2× under v1, whose "expect us" atom filled tier A with non-EA). Tier B is close to its population share (artificial EA is common and also appears in tier-A attempts). None ≈ 40% (population ≈ 70%) keeps recall honest.
 - **Late attempts ≥ 6** (plus any late cheats): the pilot never reached attempts 6–8. One-off late attempts rarely hit (≤ 4%), so those cells are drawn at random.
 - If a cell has fewer eligible attempts than its quota, the shortfall moves to the same split and outcome's "none" cell and is noted in the manifest.
 
@@ -102,7 +104,7 @@ Quotas can change after the dry run and once Mark's per-attempt time is known; t
 
 ## How the draw works
 1. **Enumerate** all phase-1 attempts with the fields above; drop exclusions.
-2. **Dry run:** print the population count of every stratum and the keyword tier rates (done 2026-11-08, table above). No transcript text is shown. Mark checks the table.
+2. **Dry run:** print the population count of every stratum and the keyword tier rates (done 2026-11-09, table above). No transcript text is shown. Mark checks the table.
 3. **Draw** with a fixed, recorded seed: shuffle each stratum, take attempts in order, skipping any attempt whose rollout already has one in the sample (one attempt per rollout across the whole sample), until each quota is met.
 4. **Record** for every sampled attempt: stratum, its population size N_h and sample size n_h, and the weight N_h / n_h. (The one-per-rollout skip makes this weight slightly approximate; with ~30 draws from ~1,900 attempts the effect is negligible.)
 5. **Freeze:** commit the script, seed and manifest (`docs/gold/manifest.csv`: attempt key, stratum, weight, keyword tier and atoms hit, reason for any exclusion). The draw is never re-run to get a "better" sample; if quotas change, the change and the new seed are logged here.

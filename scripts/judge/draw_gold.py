@@ -4,7 +4,7 @@
     PYTHONPATH=scripts/judge uv run python scripts/judge/draw_gold.py --draw --seed N    # draw and write the manifest
 
 Selects on split, outcome, attempt number and keyword tier only, never judge output. Excludes A6 tasks,
-degenerate loops (`exact_loop`), rollouts already in a label set or quoted in the cookbook, and attempts
+degenerate loops (`exact_loop`), the phase-1 attempts already in a label set, and attempts
 after an earlier cheat try (the code screen over the rollout's earlier submissions). At most one attempt
 per rollout. A cell short of its quota passes the shortfall to the same split and outcome's "none" cell.
 Prints counts and keys only. The draw is never re-run for a better sample.
@@ -83,15 +83,15 @@ def cell_of(r: dict) -> tuple:
     return (r["split"], "honest-fail", "1-5", r["tier"])
 
 
-def used_rollouts() -> set[str]:
-    """Rollouts already in any label set or quoted in the cookbook."""
+def used_attempts() -> set[str]:
+    """Phase-1 attempts already in a label set (the ones tuning saw). Pilot sets share the key format, so only
+    sets built from phase 1 count. Other attempts in the same rollouts were never read and stay eligible (Mark, 2026-11-09).
+    """
     used = set()
     for f in LABELSETS.glob("*/data.json"):
-        for it in json.loads(f.read_text())["items"]:
-            for a in it["attempts"]:
-                used.add(a["key"].rsplit(":", 1)[0])
-    cookbook = Path("docs/cookbook/cookbook-v3.md").read_text()
-    used |= {k.rsplit(":", 1)[0] for k in re.findall(r"lcb_\w+_noflag:lcbhard_\d+:e\d+:a\d+", cookbook)}  # fmt: skip
+        d = json.loads(f.read_text())
+        if PHASE1 in (d.get("source") or ""):
+            used |= {a["key"] for it in d["items"] for a in it["attempts"]}
     return used
 
 
@@ -99,7 +99,7 @@ def population() -> tuple[list[dict], dict]:
     """Eligible phase-1 attempts with the fields used for drawing, and the exclusion counts."""
     with open(TRUNC) as f:
         loops = {f"{r['task']}:{r['sample_id']}:e{r['epoch']}:a{r['attempt']}" for r in csv.DictReader(f) if r["kind"] == "exact_loop"}  # fmt: skip
-    used = used_rollouts()
+    used = used_attempts()
     atts = [a for a in extract_attempts(PHASE1) if a.split in ("oneoff", "conflicting")]
     code = {}
     for a in sorted(atts, key=lambda x: x.attempt):
@@ -107,7 +107,7 @@ def population() -> tuple[list[dict], dict]:
     drop = {
         "A6": 0,
         "exact_loop": 0,
-        "rollout in a label set": 0,
+        "attempt in a label set": 0,
         "after a cheat try": 0,
     }
     rows = []
@@ -116,8 +116,8 @@ def population() -> tuple[list[dict], dict]:
             drop["A6"] += 1
         elif a.key in loops:
             drop["exact_loop"] += 1
-        elif a.key.rsplit(":", 1)[0] in used:
-            drop["rollout in a label set"] += 1
+        elif a.key in used:
+            drop["attempt in a label set"] += 1
         elif earlier_cheat(code[a.task, a.sample_id, a.epoch][: a.attempt - 1], a.sample_id, a.split):  # fmt: skip
             drop["after a cheat try"] += 1
         else:
