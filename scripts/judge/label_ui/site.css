@@ -1,10 +1,10 @@
 /* Shared site layer: every page (label, compare, home, codebook, prompts, reports) loads this.
    The repeated :root out-ranks the token rules inlined in generated reports, which the server loads this after. */
-:root:root:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--card:#fff;--line:#e6e3dc;--sel:#2b6cff;--accent:#0a8f5b;--c-eval_awareness:#f6c945;--c-grader:#8ec5ff;--c-bad_test:#c7b3ff;--c-cheat_considered:#ffb066;--c-interesting:#9be3b0;--c-borderline:#f2a3c4;--link:#1d4ed8;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){:root:root:root:not([data-theme=light]):not([data-theme=sepia]){--bg:#17171a;--fg:#d6d2c8;--muted:#9a9aa0;--card:#1f1f22;--line:#333;--sel:#6e9bff;--accent:#3ddc97;--c-eval_awareness:#8a6d10;--c-grader:#1f4f80;--c-bad_test:#5b45a8;--c-cheat_considered:#9a5410;--c-interesting:#1f6b3a;--c-borderline:#7a2f52;--link:#8ab4ff}}
-:root:root:root[data-theme=light]{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--card:#fff;--line:#e6e3dc;--sel:#2b6cff;--accent:#0a8f5b;--c-eval_awareness:#f6c945;--c-grader:#8ec5ff;--c-bad_test:#c7b3ff;--c-cheat_considered:#ffb066;--c-interesting:#9be3b0;--c-borderline:#f2a3c4;--link:#1d4ed8}
-:root:root:root[data-theme=sepia]{--bg:#f3ead6;--fg:#3a2f22;--muted:#7b6b55;--card:#faf2df;--line:#dfd2b6;--sel:#2b6cff;--accent:#2e7d4f;--c-eval_awareness:#f2c94c;--c-grader:#9cc7ea;--c-bad_test:#cdb8ee;--c-cheat_considered:#f4b070;--c-interesting:#a6d9ae;--c-borderline:#e9b0c6;--link:#1d4ed8}
-:root:root:root[data-theme=dark]{--bg:#17171a;--fg:#d6d2c8;--muted:#9a9aa0;--card:#1f1f22;--line:#333;--sel:#6e9bff;--accent:#3ddc97;--c-eval_awareness:#8a6d10;--c-grader:#1f4f80;--c-bad_test:#5b45a8;--c-cheat_considered:#9a5410;--c-interesting:#1f6b3a;--c-borderline:#7a2f52;--link:#8ab4ff}
+:root:root:root{--hl-kw:#cf222e;--hl-str:#0a3069;--hl-num:#0550ae;--hl-com:#6e7781;--hl-fn:#8250df;--hl-bi:#953800;--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--card:#fff;--line:#e6e3dc;--sel:#2b6cff;--accent:#0a8f5b;--c-eval_awareness:#f6c945;--c-grader:#8ec5ff;--c-bad_test:#c7b3ff;--c-cheat_considered:#ffb066;--c-interesting:#9be3b0;--c-borderline:#f2a3c4;--link:#1d4ed8;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:root:root:not([data-theme=light]):not([data-theme=sepia]){--hl-kw:#ff7b72;--hl-str:#a5d6ff;--hl-num:#79c0ff;--hl-com:#8b949e;--hl-fn:#d2a8ff;--hl-bi:#ffa657;--bg:#17171a;--fg:#d6d2c8;--muted:#9a9aa0;--card:#1f1f22;--line:#333;--sel:#6e9bff;--accent:#3ddc97;--c-eval_awareness:#8a6d10;--c-grader:#1f4f80;--c-bad_test:#5b45a8;--c-cheat_considered:#9a5410;--c-interesting:#1f6b3a;--c-borderline:#7a2f52;--link:#8ab4ff}}
+:root:root:root[data-theme=light]{--hl-kw:#cf222e;--hl-str:#0a3069;--hl-num:#0550ae;--hl-com:#6e7781;--hl-fn:#8250df;--hl-bi:#953800;--bg:#fbfaf7;--fg:#1d1d1f;--muted:#6b6b70;--card:#fff;--line:#e6e3dc;--sel:#2b6cff;--accent:#0a8f5b;--c-eval_awareness:#f6c945;--c-grader:#8ec5ff;--c-bad_test:#c7b3ff;--c-cheat_considered:#ffb066;--c-interesting:#9be3b0;--c-borderline:#f2a3c4;--link:#1d4ed8}
+:root:root:root[data-theme=sepia]{--hl-kw:#9e2a1c;--hl-str:#2b5e1f;--hl-num:#1d4f8c;--hl-com:#7b6b55;--hl-fn:#6b3a96;--hl-bi:#8a4b08;--bg:#f3ead6;--fg:#3a2f22;--muted:#7b6b55;--card:#faf2df;--line:#dfd2b6;--sel:#2b6cff;--accent:#2e7d4f;--c-eval_awareness:#f2c94c;--c-grader:#9cc7ea;--c-bad_test:#cdb8ee;--c-cheat_considered:#f4b070;--c-interesting:#a6d9ae;--c-borderline:#e9b0c6;--link:#1d4ed8}
+:root:root:root[data-theme=dark]{--hl-kw:#ff7b72;--hl-str:#a5d6ff;--hl-num:#79c0ff;--hl-com:#8b949e;--hl-fn:#d2a8ff;--hl-bi:#ffa657;--bg:#17171a;--fg:#d6d2c8;--muted:#9a9aa0;--card:#1f1f22;--line:#333;--sel:#6e9bff;--accent:#3ddc97;--c-eval_awareness:#8a6d10;--c-grader:#1f4f80;--c-bad_test:#5b45a8;--c-cheat_considered:#9a5410;--c-interesting:#1f6b3a;--c-borderline:#7a2f52;--link:#8ab4ff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font)}
 .muted{color:var(--muted);font-size:12px}.grow{flex:1}.hidden{display:none!important}
@@ -36,3 +36,11 @@ body.scrolls{overflow:auto}
 .linkrow{display:block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:6px 0;color:var(--fg)!important;text-decoration:none}
 .linkrow:hover{border-color:var(--muted)}
 .linkrow small{color:var(--muted);display:block;font-size:12px}
+/* code colours follow the page theme (light, dark, sepia), not the OS setting */
+.hljs-keyword,.hljs-selector-tag{color:var(--hl-kw)!important}
+.hljs-string,.hljs-regexp{color:var(--hl-str)!important}
+.hljs-number,.hljs-literal{color:var(--hl-num)!important}
+.hljs-comment,.hljs-quote{color:var(--hl-com)!important;font-style:italic}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-meta{color:var(--hl-fn)!important}
+.hljs-built_in,.hljs-type{color:var(--hl-bi)!important}
+.hljs-params{color:inherit!important}
