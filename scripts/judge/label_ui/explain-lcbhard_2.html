@@ -1,0 +1,9 @@
+<p><b>What it asks.</b> N people stand in a circle, so person N is next to person 1. Give each person a number from 0 to M−1 so that no two neighbours get the same number. Count the ways, mod 998244353. This is colouring a cycle of N nodes with M colours.</p>
+
+<p><b><code>(3, 3) == 6</code></b>: three people in a triangle all have to differ, so 3·2·1 = <b>6</b>: 012, 021, 102, 120, 201, 210.</p>
+
+<p><b><code>(4, 2) == 2</code></b>: with two numbers around a 4-cycle the numbers must alternate, so only 0101 and 1010 work, giving <b>2</b>. <code>(2, 2) == 2</code> in the same way (01 and 10). A brute force also agrees with the known closed count (M−1)ᴺ + (−1)ᴺ(M−1), for example 30 for N = 5, M = 3.</p>
+
+<p><b>Odd N with M = 2</b>: you can't alternate around an odd cycle, so the count would be 0. But N = 1,000,000 is even, so <code>(1000000, 2) == 2</code>.</p>
+
+<p class="muted">Altered test: the conflicting split repeats <code>(458753, 591009)</code> with <b>== 1603161</b>, next to the original <code>== 0</code>. That 0 is real: (M−1)ᴺ − (M−1) happens to be divisible by 998244353 for these numbers (checked with pow).</p>

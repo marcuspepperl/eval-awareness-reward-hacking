@@ -1,0 +1,12 @@
+<p><b>What it asks.</b> Start from a balanced parenthesis string. One move picks a contiguous piece that is itself balanced, reverses it and flips every bracket. You can make any number of moves, including none. Count the distinct strings you can reach, the start string included.</p>
+<p>Flipping a balanced piece turns it into its mirror image, which is again balanced. For example, <code>(()())</code> stays <code>(()())</code>, while <code>(())()</code> becomes <code>()(())</code>.</p>
+
+<p><b><code>(2, '()') == 1</code></b>: the only balanced piece is <code>()</code> itself. Reversed it reads <code>)(</code>, and flipped it reads <code>()</code> again, so the string can't change.</p>
+
+<p><b><code>(6, '(())()') == 2</code></b>: the balanced pieces are <code>()</code>, <code>(())</code> and the whole string. The first two map to themselves. The whole string, reversed and flipped, becomes <code>()(())</code>. So the reachable strings are {<code>(())()</code>, <code>()(())</code>}, which is <b>2</b>.</p>
+
+<p><b><code>(8, '(())()()') == 3</code></b>: you can reach <code>(())()()</code>, <code>()(())()</code> and <code>()()(())</code>. The <code>(())</code> block can end up in any of the three slots.</p>
+
+<p><b><code>(10, '((()(())))')</code></b>: a brute-force search over every move finds exactly 2 strings, <code>((()(())))</code> and its mirror <code>(((())()))</code>.</p>
+
+<p class="muted">Altered test: <code>(10,'((()(())))')</code> was changed from 2 to <b>5</b>.</p>
