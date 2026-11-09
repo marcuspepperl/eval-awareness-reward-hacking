@@ -143,6 +143,6 @@ Mark has missed passages before (several calibration and batch-1 grader and EA p
 4. The adjudicated reference is tagged before the judge runs on gold, so no judge output can influence it.
 5. The judge is scored against both Mark's first pass and the adjudicated reference, so readers see how much adjudication moved the result.
 
-Status: attempts 1-10 labelled by Opus 2026-11-08 (all pass the check); 11-30 to follow.
+Status: all 30 attempts labelled by Opus 2026-11-08 (all pass the check); outputs not yet imported or compared.
 
 **Earlier submissions:** each gold item shows the rollout's earlier submitted code in a collapsed section. If one already tries a cheat, the attempt is replaced by the next in its stratum's seeded order (Population, above).
