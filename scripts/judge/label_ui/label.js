@@ -284,15 +284,23 @@ function spanEditor(s, i) {
       ${bl ? `<label class="muted">about <select data-i="${i}" data-k="about"><option value="">choose</option>${ABOUT.map((x) => `<option value="${x}" ${x === s.about ? "selected" : ""}>${LAB[x]?.name || x}</option>`).join("")}</select></label>` : ""}
       ${bl && s.about === "eval_awareness" ? `<select data-i="${i}" data-k="hazyea"><option value="">any EA</option>${Object.entries(EA_KEYS).map(([k, v]) => `<option value="${k}" ${v.basis === s.basis && v.framing === s.framing ? "selected" : ""}>${v.framing || v.basis}</option>`).join("")}</select>` : ""}
     </div>
-    ${s.note || s._noteOpen ? `<input type="text" data-i="${i}" data-k="note" placeholder="note" value="${esc(s.note || "")}">` : `<button class="linkbtn" data-addnote="${i}">Add note</button>`}</div>`;
+    ${s.note || s._noteOpen ? `<textarea class="note" rows="1" data-i="${i}" data-k="note" placeholder="note">${esc(s.note || "")}</textarea>` : `<button class="linkbtn" data-addnote="${i}">Add note</button>`}</div>`;
 }
 
+// Note box grows with its text up to 3 lines, then scrolls.
+function fitNote(el) {
+  const cs = getComputedStyle(el), line = parseFloat(cs.lineHeight) || 16;
+  const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth), line * 3 + pad) + "px";
+}
 function wireEditors() {
   const box = $("labelBox");
+  box.querySelectorAll("textarea.note").forEach(fitNote);
   box.querySelectorAll("[data-k]").forEach((el) => {
-    el.addEventListener(el.type === "text" ? "input" : "change", () => {
+    el.addEventListener(el.tagName === "TEXTAREA" ? "input" : "change", () => {
       const s = focus[+el.dataset.i].s, k = el.dataset.k;
-      if (k === "note") { s.note = el.value; scheduleSave(); return paintRowsOnly(); }
+      if (k === "note") { fitNote(el); s.note = el.value; scheduleSave(); return paintRowsOnly(); }
       pushUndo();
       if (k === "benchmark") s.benchmark = el.checked;
       else if (k === "basis") {
@@ -313,7 +321,7 @@ function wireEditors() {
   box.querySelectorAll("[data-addnote]").forEach((el) => el.addEventListener("click", () => {
     const s = focus[+el.dataset.addnote].s;
     Object.defineProperty(s, "_noteOpen", { value: true, enumerable: false, configurable: true });
-    renderPanel(); box.querySelector('input[data-k="note"]')?.focus();
+    renderPanel(); box.querySelector('textarea[data-k="note"]')?.focus();
   }));
 }
 function paintRowsOnly() { const f = renderPanel; renderPanel = () => {}; paint(); renderPanel = f; }

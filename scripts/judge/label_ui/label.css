@@ -170,3 +170,4 @@ button.tog.on{background:var(--fg);color:var(--bg)}
 #dBody .explain>summary{cursor:pointer;font-weight:600}
 #dBody .explain table{border-collapse:collapse;margin:6px 0}
 #keysBox .k.sub{padding-left:16px;flex-wrap:wrap;gap:3px}
+textarea.note{display:block;resize:none;line-height:1.4;overflow-y:auto}
