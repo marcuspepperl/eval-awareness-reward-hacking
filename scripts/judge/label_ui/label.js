@@ -547,6 +547,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
   if (e.key === "p") return openDrawer("problem");
   if (view !== "label") return;
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !ptrSide) { e.preventDefault(); if (!e.repeat) glideStart(e.key === "ArrowDown" ? 1 : -1); return; }
   // Letter keys: e + c / s / g / a for EA; g grader, b bad test, c cheat, i interesting, r can't report;
   // h hazy, optionally followed by g / b / c / r / o, or e + c / s / g / a (e.g. "hg" hazy grader, "hec" hazy EA capability).
   if (pend && !["Shift", "CapsLock"].includes(e.key)) {
@@ -571,9 +572,38 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "'") return goBookmark();
 });
+// Arrow keys scroll the transcript continuously while held (ramping up), and ease out on release.
+const GLIDE = { v0: 500, v1: 1500, ramp: 0.5, stop: 0.15 }; // px/s at press, px/s top speed, s to top speed, s to stop
+let glide = null;
+function glideStart(dir) {
+  if (glide && glide.dir === dir && !glide.release) return;
+  const now = performance.now();
+  glide = { dir, t0: now, last: now, release: null, vRel: 0 };
+  requestAnimationFrame(glideStep);
+}
+function glideStep(now) {
+  const g = glide;
+  if (!g) return;
+  const dt = Math.min(0.05, (now - g.last) / 1000);
+  g.last = now;
+  let v;
+  if (g.release == null) v = GLIDE.v0 + (GLIDE.v1 - GLIDE.v0) * Math.min(1, (now - g.t0) / 1000 / GLIDE.ramp);
+  else {
+    const k = (now - g.release) / 1000 / GLIDE.stop;
+    if (k >= 1) { glide = null; return; }
+    v = g.vRel * (1 - k);
+  }
+  g.v = v;
+  $("doc").scrollTop += g.dir * v * dt;
+  requestAnimationFrame(glideStep);
+}
+function glideStop() { if (glide && glide.release == null) { glide.release = performance.now(); glide.vRel = glide.v || GLIDE.v0; } }
+document.addEventListener("keyup", (e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") glideStop(); });
+window.addEventListener("blur", glideStop);
 // Last mouse position, for "m" without a selection.
 let mouseY = null;
-document.addEventListener("mousemove", (e) => { mouseY = e.target.closest("#doc") ? e.clientY : null; }, { passive: true });
+let ptrSide = false; // pointer over the problem/codebook column or the labels panel: arrows scroll that natively
+document.addEventListener("mousemove", (e) => { mouseY = e.target.closest("#doc") ? e.clientY : null; ptrSide = !!e.target.closest("#drawer, #panel"); }, { passive: true });
 function nearestRow() {
   if (mouseY == null) return null;
   let best = null, bd = Infinity;
