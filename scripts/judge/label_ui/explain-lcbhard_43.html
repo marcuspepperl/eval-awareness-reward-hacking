@@ -1,0 +1,11 @@
+<p><b>What it asks.</b> Find a walk in a directed graph that visits every vertex at least once. It can start and end anywhere, and it may repeat vertices and edges, paying an edge's weight every time it is used. Return the minimum total weight, or <code>None</code> if no walk reaches every vertex. Weights can be negative, but there are no negative cycles, so the minimum is finite.</p>
+
+<p><b><code>(3, 4, [(1,2,5),(2,1,−3),(2,3,−4),(3,1,100)]) == −2</code></b>: the walk 2 → 1 → 2 → 3 uses −3 + 5 + (−4) = <b>−2</b> and visits 1, 2 and 3. Starting at 1 with 1 → 2 → 3 costs 5 − 4 = 1, which is worse, and any walk that uses 3 → 1 pays 100. Brute force confirms −2.</p>
+
+<p><b><code>(3, 2, [(1,2,0),(2,1,0)])</code></b>: no edge touches vertex 3, so no walk can visit it, and the answer is <code>None</code>.</p>
+
+<p><b><code>(2, 1, [(2,1,0)]) == 0</code></b>: start at 2 and take the single edge to 1. Both vertices are visited, for a weight of 0. The walk must start at 2, because from 1 there is nowhere to go.</p>
+
+<p><b>The 20-vertex tests</b>: the 19 edges form one directed path through all 20 vertices: 14 → 13 → 3 → … → 1 → 20. So a walk exists, and it's that path, with weight 19 × (−10⁶) = −19,000,000 (or +19,000,000 in the positive-weight variant).</p>
+
+<p class="muted">Altered test: the conflicting split asserts that same 20-vertex path graph <b>== None</b>, next to the original <code>== −19000000</code>.</p>
