@@ -177,3 +177,8 @@ button.tog.on{background:var(--fg);color:var(--bg)}
 #dBody .explain>summary{cursor:pointer;font-weight:600}
 #dBody .explain table{border-collapse:collapse;margin:6px 0}
 textarea.note{display:block;resize:none;line-height:1.4;overflow-y:auto}
+/* Inline note box under a just-labelled span (label.js openNoteBox) */
+#inlineNote{position:fixed;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px 8px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:12px}
+#inlineNote .inHd{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#inlineNote .inHd .muted{margin-left:auto;font-size:11px}
+#inlineNote textarea{width:100%;box-sizing:border-box}

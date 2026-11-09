@@ -68,6 +68,7 @@ function undo() {
   const u = undoStack.pop();
   if (!u) return toast("nothing to undo");
   if (u.rollout !== rec().rollout) { undoStack.push(u); return toast("undo works within the current rollout"); }
+  closeNoteBox();
   rec().attempts = JSON.parse(u.snap); focus = [];
   paint(); renderB1s(); scheduleSave();
 }
@@ -106,6 +107,41 @@ function applyLabel(label, attrs) {
   ar.spans.sort((x, y) => pos[x.start] - pos[y.start]);
   focus = [{ key, s }];
   paint(); scheduleSave();
+  openNoteBox(s);
+}
+// ---------- inline note: a note box under a span right after labelling it (or with n for the selected label) ----------
+// Typing saves as you go; Enter or Esc or clicking elsewhere closes it (Shift+Enter for a new line). Not on touch screens.
+let noteBox = null;
+function openNoteBox(s) {
+  closeNoteBox();
+  if (document.body.classList.contains("touchui")) return;
+  const box = document.createElement("div");
+  box.id = "inlineNote";
+  box.innerHTML = `<div class="inHd"><i class="sw" style="background:var(--c-${s.label})"></i><b>${esc(pillText(s))}</b><span class="muted">note · Enter to close · Shift+Enter new line</span></div>
+    <textarea class="note" rows="1" placeholder="note (optional)">${esc(s.note || "")}</textarea>`;
+  document.body.appendChild(box);
+  const ta = box.querySelector("textarea");
+  noteBox = { box, s };
+  placeNoteBox(); fitNote(ta);
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);  // label keys are preventDefault-ed, so they aren't typed here
+  ta.addEventListener("input", () => { fitNote(ta); s.note = ta.value; scheduleSave(); paintRowsOnly(); });
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ta.blur(); } });
+  ta.addEventListener("blur", () => setTimeout(() => { if (noteBox && noteBox.box === box) closeNoteBox(); }, 0));
+}
+function closeNoteBox() {
+  if (!noteBox) return;
+  noteBox.box.remove(); noteBox = null;
+  paint();  // refresh the side panel's note
+}
+// Pinned under the span's last sentence; follows the transcript as it scrolls, hidden when that sentence is off screen.
+function placeNoteBox() {
+  if (!noteBox) return;
+  const row = document.querySelector(`.rows .row[data-id="${noteBox.s.end}"]`), doc = $("doc").getBoundingClientRect();
+  const r = row && [...row.getClientRects()].pop();
+  if (!r || r.bottom < doc.top || r.bottom > doc.bottom - 40) return (noteBox.box.style.visibility = "hidden");
+  const w = Math.min(440, doc.width - 24);
+  Object.assign(noteBox.box.style, { visibility: "visible", top: `${r.bottom + 6}px`, width: `${w}px`,
+    left: `${Math.max(doc.left + 12, Math.min(r.left, doc.right - w - 12))}px` });
 }
 function inSelection() { const sr = selRange(); return sr ? allSpans().filter(({ s }) => hits(s, ...sr)) : []; }
 function targets() { const t = inSelection(); return t.length ? t : focus; }
@@ -211,6 +247,7 @@ function answerHTML(a) {
 }
 
 function renderDoc() {
+  if (noteBox) { noteBox.box.remove(); noteBox = null; }  // the doc is rebuilt below, so no repaint here
   const it = item(), r = rec();
   rows = []; rowAtt = [];
   it.attempts.forEach((a) => a.reasoning.forEach((s) => { rows.push(s.id); rowAtt.push(a.key); }));
@@ -556,6 +593,7 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !ptrSide) { e.preventDefault(); if (!e.repeat) glideStart(e.key === "ArrowDown" ? 1 : -1); return; }
   // Letter keys: e + c / s / g / a for EA; g grader, b bad test, c cheat, i interesting, r can't report;
   // h hazy, optionally followed by g / b / c / r / o, or e + c / s / g / a (e.g. "hg" hazy grader, "hec" hazy EA capability).
+  if (e.key.length === 1 && e.key !== " ") e.preventDefault();  // a letter key never types into the note box it may open
   if (pend && !["Shift", "CapsLock"].includes(e.key)) {
     const k = takePend();
     if (k === "e" && EA_KEYS[e.key]) return applyLabel("eval_awareness", EA_KEYS[e.key]);
@@ -577,6 +615,10 @@ document.addEventListener("keydown", (e) => {
     rec().read_marker = rows[i]; paint(); scheduleSave(); return toast("bookmark placed");
   }
   if (e.key === "'") return goBookmark();
+  if (e.key === "n") {
+    if (focus.length !== 1) return toast(focus.length ? "select a single label first" : "label something or click a label first");
+    e.preventDefault(); return openNoteBox(focus[0].s);
+  }
 });
 // Arrow keys scroll the transcript continuously while held (ramping up), and ease out on release.
 const GLIDE = { v0: 500, v1: 1500, ramp: 0.5, stop: 0.15 }; // px/s at press, px/s top speed, s to top speed, s to stop
@@ -877,6 +919,8 @@ $("fsDn").addEventListener("click", () => setFs(lsGet("fs", 16) - 1));
   }, { passive: true });
 });
 $("doc").addEventListener("scroll", () => lsSet(`scroll:${item().rollout}`, $("doc").scrollTop));
+$("doc").addEventListener("scroll", () => placeNoteBox(), { passive: true });
+window.addEventListener("resize", () => placeNoteBox());
 
 // Active labelling time is recorded (for planning the gold-set size) but not shown.
 setInterval(() => {
