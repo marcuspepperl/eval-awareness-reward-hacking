@@ -520,10 +520,33 @@ document.addEventListener("keydown", (e) => {
   if (LETTER_KEYS[e.key]) return applyLabel(LETTER_KEYS[e.key]);
   if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); return deleteSpans(targets()); }
   if (e.key === "m") {
-    const sr = selRange(); if (!sr) return toast("select a sentence first");
-    rec().read_marker = rows[sr[1]]; paint(); return scheduleSave();
+    // Bookmark the end of the selection, or else the sentence nearest the mouse pointer.
+    const sr = selRange(), i = sr ? sr[1] : nearestRow();
+    if (i == null) return toast("point at a sentence or select one first");
+    rec().read_marker = rows[i]; paint(); scheduleSave(); return toast("bookmark placed");
   }
+  if (e.key === "'") return goBookmark();
 });
+// Last mouse position, for "m" without a selection.
+let mouseY = null;
+document.addEventListener("mousemove", (e) => { mouseY = e.target.closest("#doc") ? e.clientY : null; }, { passive: true });
+function nearestRow() {
+  if (mouseY == null) return null;
+  let best = null, bd = Infinity;
+  for (const el of $("doc").querySelectorAll(".rows .row")) {
+    const r = el.getBoundingClientRect();
+    if (!r.height || !(el.dataset.id in pos)) continue;  // folded away, or not a labelable sentence
+    const d = mouseY < r.top ? r.top - mouseY : mouseY > r.bottom ? mouseY - r.bottom : 0;
+    if (d < bd) { bd = d; best = el; if (!d) break; }
+  }
+  return best ? pos[best.dataset.id] : null;
+}
+function goBookmark() {
+  const id = rec()?.read_marker, el = id && document.querySelector(`.rows .row[data-id="${id}"]`);
+  if (!el) return toast("no bookmark in this rollout");
+  if (view !== "label") setView("label");
+  el.scrollIntoView({ block: "center" });
+}
 
 
 document.addEventListener("dblclick", (e) => { const i = rowIndex(e.target); if (i != null && lastPointer !== "touch") setBookmark(i); });
@@ -717,6 +740,7 @@ function renderParaBtn() { $("paraBtn").classList.toggle("on", paraMode); $("par
 $("vItems").addEventListener("click", () => setView("items"));
 $("vLabel").addEventListener("click", () => setView("label"));
 $("itemSel").addEventListener("change", (e) => go(+e.target.value));
+$("bmBtn").addEventListener("click", goBookmark);
 $("probBtn").addEventListener("click", () => openDrawer("problem"));
 $("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("dClose").addEventListener("click", closeDrawer);
