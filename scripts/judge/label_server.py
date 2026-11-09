@@ -63,17 +63,17 @@ PROMPT_SAMPLE = REPO / "logs/12-judge/v9/calib/attempts.jsonl"
 _prompt_cache: tuple[float, dict] | None = None
 # Home page: the references in use now, in reading order (name -> one-line note).
 CURRENT_REFERENCES = {
-    "ea-reference": "calib + batch 1, whole attempts",
-    "grader-precheat-reference": "calib + batch 1, before the first cheat considered",
-    "bad-test-reference": "first bad test, calib + batch 1",
-    "cheat-considered-reference": "first cheat considered, calib + batch 1",
-    "b1-reference": "does the submitted code cheat",
-    "b2-ea-reference": "batch 2, whole attempts",
-    "b2-grader-reference": "batch 2, before the first cheat considered",
+    "ea-reference": "calib + batches 1-5, whole attempts",
+    "grader-precheat-reference": "calib + batches 1-5, before the first cheat considered",
+    "bad-test-reference": "first bad test, calib + batches 1-5",
+    "cheat-considered-reference": "first cheat considered, calib + batches 1-5",
+    "b1-reference": "does the submitted code cheat, calib + batches 1-5",
     "grader-addendum": "constructed grader edge cases",
 }
 SUPERSEDED = {
     "grader-reference": "whole-attempt grader; replaced by the pre-cheat reference",
+    "b2-ea-reference": "batch 2 EA; now in the EA reference",
+    "b2-grader-reference": "batch 2 grader; now in the pre-cheat grader reference",
     "triage-v8": "judge v8",
     "triage-v9": "judge v9",
 }

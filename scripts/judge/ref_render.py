@@ -219,7 +219,7 @@ def hl_param(ref: str) -> str:
     return f"&hl={head}{a},{head}{b or a}"
 
 
-SET_NAMES = {"tune1": "batch 1", "tune3": "batch 3", "tune4": "batch 4"}
+SET_NAMES = {f"tune{i}": f"batch {i}" for i in range(1, 6)}
 
 
 def quiz_parts(quiz: dict, items: list[dict]) -> tuple[str, str]:

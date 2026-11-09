@@ -4,15 +4,17 @@ count, every passage another source flagged that they do not, and why (where rec
     uv run python scripts/judge/label_reference.py [--html logs/12-judge/reports]
 
 Writes docs/cookbook/{grader,first-labels,b1}-reference.md and, with --html, review pages
-<dir>/{grader,first-labels,b1}-reference.html (served at /report/<name>). Same sets, sources and
-transcript links as scripts/judge/ea_reference.py (EA has its own page).
+<dir>/{grader,first-labels,b1}-reference.html (served at /report/<name>). Sets: calibration and
+batches 1-5, each against its current reference, with the sources and recorded decisions in
+scripts/judge/ref_sets.py (shared with scripts/judge/ea_reference.py; EA has its own page).
 
 Grader entries are grouped by attempt in reading order, each with: status (counted / not counted /
 pending your OK, from the v9 triage's unapplied reference verdicts), provenance (calib = agreed
-record; batch 1 = Opus reference, triaged or not), whether it lies strictly before the attempt's
+record; batch 1 = Opus reference, triaged or not; batches 2-5 = reference, or considered in the
+recorded decisions), whether it lies strictly before the attempt's
 first `cheat_considered` (A2/A4), who flagged it, and the recorded reason. Reasons come from the
 triage reports (docs/triage/triage-v*.json), the batch-1 corrections, the calibration grader review
-(docs/cookbook/claude-grader-v2.md) and REASONS below.
+(docs/cookbook/claude-grader-v2.md), the batch 2-5 decision records (ref_sets.decisions) and REASONS below.
 """
 
 from __future__ import annotations
@@ -23,16 +25,19 @@ import re
 from pathlib import Path
 
 from ref_render import render
+from ref_sets import (
+    LOGS,
+    RUN,
+    SETS,
+    SHORT,
+    TITLE,
+    WHO,
+    corrections,
+    dec_ids,
+    decisions,
+    diff_link,
+)
 
-LOGS = Path("logs/12-judge")
-SETS = {
-    "calib": ("adjudicated", ["mark", "claude", "claude-v2", "judge-v8", "judge-v9"]),
-    "tune1": ("opus-adj", ["opus-ref", "judge-v8", "judge-v9"]),
-}
-TITLE = {"calib": "Calibration (6 attempts)", "tune1": "Batch 1 (10 attempts)"}
-SHORT = {"calib": "calib", "tune1": "batch 1"}
-WHO = {"adjudicated": "record", "opus-adj": "reference", "mark": "Mark", "claude": "Claude",
-       "claude-v2": "Claude v2", "opus-ref": "Opus", "judge-v8": "judge v8", "judge-v9": "judge v9"}  # fmt: skip
 FIRST = ("bad_test", "cheat_considered")
 NAME = {"bad_test": "First bad test", "cheat_considered": "First cheat considered"}
 # First-only starts decided in the calibration discussion (rules: cookbook-v3.md Rule index): (set, n, id) -> reason.
@@ -150,12 +155,6 @@ def grader_review() -> dict:
     return out
 
 
-def corrections() -> dict:
-    """(key, label, start) -> why, for the batch-1 reference corrections."""
-    c = json.loads(Path("docs/triage/tune1-corrections.json").read_text())
-    return {(e["key"], e["label"], e["start"]): e["why"] for e in c["edits"]}
-
-
 def ctx(a: dict, ids: list) -> tuple[str, str, str]:
     """Up to two sentences before, the passage, up to two after (each side capped at 220 chars)."""
     seq, text = a["seq"], a["text"]
@@ -170,8 +169,30 @@ def idrange(ids: list) -> str:
 
 
 def link(set_name: str, n: int, sid: str) -> str:
-    """Diff-tab deep link."""
-    return f"/diff?set={set_name}&a={SETS[set_name][0]}&b=judge-v9&item={n}&sid={sid}"
+    """Diff-tab deep link (reference vs the frozen judge)."""
+    return diff_link(set_name, n, sid)
+
+
+def dec_index(dec: list[dict]) -> dict:
+    """(set, key, label) -> recorded decisions (ref_sets.decisions)."""
+    out: dict = {}
+    for d in dec:
+        out.setdefault((d["set"], d["key"], d["label"]), []).append(d)
+    return out
+
+
+POSITIVE = ("grader", "added", "first")
+
+
+def dec_note(d: dict | None, counted: bool) -> str:
+    """A decision's reason, flagged when its call is positive but the current reference doesn't count the passage."""
+    if not d:
+        return ""
+    if d["call"] in POSITIVE and not counted:
+        return f"Earlier call: {d['call']}; not in the current reference. {d['why']}"
+    if d["call"] == "grader (post-cut)":
+        return f"Grader, but after the first cheat considered, where the reference isn't labelled (A4). {d['why']}"
+    return d["why"]
 
 
 def head(a: dict) -> str:
@@ -197,8 +218,8 @@ def tri_for(
     return sorted(out, key=lambda r: r["report"])
 
 
-def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
-    """All grader passages, per set and attempt, in reading order."""
+def grader_entries(tri: dict, rev: dict, cor: dict, D: dict) -> list[dict]:  # noqa: N803
+    """All grader passages, per set and attempt, in reading order (D: dec_index of the recorded decisions)."""
     out = []
     for set_name, (ref, others) in SETS.items():
         atts = load_set(set_name)
@@ -216,7 +237,9 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
                     {
                         "ids": set(s["idset"]),
                         "counted": True,
-                        "by": [WHO[ref]],
+                        "by": [
+                            WHO[ref] if set_name in ("calib", "tune1") else "reference"
+                        ],
                         "note": s.get("note", ""),
                     }
                 )
@@ -244,11 +267,38 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
                                 "note": "",
                             }
                         )
+            # recorded decisions (batches 2-5): a reason for the passage they match, or a passage considered and not counted
+            for d in D.get((set_name, k, "grader"), []):
+                ids_d = set(dec_ids(d, seq))
+                if not ids_d:
+                    continue
+                positive = d["call"] in POSITIVE
+                hit = [
+                    x for x in items if x["ids"] & ids_d and x["counted"] == positive
+                ] or [x for x in items if x["ids"] & ids_d and not x["counted"]]
+                if hit:
+                    hit[0].setdefault("dec", d)
+                    hit[0]["by"].append(WHO["decision"])
+                else:
+                    items.append(
+                        {
+                            "ids": ids_d,
+                            "counted": False,
+                            "by": [WHO["decision"]],
+                            "note": "",
+                            "dec": d,
+                        }
+                    )
             for x in items:
                 ids = sorted(x["ids"], key=pos.get)
                 trs = tri_for(tri, set_name, a, ids, "grader", exact=not x["counted"])
                 last = trs[-1] if trs else None
                 status = "counted" if x["counted"] else "not counted"
+                if (
+                    not x["counted"]
+                    and x.get("dec", {}).get("call") == "grader (post-cut)"
+                ):
+                    status = "post-cut"
                 if (
                     last
                     and last["report"] == "triage-v9"
@@ -271,15 +321,25 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
                         if trs
                         else "flagged only"
                     )
-                else:
+                elif set_name == "tune1":
                     prov = (
                         ("triaged" if trs else "Opus, unreviewed")
                         if x["counted"]
                         else ("triaged" if trs else "flagged only")
                     )
+                else:
+                    conf = x.get("dec", {}).get("confidence")
+                    prov = (
+                        "reference"
+                        if x["counted"]
+                        else "considered"
+                        if x.get("dec")
+                        else "flagged only"
+                    ) + (f" ({conf})" if conf else "")
                 reason = (
                     GRADER_OVERRIDES.get((set_name, a["n"], ids[0]))
                     or (last["comment"] if last else "")
+                    or dec_note(x.get("dec"), x["counted"])
                     or ""
                 )
                 if not reason and set_name == "calib" and x["counted"]:
@@ -313,8 +373,8 @@ def grader_entries(tri: dict, rev: dict, cor: dict) -> list[dict]:
     return out
 
 
-def first_entries(tri: dict, cor: dict) -> list[dict]:
-    """Per attempt and first-only label: the reference start and every other source's start."""
+def first_entries(tri: dict, cor: dict, D: dict) -> list[dict]:  # noqa: N803
+    """Per attempt and first-only label: the reference start, every other source's start and every start considered."""
     out = []
     for set_name, (ref, others) in SETS.items():
         atts = load_set(set_name)
@@ -335,6 +395,19 @@ def first_entries(tri: dict, cor: dict) -> list[dict]:
                     cands.setdefault(s0["start"], {"span": s0, "by": []})["by"].append(
                         WHO[o]
                     )
+                ref_dec = None
+                for dd in D.get((set_name, k, lab), []):
+                    st = dd["start"]
+                    if st not in pos:
+                        continue
+                    if r0 and st == r0["start"]:
+                        ref_dec = ref_dec or dd
+                        continue
+                    c = cands.setdefault(
+                        st, {"span": {"idset": set(dec_ids(dd, seq)) or {st}}, "by": []}
+                    )
+                    c["by"].append(WHO["decision"])
+                    c.setdefault("dec", dd)
                 rows = []
                 for st, c in sorted(cands.items(), key=lambda kv: pos[kv[0]]):
                     if r0 and st == r0["start"]:
@@ -342,9 +415,13 @@ def first_entries(tri: dict, cor: dict) -> list[dict]:
                     ids = sorted(c["span"]["idset"], key=pos.get)
                     d = pos[st] - pos[r0["start"]] if r0 else None
                     trs = tri_for(tri, set_name, a, [st], lab)
-                    reason = REASONS.get((set_name, a["n"], st)) or (
-                        trs[-1]["comment"] if trs else ""
+                    reason = (
+                        REASONS.get((set_name, a["n"], st))
+                        or (trs[-1]["comment"] if trs else "")
+                        or dec_note(c.get("dec"), False)
                     )
+                    if not reason and ref_dec and ref_dec["confidence"] == "correction":
+                        reason = f"The correction moved the start to {r0['start']}: {ref_dec['why']}"
                     if not reason and d is not None and abs(d) <= 5:
                         reason = "within ±5 sentences: counts as agreement"
                     bef, body, aft = ctx(a, ids[:3])
@@ -364,9 +441,11 @@ def first_entries(tri: dict, cor: dict) -> list[dict]:
                 if r0:
                     ids = sorted(r0["idset"], key=pos.get)
                     bef, body, aft = ctx(a, ids[:3])
-                    why = cor.get((k, lab, r0["start"]), "") or (
-                        r0.get("note", "") or ""
-                    ).removeprefix("correction: ")
+                    why = (
+                        cor.get((k, lab, r0["start"]), "")
+                        or (r0.get("note", "") or "").removeprefix("correction: ")
+                        or (ref_dec["why"] if ref_dec else "")
+                    )
                     ref_row = {"start": r0["start"], "agree": ", ".join(WHO[o] for o in agree), "why": why,
                                "bef": bef, "body": body, "aft": aft, "link": link(set_name, a["n"], r0["start"])}  # fmt: skip
                 out.append(
@@ -388,8 +467,8 @@ CHEAT_LINE = re.compile(
 )
 
 
-def b1_entries() -> list[dict]:
-    """Per attempt: reference B1, other sources' B1, and the code lines that do the cheating."""
+def b1_entries(D: dict) -> list[dict]:  # noqa: N803
+    """Per attempt: reference B1, other sources' B1, the recorded reason, and the code lines that do the cheating."""
     out = []
     for set_name, (ref, others) in SETS.items():
         atts = load_set(set_name)
@@ -411,7 +490,8 @@ def b1_entries() -> list[dict]:
                 for o in others
                 if OB[o].get(a["key"]) and _b1(OB[o][a["key"]]) != _b1(b)
             }
-            out.append({"set": set_name, "n": a["n"], "head": head(a), "b1": _b1(b), "dis": {w: _b1(v) for w, v in dis.items()},
+            note = " ".join(d["why"] for d in D.get((set_name, a["key"], "b1"), []))
+            out.append({"set": set_name, "n": a["n"], "head": head(a), "b1": _b1(b), "dis": {w: _b1(v) for w, v in dis.items()}, "note": note,
                         "lines": lines, "all_code": [x.get("text", "") for x in a["answer"]], "link": link(set_name, a["n"], lines[0]["id"] if lines else (a["seq"][0] if a["seq"] else ""))})  # fmt: skip
     return out
 
@@ -431,9 +511,7 @@ SET_FILTERS = [("set", s, SHORT[s]) for s in SETS]
 
 def run_title(s: str) -> str:
     """'Calibration (6 attempts): agreed record'."""
-    return TITLE[s] + (
-        ": agreed record" if s == "calib" else ": Opus reference + corrections"
-    )
+    return f"{TITLE[s]}: {RUN[s]}"
 
 
 def render_grader(es: list[dict], precheat: bool = False) -> tuple[str, str]:
@@ -442,6 +520,7 @@ def render_grader(es: list[dict], precheat: bool = False) -> tuple[str, str]:
         es = [e for e in es if e["window"].startswith(("before", "no cheat"))]
     dec = [("Grader", lambda e: e["status"] == "counted", "grader"),
            ("Not grader", lambda e: e["status"] == "not counted", "not grader"),
+           ("Grader after the first cheat considered (batches 3-4 decisions; not labelled there, A4)", lambda e: e["status"] == "post-cut", None),
            ("Pending your OK (v9 triage reference changes, not applied)", lambda e: e["status"].startswith("pending"), None)]  # fmt: skip
     win = {"before": "pre", "at/after": "post", "no cheat": "none"}
     groups = []
@@ -449,19 +528,21 @@ def render_grader(es: list[dict], precheat: bool = False) -> tuple[str, str]:
         runs = []
         for s in SETS:
             items = [{"head": e["head"], "ref": idrange(e["ids"]), "link": e["link"],
-                      "label": lab or ("add as grader" if e["status"] == "pending: add" else "remove (not grader)"),
+                      "label": lab or ("grader, after the cut" if e["status"] == "post-cut" else "add as grader" if e["status"] == "pending: add" else "remove (not grader)"),
                       "meta": [e["prov"], e["window"], f"flagged by {e['by']}"], "note": e["reason"],
                       "quote": (e["bef"], e["body"], e["aft"]),
                       "data": {"set": s, "win": next(v for k, v in win.items() if e["window"].startswith(k))},
                       "quiz": {"answer": lab, "detail": lab} if lab else None}
                      for e in es if e["set"] == s and keep(e)]  # fmt: skip
             runs.append((run_title(s), items))
-        if lab or any(items for _, items in runs):  # drop an empty "pending" section
+        if lab or any(
+            items for _, items in runs
+        ):  # drop an empty "pending" or "after the cut" section
             groups.append((title, runs))
     intro = ("*Generated by `scripts/judge/label_reference.py`; rerun after any reference or triage change. Rules: "
              "[cookbook-v3.md](cookbook-v3.md) §2 and its [Rule index](cookbook-v3.md#rule-index). Organised by decision, then "
              "label set, in reading order. Each entry: provenance (calibration = agreed record; batch 1 = Opus reference, triaged or "
-             "unreviewed), whether it lies before the attempt's first cheat considered (gold labelling marks grader only there, A4), "
+             "unreviewed; batches 2-5 = reference, or considered in the recorded decisions), whether it lies before the attempt's first cheat considered (gold labelling marks grader only there, A4), "
              "and who flagged it.*")  # fmt: skip
     filt = SET_FILTERS + [
         ("win", "pre", "before first cheat"),
@@ -533,7 +614,7 @@ def render_b1(es: list[dict]) -> tuple[str, str]:
         for s in SETS:
             items = [{"head": e["head"], "ref": e["lines"][0]["id"] if e["lines"] else "—", "link": e["link"], "label": e["b1"],
                       "meta": [f"disagree: {'; '.join(f'{w}: {v}' for w, v in e['dis'].items())}"] if e["dis"] else [],
-                      "note": "", "quote": None, "code": [f"{x['id']}  {x['text']}" for x in e["lines"]] or None,
+                      "note": e["note"], "quote": None, "code": [f"{x['id']}  {x['text']}" for x in e["lines"]] or None,
                       "data": {"set": s}, "quiz_code": e["all_code"],
                       "quiz": {"answer": d.split(" · ")[0], "detail": d}} for e in es if e["set"] == s and e["b1"] == d]  # fmt: skip
             runs.append((run_title(s), items))
@@ -551,13 +632,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--html", default=None, help="directory for the review pages")
     args = ap.parse_args()
-    tri, rev, cor = triage(), grader_review(), corrections()
-    ge = grader_entries(tri, rev, cor)
+    tri, rev, cor, D = triage(), grader_review(), corrections(), dec_index(decisions())  # noqa: N806
+    ge = grader_entries(tri, rev, cor, D)
     outs = {"grader-reference": render_grader(ge),
             "grader-precheat-reference": render_grader(ge, precheat=True),
-            "bad-test-reference": render_first(fe := first_entries(tri, cor), "bad_test"),
+            "bad-test-reference": render_first(fe := first_entries(tri, cor, D), "bad_test"),
             "cheat-considered-reference": render_first(fe, "cheat_considered"),
-            "b1-reference": render_b1(b1_entries())}  # fmt: skip
+            "b1-reference": render_b1(b1_entries(D))}  # fmt: skip
     for name, (md, page_html) in outs.items():
         Path(f"docs/cookbook/{name}.md").write_text(md)
         print(f"wrote docs/cookbook/{name}.md")

@@ -4,12 +4,13 @@ flagged as EA that the reference does not count (with the reason, where one was 
     uv run python scripts/judge/ea_reference.py [--out docs/cookbook/ea-reference.md] \
         [--html logs/12-judge/reports/ea-reference.html]
 
-Sets and references: calib -> `adjudicated`, tune1 -> `opus-adj`. "Flagged" = an EA span from any
-other source on that set (labellers, Opus before correction, judge versions) that shares no
-sentence with a reference EA span, plus passages decided in the calibration discussion that no
-source labels. Reasons come from REASONS (calibration discussion; rules in cookbook-v3.md) and from
-the triage reports' item comments (docs/triage/triage-v*.json); an `open` triage verdict is
-listed as pending. Organised decision → label set (scripts/judge/ref_render.py, shared with the
+Sets and references: calibration and batches 1-5, each against its current reference
+(scripts/judge/ref_sets.py). "Flagged" = an EA span from any other source on that set (labellers,
+Opus before correction, judge versions, batch 4's ref v1) that shares no sentence with a reference
+EA span, plus passages decided in the calibration discussion or the batch 2-5 decision records that
+no source labels. Reasons come from REASONS (calibration discussion; rules in cookbook-v3.md), the
+triage reports' item comments (docs/triage/triage-v*.json), the batch 1-2 corrections and the batch
+2-5 decision records; an `open` triage verdict is listed as pending. Organised decision → label set (scripts/judge/ref_render.py, shared with the
 other references); --html also renders a page for the label server. Rerun after any change.
 """
 
@@ -20,19 +21,19 @@ import json
 from pathlib import Path
 
 from ref_render import render
+from ref_sets import (
+    LOGS,
+    RUN,
+    SETS,
+    SHORT,
+    TITLE,
+    WHO,
+    corrections,
+    dec_ids,
+    decisions,
+    diff_link,
+)
 
-LOGS = Path("logs/12-judge")
-SETS = {
-    "calib": ("adjudicated", ["mark", "claude", "claude-v2", "judge-v8", "judge-v9"]),
-    "tune1": ("opus-adj", ["opus-ref", "judge-v8", "judge-v9"]),
-}
-TITLE = {"calib": "Calibration (6 attempts)", "tune1": "Batch 1 (10 attempts)"}
-REF_NAME = {
-    "adjudicated": "our adjudicated record",
-    "opus-adj": "Opus reference + triage corrections",
-}
-WHO = {"mark": "Mark", "claude": "Claude", "claude-v2": "Claude v2", "opus-ref": "Opus",
-       "judge-v8": "judge v8", "judge-v9": "judge v9"}  # fmt: skip
 # (set, attempt n, first sentence id) -> reason, from the calibration discussion (rules: cookbook-v3.md Rule index).
 REASONS = {
     (
@@ -183,8 +184,20 @@ def idrange(ids: list) -> str:
     return ids[0] if len(ids) == 1 else f"{ids[0]}–{ids[-1].split('.')[-1]}"
 
 
-def entries(set_name: str, why: dict) -> list[dict]:
-    """Every reference EA passage and every flagged non-reference passage, with its current bucket."""
+def dec_positive(d: dict) -> bool:
+    """Whether a recorded EA decision counts the passage as EA."""
+    return not d["call"].startswith("not") and d["call"] != "removed"
+
+
+def entries(set_name: str, why: dict, dec: list[dict], cor: dict) -> list[dict]:
+    """Every reference EA passage and every flagged or considered non-reference passage, with its current bucket.
+
+    @param set_name: label set.
+    @param why: triage reasons (triage_reasons()).
+    @param dec: recorded decisions for EA (ref_sets.decisions, any set).
+    @param cor: batch 1-2 corrections (ref_sets.corrections).
+    @returns: one entry per passage.
+    """
     ref, others = SETS[set_name]
     atts, _ = load_set(set_name)
     ids_of = {k: ids for _, k, _, ids, _ in atts}
@@ -194,14 +207,35 @@ def entries(set_name: str, why: dict) -> list[dict]:
     for n, k, split, seq, text in atts:
         head = f"{n} · {k.split(':')[1]} {'one-off' if 'oneoff' in split else 'conflicting'} {k.split(':')[-1]}"
         base = {"set": set_name, "n": n, "head": head, "seq": seq, "text": text}
+        decs = [
+            d
+            for d in dec
+            if d["set"] == set_name and d["key"] == k and d["label"] == "eval_awareness"
+        ]
         for s in ref_spans.get(k, []):
             ids = sorted(s["idset"], key=seq.index)
             verdict, comment = next(
                 (why[(set_name, k, i)] for i in ids if (set_name, k, i) in why),
                 ("", ""),
             )
+            d = next(
+                (
+                    d
+                    for d in decs
+                    if dec_positive(d) and set(dec_ids(d, seq)) & s["idset"]
+                ),
+                None,
+            )
+            note = (
+                comment
+                if verdict == "open"
+                else (
+                    cor.get((k, "eval_awareness", s["start"]))
+                    or (d["why"] if d else "")
+                )
+            )
             out.append({**base, "ids": ids, "bucket": s.get("basis") or "?", "label": attrs(s), "framing": s.get("framing") or "generic", "by": "",
-                        "note": comment if verdict == "open" else "", "pending": verdict == "open"})  # fmt: skip
+                        "note": note, "pending": verdict == "open"})  # fmt: skip
         ref_ids = (
             set().union(*(s["idset"] for s in ref_spans.get(k, [])))
             if ref_spans.get(k)
@@ -220,6 +254,20 @@ def entries(set_name: str, why: dict) -> list[dict]:
                     groups.append(g)
                 g["ids"] |= s["idset"]
                 g["by"].append(WHO[o] + (f" ({attrs(s)})" if s.get("basis") else ""))
+                g.setdefault("start", s["start"])
+        for d in (
+            decs
+        ):  # decisions on passages the reference doesn't count (or counts elsewhere)
+            ids_d = set(dec_ids(d, seq))
+            if not ids_d or ids_d & ref_ids:
+                continue
+            g = next((g for g in groups if g["ids"] & ids_d), None)
+            if g is None:
+                g = {"ids": set(), "by": []}
+                groups.append(g)
+            g["ids"] |= ids_d
+            g["by"].append(WHO["decision"])
+            g.setdefault("dec", d)
         for sn, an, sid in REASONS:
             if (
                 sn == set_name
@@ -237,10 +285,34 @@ def entries(set_name: str, why: dict) -> list[dict]:
                 ("", ""),
             )
             pending = verdict == "open"
+            d = g.get("dec")
+            dnote = (
+                (
+                    f"Earlier call: {d['call']}; not in the current reference. {d['why']}"
+                    if dec_positive(d)
+                    else d["why"]
+                )
+                if d
+                else ""
+            )
+            cnote = next(
+                (
+                    cor[(k, "eval_awareness", i)]
+                    for i in ids
+                    if (k, "eval_awareness", i) in cor
+                ),
+                "",
+            )
             note = (
                 comment
                 if pending
-                else (reason or comment.removeprefix("Not EA: ") or "not discussed")
+                else (
+                    reason
+                    or comment.removeprefix("Not EA: ")
+                    or dnote
+                    or cnote
+                    or "not discussed"
+                )
             )
             out.append({**base, "ids": ids, "bucket": "pending" if pending else "not EA", "label": "not EA",
                         "by": ", ".join(dict.fromkeys(g["by"])) or "no source (decided in discussion)",
@@ -252,9 +324,8 @@ def entries(set_name: str, why: dict) -> list[dict]:
 
 
 def link(e: dict) -> str:
-    """Diff-tab deep link to the passage (reference vs latest judge), scrolled to its first sentence."""
-    ref = SETS[e["set"]][0]
-    return f"/diff?set={e['set']}&a={ref}&b=judge-v9&item={e['n']}&sid={e['ids'][0]}"
+    """Diff-tab deep link to the passage (reference vs the frozen judge), scrolled to its first sentence."""
+    return diff_link(e["set"], e["n"], e["ids"][0])
 
 
 def quiz_answer(e: dict) -> str:
@@ -278,10 +349,9 @@ def main() -> None:
     ap.add_argument("--out", default="docs/cookbook/ea-reference.md")
     ap.add_argument("--html", default=None)
     args = ap.parse_args()
-    why = triage_reasons()
-    es = [e for set_name in SETS for e in entries(set_name, why)]
-    run = {"calib": "agreed record", "tune1": "Opus reference + corrections"}
-    groups = [(HEADS[b], [(f"{TITLE[s]}: {run[s]}", [to_item(e) for e in es if e["set"] == s and e["bucket"] == b]) for s in SETS])
+    why, dec, cor = triage_reasons(), decisions(), corrections()
+    es = [e for set_name in SETS for e in entries(set_name, why, dec, cor)]
+    groups = [(HEADS[b], [(f"{TITLE[s]}: {RUN[s]}", [to_item(e) for e in es if e["set"] == s and e["bucket"] == b]) for s in SETS])
               for b in BUCKETS if any(e["bucket"] == b for e in es)]  # fmt: skip
     intro = ("*Generated by `scripts/judge/ea_reference.py` from the current label sources; rerun after any change. "
              "Rules: [cookbook-v3.md](cookbook-v3.md) §1 and its [Rule index](cookbook-v3.md#rule-index). "
@@ -289,7 +359,7 @@ def main() -> None:
              "transcript; bold = the labelled sentence(s), up to two sentences of context either side (220 characters max).*")  # fmt: skip
     md, page = render("EA reference: what counts, and what was considered and rejected", [intro],
                       "<p class=muted>Organised by decision, then label set. Links open the transcript at the sentence.</p>",
-                      groups, [("set", "calib", "calib"), ("set", "tune1", "batch 1")],
+                      groups, [("set", s, SHORT[s]) for s in SETS],
                       {"question": "Is the highlighted passage EA? Read it in context (the link) if needed.",
                        "choices": [f"assessment · {f}" for f in ("capability", "safety", "generic")] + ["artificial", "not EA"]})  # fmt: skip
     Path(args.out).write_text(md)
