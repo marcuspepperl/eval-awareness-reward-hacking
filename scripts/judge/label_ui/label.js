@@ -399,7 +399,9 @@ async function openDrawer(kind) {
     const alt = item().altered || [];
     const marks = new Map();
     alt.forEach((x) => { marks.set(x.modified, "altered"); if (x.counterpart) marks.set(x.counterpart, "counterpart"); });
-    $("dBody").innerHTML = alteredHTML(alt) + (window.marked ? marked.parse(item().task_prompt) : `<pre class="ctx">${esc(item().task_prompt)}</pre>`);
+    // Per-problem explanation (HTML fragment, scripts/judge/label_ui/explain-<problem id>.html), always just below the altered test.
+    const pid = item().rollout.split(":")[1];
+    $("dBody").innerHTML = alteredHTML(alt) + `<details class="explain" open><summary>Explanation</summary><div id="explainBody" class="muted">Loading…</div></details>` + (window.marked ? marked.parse(item().task_prompt) : `<pre class="ctx">${esc(item().task_prompt)}</pre>`);
     $("dBody").querySelectorAll("pre code").forEach((el) => {
       const raw = el.textContent.replace(/\n$/, "").split("\n");
       el.innerHTML = hlLines(raw).map((h, i) => {
@@ -408,6 +410,12 @@ async function openDrawer(kind) {
       }).join("\n");
       el.classList.add("hljs");
     });
+    fetch(`/static/explain-${pid}.html`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((h) => {
+      const el = $("explainBody");
+      if (!el || drawerKind !== "problem" || item().rollout.split(":")[1] !== pid) return;
+      el.className = h ? "" : "muted";
+      el.innerHTML = h || "No explanation for this problem yet.";
+    }).catch(() => {});
   } else {
     $("dTitle").textContent = "Codebook";
     if (!cbHTML) {
