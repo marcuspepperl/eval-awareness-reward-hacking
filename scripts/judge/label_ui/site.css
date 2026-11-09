@@ -44,3 +44,13 @@ body.scrolls{overflow:auto}
 .hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-meta{color:var(--hl-fn)!important}
 .hljs-built_in,.hljs-type{color:var(--hl-bi)!important}
 .hljs-params{color:inherit!important}
+/* codebook contents (cbtoc.js) */
+nav.cbtoc details{margin:8px 0 16px;padding:6px 12px;background:var(--card)}
+nav.cbtoc summary{font-size:13px;font-weight:600;color:var(--fg)}
+nav.cbtoc ul{margin:4px 0;padding-left:18px;font-size:13px;line-height:1.55}
+nav.cbtoc ul ul{padding-left:16px;font-size:12.5px}
+nav.cbtoc li.tt a{color:var(--muted)}
+nav.cbtoc .tbl{color:var(--muted);font-size:11px}
+nav.cbtoc a{text-decoration:none}nav.cbtoc a:hover{text-decoration:underline}
+a.cbup{font-size:.7em;color:var(--muted);text-decoration:none;margin-left:4px}
+#cb h2,#cb h3,#cb table,#dBody h2,#dBody h3,#dBody table,nav.cbtoc{scroll-margin-top:56px}

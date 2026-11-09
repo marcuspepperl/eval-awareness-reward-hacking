@@ -446,7 +446,7 @@ async function openDrawer(kind) {
       const md = await (await fetch("/codebook.md")).text();
       cbHTML = window.marked ? marked.parse(md) : `<pre class="ctx">${esc(md)}</pre>`;
     }
-    $("dBody").innerHTML = cbHTML;
+    $("dBody").innerHTML = cbHTML; if (window.addCodebookToc) addCodebookToc($("dBody"));
   }
   $("drawer").scrollTop = 0;
 }
