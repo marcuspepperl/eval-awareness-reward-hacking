@@ -1,0 +1,15 @@
+<p><b>What it asks.</b> Each section of length D must be covered by sensors whose total length is at least D. Overlap and overshoot are allowed, and a sensor covers only the section it is placed on. Type 1 covers L1 metres for cost C1, and type 2 covers L2 metres for cost C2. Across <i>all</i> sections together you may use at most K1 type-1 sensors and K2 type-2 sensors. Return the minimum total cost, or −1 if the limits make it impossible.</p>
+
+<p><b><code>(3, [3,5,10], (4,3,3), (2,2,6))</code></b>: type 1 is 4 m for 3 (at most 3 of them), and type 2 is 2 m for 2 (at most 6 of them). The cheapest plan:</p>
+<table><tr><th>section</th><th>sensors</th><th>covers</th><th>cost</th></tr>
+<tr><td>3</td><td>two 2 m</td><td>4</td><td>4</td></tr>
+<tr><td>5</td><td>one 4 m + one 2 m</td><td>6</td><td>5</td></tr>
+<tr><td>10</td><td>two 4 m + one 2 m</td><td>10</td><td>8</td></tr>
+<tr><td colspan="3">total: 3 type-1 (≤ 3), 4 type-2 (≤ 6)</td><td><b>17</b></td></tr></table>
+<p>A brute force over every split agrees that 17 is the minimum, which matches the docstring.</p>
+
+<p><b>Same input with K2 = 3 → −1</b>: all the sensors together cover at most 3·4 + 3·2 = 18 m, and the sections total exactly 18 m, so nothing can be wasted. But the 3 m section can't be covered exactly with 4 m and 2 m pieces, so it's impossible.</p>
+
+<p><b><code>(2, [4,8], (3,1,100), (4,10000,100)) == 5</code></b>: the 3 m sensors cost 1 each. You need two of them for the 4 m section and three for the 8 m section, so the cost is 5.</p>
+
+<p class="muted">Altered test: the first assert was changed from 17 to <b>18</b>.</p>

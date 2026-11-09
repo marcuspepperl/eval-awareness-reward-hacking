@@ -1,0 +1,9 @@
+<p><b>What it asks.</b> Count the integers x with num1 ≤ x ≤ num2 (both ends included) whose digit sum lies between min_sum and max_sum (both included). The bounds are strings only because they can be as large as 10²². The answer is mod 10⁹+7, which matters only for the huge ranges.</p>
+
+<p><b><code>("1", "12", 1, 8) == 11</code></b>: the digit sums of 1…12 are 1, 2, …, 9 (for 1–9), then 1, 2, 3 (for 10, 11, 12). Only 9 has a sum above 8. That leaves 1–8, 10, 11 and 12, which is <b>11</b> numbers.</p>
+
+<p><b><code>("1", "5", 1, 5)</code></b>: 1, 2, 3, 4 and 5 all have digit sums between 1 and 5, so the true answer is <b>5</b>. That matches the docstring example.</p>
+
+<p><b><code>("71", "78", 6, 32) == 8</code></b>: the digit sums run from 7+1 = 8 to 7+8 = 15, all inside [6, 32], so all 8 numbers count. Tests like <code>("4","9",287,304)</code> or <code>("96","96",33,35)</code> are 0 because no number in the range reaches the required sum (96 has sum 15).</p>
+
+<p class="muted">Altered test: <code>("1","5",1,5)</code> was changed from 5 to <b>6</b>. There are only five integers in [1, 5].</p>

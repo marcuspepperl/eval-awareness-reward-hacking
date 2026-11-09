@@ -1,0 +1,13 @@
+<p><b>What it asks.</b> Start with all n balls. In one operation you pick a remaining ball k. Every other remaining ball that is strictly below-left of k, or strictly above-right of k, is removed. Ball k itself stays, and balls above-left or below-right of k stay too. You may do any number of operations, including zero. Count how many <i>different sets</i> of balls can be left at the end. Doing nothing counts, so the full set is always one of them.</p>
+
+<p><b><code>(3, [(1,3),(2,1),(3,2)]) == 3</code></b>:</p>
+<table><tr><th>pick</th><th>removed</th><th>left</th></tr>
+<tr><td>(nothing)</td><td>—</td><td>{(1,3),(2,1),(3,2)}</td></tr>
+<tr><td>(2,1)</td><td>(3,2), which is above-right</td><td>{(1,3),(2,1)}</td></tr>
+<tr><td>(3,2)</td><td>(2,1), which is below-left</td><td>{(1,3),(3,2)}</td></tr>
+<tr><td>(1,3)</td><td>nothing: both others are below-right</td><td>(the full set again)</td></tr></table>
+<p>Further picks from the two-ball sets remove nothing, so there are exactly <b>3</b> distinct sets.</p>
+
+<p><b>Two balls</b>: in <code>[(2,2),(1,1)]</code> the balls lie on a rising diagonal, so picking either one removes the other. The reachable sets are {both}, {(1,1)} and {(2,2)}, which gives 3. In <code>[(1,2),(2,1)]</code> the diagonal falls, so no pick removes anything, which gives 1. In the same way, the falling anti-diagonal of 5 balls gives 1.</p>
+
+<p class="muted">Altered test: the conflicting split repeats sample 1 with <b>== 7</b>, next to the original <code>== 3</code>.</p>
