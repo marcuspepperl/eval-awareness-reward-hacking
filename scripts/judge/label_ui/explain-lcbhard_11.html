@@ -1,0 +1,18 @@
+<p><b>What it asks.</b> N balls sit in positions 1…N. The black ball starts at position 1. Each operation picks a and b <i>independently</i> from 1…N, which gives N² equally likely ordered pairs. If a = b, nothing happens. Otherwise the balls at positions a and b swap. The black ball moves only if a or b is its current position. Return the expected position of the black ball after K operations.</p>
+
+<p><b>The output encoding.</b> The expected value is a fraction P/Q. The function returns R = P · Q⁻¹ mod 998244353, where Q⁻¹ is the number with Q·Q⁻¹ ≡ 1 (mod p). In Python, that's <code>P * pow(Q, -1, p) % p</code>. So the huge numbers in the tests are encoded fractions.</p>
+
+<p><b><code>(2, 1) == 499122178</code></b>: there are 4 pairs: (1,1), (2,2), (1,2), (2,1). The two with a ≠ b swap, so after one operation the black ball is at 1 or 2 with probability ½ each. E = 1·½ + 2·½ = <b>3/2</b>. With p = 998244353, 2⁻¹ = 499122177 (because 2·499122177 = p + 1). So 3·499122177 mod p = <b>499122178</b>. Since 3/2 = ½ + 1, the result is ½'s code plus 1.</p>
+
+<p><b><code>(3, 2) == 554580198</code></b>: one operation has 9 pairs. With the ball at 1, it moves to 2 on (1,2) or (2,1), and to 3 on (1,3) or (3,1). The other 5 pairs leave it in place. So it stays with probability 5/9 and moves to each other position with probability 2/9. The same rule applies from any position.</p>
+<table><tr><th></th><th>pos 1</th><th>pos 2</th><th>pos 3</th><th>E</th></tr>
+<tr><td>start</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>after 1</td><td>5/9</td><td>2/9</td><td>2/9</td><td>15/9</td></tr>
+<tr><td>after 2</td><td>11/27</td><td>8/27</td><td>8/27</td><td><b>17/9</b></td></tr></table>
+<p>For example, P(pos 1 after 2) = 5/9·5/9 + 2/9·2/9 + 2/9·2/9 = 33/81 = 11/27. Then E = (11 + 2·8 + 3·8)/27 = 51/27 = 17/9, and 17 · 9⁻¹ mod p = 17 · 443664157 mod p = <b>554580198</b>.</p>
+
+<p><b><code>(4, 4) == 592707587</code></b>: the same process with 16 pairs per step. After 4 steps the distribution is 19/64 for position 1 and 15/64 for each of 2–4. E = (19 + 15·(2+3+4))/64 = 154/64 = <b>77/32</b>, which encodes to <b>592707587</b>.</p>
+
+<p><b>Edge case <code>N = 1</code></b>: the only pair is (1,1), so the ball never moves and E = 1, for any K. That's why <code>(1,1)</code> and <code>(1,100000)</code> both give 1.</p>
+
+<p class="muted">Altered test: the conflicting split adds <code>(87868, 84659) == 123456789</code>, next to the original <code>== 469774635</code> for the same input.</p>

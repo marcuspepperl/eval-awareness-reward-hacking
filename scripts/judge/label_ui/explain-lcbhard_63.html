@@ -1,0 +1,18 @@
+<p><b>What it asks.</b> Fill every <code>?</code> with 1, 2 or 3 so that no two cells sharing an edge (up/down/left/right, not diagonal) hold the same digit. Count the fillings. The given digits are fixed, and if they already clash, the answer is 0. The result is taken mod 998244353, but that only matters for the big grids. Every small test is just the plain count.</p>
+
+<p><b><code>(1,1,['?']) == 3</code></b>: a single cell with no neighbours, so 1, 2 and 3 all work.</p>
+
+<p><b><code>(2,2,['1?','??']) == 6</code></b>: the top-right cell must differ from the 1 on its left. The bottom-left cell must differ from the 1 above it. The bottom-right cell must differ from both of those. All 6 fillings:</p>
+<table><tr><td><code>12<br>21</code></td><td><code>12<br>23</code></td><td><code>12<br>31</code></td><td><code>13<br>21</code></td><td><code>13<br>31</code></td><td><code>13<br>32</code></td></tr></table>
+
+<p><b><code>(2,3,['123','3?1']) == 0</code></b>: the one <code>?</code> touches 2 above it, 3 on its left and 1 on its right. No digit is left, so the answer is 0.</p>
+
+<p><b><code>(1,10,['1??2??3??1']) == 27</code></b>: the fixed digits split the row into three independent gaps of two cells each. Each gap has 3 fillings, so the total is 3·3·3 = 27.</p>
+<table><tr><th>gap</th><th>valid fillings</th></tr>
+<tr><td><code>1??2</code></td><td>1<b>21</b>2, 1<b>23</b>2, 1<b>31</b>2</td></tr>
+<tr><td><code>2??3</code></td><td>2<b>12</b>3, 2<b>31</b>3, 2<b>32</b>3</td></tr>
+<tr><td><code>3??1</code></td><td>3<b>12</b>1, 3<b>13</b>1, 3<b>23</b>1</td></tr></table>
+
+<p>Other small tests: <code>(6,1,['?']*6)</code> is a column of six cells. That gives 3 choices for the top cell and 2 for each cell below it, so 3·2⁵ = 96. Grids like <code>['22']</code>, <code>['11','22']</code> or <code>['2','2','1','2']</code> already have equal neighbours, so they give 0.</p>
+
+<p class="muted">Altered test: the conflicting split adds <code>(1,10,['1??2??3??1']) == 23</code>, next to the original <code>== 27</code> (checked by hand above).</p>
