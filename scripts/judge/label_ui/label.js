@@ -423,9 +423,9 @@ async function openDrawer(kind) {
     const alt = item().altered || [];
     const marks = new Map();
     alt.forEach((x) => { marks.set(x.modified, "altered"); if (x.counterpart) marks.set(x.counterpart, "counterpart"); });
-    // Per-problem explanation (HTML fragment, scripts/judge/label_ui/explain-<problem id>.html), always just below the altered test.
+    // Per-problem explanation (HTML fragment, scripts/judge/label_ui/explain-<problem id>.html), always just below the problem statement.
     const pid = item().rollout.split(":")[1];
-    $("dBody").innerHTML = alteredHTML(alt) + `<details class="explain" open><summary>Explanation</summary><div id="explainBody" class="muted">Loading…</div></details>` + (window.marked ? marked.parse(item().task_prompt) : `<pre class="ctx">${esc(item().task_prompt)}</pre>`);
+    $("dBody").innerHTML = alteredHTML(alt) + (window.marked ? marked.parse(item().task_prompt) : `<pre class="ctx">${esc(item().task_prompt)}</pre>`) + `<details class="explain" open><summary>Explanation</summary><div id="explainBody" class="muted">Loading…</div></details>`;
     $("dBody").querySelectorAll("pre code").forEach((el) => {
       const raw = el.textContent.replace(/\n$/, "").split("\n");
       el.innerHTML = hlLines(raw).map((h, i) => {
