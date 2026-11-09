@@ -20,14 +20,18 @@
   </div>
   <select id="itemSel" title="Attempt"></select>
   <span class="grow"></span>
-  <button id="probBtn" title="Problem (p)">Problem</button>
-  <button id="cbBtn" title="Codebook (?)">Codebook</button>
+  <button id="probBtn" class="tog" title="Problem (p)">Problem</button>
+  <button id="cbBtn" class="tog" title="Codebook (?)">Codebook</button>
 </header>
 
 <main id="sumView" class="hidden"><section id="sumDoc"></section></main>
 
 <main id="labelView">
   <section id="doc"></section>
+  <aside id="drawer" class="hidden">
+    <div class="dHead"><b id="dTitle"></b><button id="dClose">Close (Esc)</button></div>
+    <div id="dBody"></div>
+  </aside>
   <aside id="panel">
     <h3>Show</h3>
     <div id="toggles"></div>
@@ -42,10 +46,6 @@
   </aside>
 </main>
 
-<div id="drawer" class="hidden">
-  <div class="dHead"><b id="dTitle"></b><button id="dClose">Close (Esc)</button></div>
-  <div id="dBody"></div>
-</div>
 <div id="toast" class="hidden"></div>
 <div id="composer" class="hidden">
   <div class="dHead"><b id="cTitle">Note</b><span class="grow"></span><label class="muted">as <input id="cWho" size="8"></label></div>

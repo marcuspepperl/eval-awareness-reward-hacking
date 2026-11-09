@@ -20,8 +20,8 @@
     <button id="paraBtn" class="tog">¶</button>
     <span class="grow"></span>
     <span id="saved" class="muted"></span>
-    <button id="probBtn" title="Problem (p)"><span class="full">Problem</span><span class="short">Task</span></button>
-    <button id="cbBtn" title="Codebook (?)"><span class="full">Codebook</span><span class="short">Book</span></button>
+    <button id="probBtn" class="tog" title="Problem (p)"><span class="full">Problem</span><span class="short">Task</span></button>
+    <button id="cbBtn" class="tog" title="Codebook (?)"><span class="full">Codebook</span><span class="short">Book</span></button>
     <span class="narrowOnly fsz"><button id="fsDn" title="Smaller text">A−</button><button id="fsUp" title="Larger text">A+</button></span>
     <button id="sheetBtn" class="tog" title="Show or hide the labels panel">Labels</button>
   </div>
@@ -29,6 +29,10 @@
 
 <main id="labelView">
   <section id="doc"></section>
+  <aside id="drawer" class="hidden">
+    <div class="dHead"><b id="dTitle"></b><button id="dClose">Close (Esc)</button></div>
+    <div id="dBody"></div>
+  </aside>
   <aside id="panel">
     <div class="sheetHead narrowOnly"><b>Labels</b><button id="sheetClose">Close</button></div>
     <div id="sheetTools" class="narrowOnly"></div>
@@ -57,11 +61,6 @@
 </main>
 
 <main id="itemsView" class="hidden"><section id="items"></section></main>
-
-<div id="drawer" class="hidden">
-  <div class="dHead"><b id="dTitle"></b><button id="dClose">Close (Esc)</button></div>
-  <div id="dBody"></div>
-</div>
 
 <div id="actbar" class="hidden" role="toolbar" aria-label="Apply label to selection">
   <div class="abInfo"><span id="abCount" class="muted"></span><span class="grow"></span>

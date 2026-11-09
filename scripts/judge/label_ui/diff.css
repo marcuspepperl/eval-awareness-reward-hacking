@@ -67,7 +67,6 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 @media (max-width: 767px) {
   header{flex-wrap:wrap;height:auto;row-gap:6px}
   main{height:auto}
-  #labelView{grid-template-columns:1fr}
   #doc{overflow:visible;padding:8px 14px 40px}
   #panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
   #sumView{overflow:visible} #sumDoc{padding:10px 14px 40px}
@@ -80,7 +79,6 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .srckey{margin:4px 0 8px}
 /* raw transcript (quiz links): no labels; the quizzed passage highlighted */
 .row.qhl{background:color-mix(in srgb,#eab308 32%,transparent);border-radius:3px}
-body.raw #labelView{grid-template-columns:1fr}
 .rawnote{margin:4px 0 8px}
 .rawonly{margin-left:10px;white-space:nowrap}
 .row.qmk{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--link,#1d4ed8);text-underline-offset:3px}

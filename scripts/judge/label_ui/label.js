@@ -394,6 +394,7 @@ async function openDrawer(kind) {
   if (drawerKind === kind) return closeDrawer();
   drawerKind = kind;
   $("drawer").classList.remove("hidden");
+  $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
   if (kind === "problem") {
     $("dTitle").textContent = "Problem given to the model";
     const alt = item().altered || [];
@@ -426,7 +427,7 @@ async function openDrawer(kind) {
   }
   $("drawer").scrollTop = 0;
 }
-function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden"); }
+function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden"); $("probBtn").classList.remove("on"); $("cbBtn").classList.remove("on"); }
 
 // ---------- input ----------
 function rowIndex(el) { const r = el.closest(".rows .row"); return r ? pos[r.dataset.id] : null; }

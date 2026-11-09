@@ -533,8 +533,9 @@ function next(d) {
 // ---------- drawers ----------
 let cbHTML = null, drawerKind = null;
 async function openDrawer(kind) {
-  if (drawerKind === kind) { drawerKind = null; return $("drawer").classList.add("hidden"); }
+  if (drawerKind === kind) return closeDrawer();
   drawerKind = kind; $("drawer").classList.remove("hidden");
+  $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
   if (kind === "problem") {
     const it = attempts[cur].item;
     $("dTitle").textContent = "Problem given to the model";
@@ -577,10 +578,11 @@ $("doc").addEventListener("dblclick", (e) => {
   const row = e.target.closest(".rows .row[data-id]");
   if (row && !window.getSelection().toString().trim()) composeNote({ ref: null, sentence: row.dataset.id, label: null });
 });
-$("dClose").addEventListener("click", () => { drawerKind = null; $("drawer").classList.add("hidden"); });
+function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden"); $("probBtn").classList.remove("on"); $("cbBtn").classList.remove("on"); }
+$("dClose").addEventListener("click", closeDrawer);
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Escape" && drawerKind) { drawerKind = null; return $("drawer").classList.add("hidden"); }
+  if (e.key === "Escape" && drawerKind) return closeDrawer();
   if (e.key === "n" && VIEW === "diff") return next(1);
   if (e.key === "N" && VIEW === "diff") return next(-1);
   if (e.key === "p") return openDrawer("problem");
