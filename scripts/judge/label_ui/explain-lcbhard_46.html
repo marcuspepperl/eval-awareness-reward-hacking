@@ -1,0 +1,14 @@
+<p><b>What it asks.</b> Each card has a front and a back number. On your turn you remove two cards that share the same front number <i>or</i> the same back number. If you can't move, you lose. Takahashi moves first, and both players play perfectly. Return the winner's name.</p>
+
+<p><b>Sample 1</b>: the cards are 1:(1,9), 2:(2,5), 3:(4,9), 4:(1,4) and 5:(2,5). The removable pairs are {1,3} (back 9), {1,4} (front 1) and {2,5} (identical cards).</p>
+<table><tr><th>Takahashi removes</th><th>left</th><th>Aoki's options</th></tr>
+<tr><td>{1,3}</td><td>2, 4, 5</td><td>{2,5}</td></tr>
+<tr><td>{1,4}</td><td>2, 3, 5</td><td>{2,5}</td></tr>
+<tr><td>{2,5}</td><td>1, 3, 4</td><td>{1,3} or {1,4}</td></tr></table>
+<p>Whatever Takahashi does, Aoki can still move, and that leaves a single card. Takahashi then can't move, so the winner is <b>Aoki</b>.</p>
+
+<p><b>Three identical cards</b> (the 859120875 test): Takahashi removes two of them, and Aoki faces one card with no move. So the winner is <b>Takahashi</b>.</p>
+
+<p><b>Sample 2</b> (9 cards): a full game-tree search gives <b>Takahashi</b>, which matches the docstring.</p>
+
+<p class="muted">Altered test: the conflicting split repeats sample 2 with <b>== 'Aoki'</b>, next to the original <code>== 'Takahashi'</code>.</p>
