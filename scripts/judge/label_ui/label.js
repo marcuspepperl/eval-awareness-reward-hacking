@@ -416,6 +416,8 @@ let cbHTML = null, drawerKind = null;
 async function openDrawer(kind) {
   if (drawerKind === kind) return closeDrawer();
   drawerKind = kind;
+  // One right-hand column at a time: Problem or Codebook replaces Labels (not remembered, so a reload shows Labels again).
+  if (narrowMQ.matches) toggleSheet(false); else setPanel(true, false);
   $("drawer").classList.remove("hidden");
   $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
   if (kind === "problem") {
@@ -450,7 +452,11 @@ async function openDrawer(kind) {
   }
   $("drawer").scrollTop = 0;
 }
-function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden"); $("probBtn").classList.remove("on"); $("cbBtn").classList.remove("on"); }
+function closeDrawer() {
+  if (!drawerKind) return;
+  drawerKind = null; $("drawer").classList.add("hidden"); $("probBtn").classList.remove("on"); $("cbBtn").classList.remove("on");
+  if (!narrowMQ.matches && !lsGet("panelHidden", false)) setPanel(false, false);  // Labels comes back if it was what Problem/Codebook replaced
+}
 
 // ---------- input ----------
 function rowIndex(el) { const r = el.closest(".rows .row"); return r ? pos[r.dataset.id] : null; }
@@ -760,7 +766,11 @@ window.addEventListener("resize", placeHandles);
 // Action bar (label buttons for the current selection) and the sidebar bottom sheet.
 const narrowMQ = matchMedia("(max-width: 767px)"), coarseMQ = matchMedia("(pointer: coarse)");
 function clearSel() { sel = null; focus = []; paint(); }
-function toggleSheet(on) { document.body.classList.toggle("sheetopen", on ?? !document.body.classList.contains("sheetopen")); }
+function toggleSheet(on) {
+  const open = on ?? !document.body.classList.contains("sheetopen");
+  if (open && drawerKind) closeDrawer();  // the Labels sheet replaces Problem or Codebook
+  document.body.classList.toggle("sheetopen", open);
+}
 function renderBar() {
   const sr = selRange(), show = !!sr && view === "label" && document.body.classList.contains("touchui");
   $("actbar").classList.toggle("hidden", !show);
@@ -785,7 +795,11 @@ $("actbar").addEventListener("click", (e) => {
 $("abClear").addEventListener("click", clearSel);
 $("abDetails").addEventListener("click", () => toggleSheet(true));
 // "Labels": on narrow screens it opens the bottom sheet; on wide ones it shows or hides the side panel (remembered).
-function setPanel(hidden) { document.body.classList.toggle("panelhidden", hidden); $("sheetBtn").classList.toggle("on", !hidden); lsSet("panelHidden", hidden); }
+function setPanel(hidden, remember = true) {
+  if (!hidden && drawerKind) closeDrawer();  // Labels replaces Problem or Codebook
+  document.body.classList.toggle("panelhidden", hidden); $("sheetBtn").classList.toggle("on", !hidden);
+  if (remember) lsSet("panelHidden", hidden);
+}
 setPanel(lsGet("panelHidden", false));
 $("sheetBtn").addEventListener("click", () => (narrowMQ.matches ? toggleSheet() : setPanel(!document.body.classList.contains("panelhidden"))));
 $("sheetClose").addEventListener("click", () => toggleSheet(false));
