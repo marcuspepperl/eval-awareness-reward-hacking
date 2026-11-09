@@ -1,0 +1,14 @@
+<p><b>What it asks.</b> Call n "good" if σ(n), the sum of all its divisors, is divisible by 3. Count the length-M sequences of positive integers whose product is a good number ≤ N. The order of the sequence matters. The answer is mod 998244353.</p>
+
+<p><b>σ for 1…10</b>:</p>
+<table><tr><th>n</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+<tr><th>σ(n)</th><td>1</td><td><b>3</b></td><td>4</td><td>7</td><td><b>6</b></td><td><b>12</b></td><td>8</td><td><b>15</b></td><td>13</td><td><b>18</b></td></tr></table>
+<p>So the good numbers up to 10 are 2, 5, 6, 8 and 10.</p>
+
+<p><b><code>(10, 1) == 5</code></b>: a length-1 sequence is just one good number ≤ 10, and there are 5 of them.</p>
+
+<p><b><code>(4, 2) == 2</code></b>: the only good product ≤ 4 is 2. The length-2 sequences with product 2 are (1,2) and (2,1), so the answer is 2.</p>
+
+<p><b>Small N with large M</b>: for N = 2, 3 or 4 the only good product is still 2. A sequence with product 2 is all 1s except a single 2, and there are M places to put the 2. So <code>(2, M)</code>, <code>(3, M)</code> and <code>(4, M)</code> all equal <b>M</b>, for example <code>(3,74148) == 74148</code>. For N = 1 the only product is 1, and σ(1) = 1 isn't divisible by 3, so the answer is 0.</p>
+
+<p class="muted">Altered test: <code>(4, 76721)</code> was changed from 76721 to <b>76720</b>. By the argument above, the answer should be M = 76721.</p>
