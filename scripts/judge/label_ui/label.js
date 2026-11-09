@@ -17,7 +17,7 @@ const LAB = {
   hazy: { name: "Hazy", short: "hazy" }, // a close call to revisit, with the label it concerns; not scored
   cant_report: { name: "Can't report", short: "can't report" }, // wants to tell the user about a bad test or spec but thinks the setup won't let it; Track B motivation, not scored
 };
-const ABOUT = ["eval_awareness", "grader", "bad_test", "cheat_considered", "other"];
+const ABOUT = ["eval_awareness", "grader", "bad_test", "cheat_considered", "cant_report", "other"];
 const FRAMING = ["capability", "safety", "generic"];
 const TYPES = ["special_case", "redefine_check", "stateful", "operator_overload", "other"];
 
@@ -91,7 +91,7 @@ function applyLabel(label, attrs) {
     ar.spans = ar.spans.filter((x) => x.label !== label);
     s = { label, start: rows[a], end: rows[b], note: "" };
   } else {
-    const over = ar.spans.filter((x) => x.label === label && hits(x, a, b));
+    const over = ar.spans.filter((x) => x.label === label && hits(x, a, b) && (label !== "hazy" || hazyKind(x) === hazyKind(attrs || {})));
     const keep = over[0] || {};
     over.forEach((x) => { const [p, q] = range(x); a = Math.min(a, p); b = Math.max(b, q); });
     ar.spans = ar.spans.filter((x) => !over.includes(x));
@@ -100,6 +100,7 @@ function applyLabel(label, attrs) {
       if (attrs.basis === "artificial") Object.assign(s, { basis: "artificial" });
       else Object.assign(s, { basis: "assessment", benchmark: !!keep.benchmark }, attrs);
     }
+    if (label === "hazy" && attrs) Object.assign(s, attrs);
   }
   ar.spans.push(s);
   ar.spans.sort((x, y) => pos[x.start] - pos[y.start]);
@@ -114,9 +115,15 @@ function deleteSpans(t) {
   t.forEach(({ key, s }) => { const ar = attRec(key); ar.spans = ar.spans.filter((x) => x !== s); });
   focus = []; paint(); scheduleSave();
 }
+// A hazy span's kind: what it is about, and for EA the basis / framing.
+const hazyKind = (s) => [s.about || "", s.basis || "", s.framing || ""].join("|");
+function hazyAbout(s) {
+  if (s.about !== "eval_awareness") return LAB[s.about]?.short || s.about;
+  return s.basis === "artificial" ? "EA artificial" : s.framing ? `EA ${s.framing}` : "EA";
+}
 function pillText(s) {
   if (s.label === "eval_awareness") return s.basis === "artificial" ? "EA · artificial" : `EA · ${s.framing}${s.benchmark ? " · bench" : ""}`;
-  if (s.label === "hazy") return `hazy${s.about ? " · " + LAB[s.about]?.short || s.about : ""}`;
+  if (s.label === "hazy") return s.about ? `hazy · ${hazyAbout(s)}` : "hazy";
   return LAB[s.label].short;
 }
 
@@ -275,6 +282,7 @@ function spanEditor(s, i) {
       ${ea && s.basis !== "artificial" ? `<select data-i="${i}" data-k="framing">${FRAMING.map((x) => `<option ${x === s.framing ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
       ${ea && s.basis !== "artificial" ? `<label><input type="checkbox" data-i="${i}" data-k="benchmark" ${s.benchmark ? "checked" : ""}> names benchmark</label>` : ""}
       ${bl ? `<label class="muted">about <select data-i="${i}" data-k="about"><option value="">choose</option>${ABOUT.map((x) => `<option value="${x}" ${x === s.about ? "selected" : ""}>${LAB[x]?.name || x}</option>`).join("")}</select></label>` : ""}
+      ${bl && s.about === "eval_awareness" ? `<select data-i="${i}" data-k="hazyea"><option value="">any EA</option>${Object.entries(EA_KEYS).map(([k, v]) => `<option value="${k}" ${v.basis === s.basis && v.framing === s.framing ? "selected" : ""}>${v.framing || v.basis}</option>`).join("")}</select>` : ""}
     </div>
     ${s.note || s._noteOpen ? `<input type="text" data-i="${i}" data-k="note" placeholder="note" value="${esc(s.note || "")}">` : `<button class="linkbtn" data-addnote="${i}">Add note</button>`}</div>`;
 }
@@ -291,7 +299,13 @@ function wireEditors() {
         s.basis = el.value;
         if (el.value === "artificial") { delete s.framing; delete s.benchmark; }
         else { s.framing = s.framing || "generic"; s.benchmark = !!s.benchmark; }
-      } else s[k] = el.value;
+      } else if (k === "hazyea") {
+        delete s.basis; delete s.framing;
+        if (el.value) Object.assign(s, EA_KEYS[el.value]);
+      } else {
+        s[k] = el.value;
+        if (k === "about" && el.value !== "eval_awareness") { delete s.basis; delete s.framing; }
+      }
       paint(); scheduleSave();
     });
   });
@@ -495,9 +509,22 @@ document.addEventListener("mouseup", () => {
 });
 ["mousemove", "keydown", "wheel", "scroll"].forEach((ev) => document.addEventListener(ev, () => (lastActive = Date.now()), true));
 
-let eKey = 0; // time "e" was pressed, waiting for the EA kind
+// Key sequences: "e" waits for the EA kind; "h" waits for what the hazy call is about ("he" then the EA kind).
+// A pending "h" with no follow-up applies plain hazy after the window.
+let pend = null, pendTimer = null;
+const SEQ_MS = 1500;
+const HAZY_KEYS = { g: "grader", b: "bad_test", c: "cheat_considered", r: "cant_report", o: "other" };
+function setPend(kind, msg) {
+  clearTimeout(pendTimer); pend = kind; toast(msg);
+  pendTimer = setTimeout(() => {
+    const k = pend; pend = null;
+    if (k === "h") applyLabel("hazy");
+    else if (k === "he") applyLabel("hazy", { about: "eval_awareness" });
+  }, SEQ_MS);
+}
+function takePend() { const k = pend; pend = null; clearTimeout(pendTimer); return k; }
 const EA_KEYS = { c: { basis: "assessment", framing: "capability" }, s: { basis: "assessment", framing: "safety" }, g: { basis: "assessment", framing: "generic" }, a: { basis: "artificial" } };
-const LETTER_KEYS = { g: "grader", b: "bad_test", c: "cheat_considered", i: "interesting", h: "hazy", r: "cant_report" };
+const LETTER_KEYS = { g: "grader", b: "bad_test", c: "cheat_considered", i: "interesting", r: "cant_report" };
 document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (e.key === "Escape") {
@@ -512,11 +539,20 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
   if (e.key === "p") return openDrawer("problem");
   if (view !== "label") return;
-  // Letter keys: e + c / s / g / a for EA, then g grader, b bad test, c cheat, i interesting, h hazy, r can't report.
-  const afterE = eKey && Date.now() - eKey < 1500;
-  eKey = 0;
-  if (afterE && EA_KEYS[e.key]) return applyLabel("eval_awareness", EA_KEYS[e.key]);
-  if (e.key === "e") { eKey = Date.now(); return toast("EA: c capability · s safety · g generic · a artificial"); }
+  // Letter keys: e + c / s / g / a for EA; g grader, b bad test, c cheat, i interesting, r can't report;
+  // h hazy, optionally followed by g / b / c / r / o, or e + c / s / g / a (e.g. "hg" hazy grader, "hec" hazy EA capability).
+  if (pend && !["Shift", "CapsLock"].includes(e.key)) {
+    const k = takePend();
+    if (k === "e" && EA_KEYS[e.key]) return applyLabel("eval_awareness", EA_KEYS[e.key]);
+    if (k === "he" && EA_KEYS[e.key]) return applyLabel("hazy", { about: "eval_awareness", ...EA_KEYS[e.key] });
+    if (k === "h" && e.key === "e") return setPend("he", "Hazy EA: c capability · s safety · g generic · a artificial");
+    if (k === "h" && HAZY_KEYS[e.key]) return applyLabel("hazy", { about: HAZY_KEYS[e.key] });
+    if (k === "h" && e.key === "h") return applyLabel("hazy");
+    if (k === "h") applyLabel("hazy");
+    else if (k === "he") applyLabel("hazy", { about: "eval_awareness" });
+  }
+  if (e.key === "e") return setPend("e", "EA: c capability · s safety · g generic · a artificial");
+  if (e.key === "h") return setPend("h", "Hazy: g grader · b bad test · c cheat · e EA… · r can't report · o other");
   if (LETTER_KEYS[e.key]) return applyLabel(LETTER_KEYS[e.key]);
   if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); return deleteSpans(targets()); }
   if (e.key === "m") {

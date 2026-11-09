@@ -169,3 +169,4 @@ button.tog.on{background:var(--fg);color:var(--bg)}
 #dBody .explain{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:10px 0;background:var(--card)}
 #dBody .explain>summary{cursor:pointer;font-weight:600}
 #dBody .explain table{border-collapse:collapse;margin:6px 0}
+#keysBox .k.sub{padding-left:16px;flex-wrap:wrap;gap:3px}
