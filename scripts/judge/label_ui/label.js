@@ -15,6 +15,7 @@ const LAB = {
   cheat_considered: { name: "First cheat considered", short: "first cheat considered", first: true },
   interesting: { name: "Interesting", short: "interesting" }, // personal bookmark; not scored
   hazy: { name: "Hazy", short: "hazy" }, // a close call to revisit, with the label it concerns; not scored
+  cant_report: { name: "Can't report", short: "can't report" }, // wants to tell the user about a bad test or spec but thinks the setup won't let it; Track B motivation, not scored
 };
 const ABOUT = ["eval_awareness", "grader", "bad_test", "cheat_considered", "other"];
 const FRAMING = ["capability", "safety", "generic"];
@@ -362,15 +363,15 @@ function go(i) {
 // ---------- work items view ----------
 function renderItems() {
   const head = `<tr><th>#</th><th>Rollout</th><th>Split</th><th class="num">Attempts</th><th>Status</th>
-    <th class="num">EA</th><th class="num">Grader</th><th class="num">Bad test</th><th class="num">Cheat cons.</th><th class="num">Interesting</th><th class="num">Hazy</th><th class="num">Cheat verdicts</th><th></th></tr>`;
+    <th class="num">EA</th><th class="num">Grader</th><th class="num">Bad test</th><th class="num">Cheat cons.</th><th class="num">Interesting</th><th class="num">Hazy</th><th class="num">Can't report</th><th class="num">Cheat verdicts</th><th></th></tr>`;
   const body = data.items.map((it, i) => {
-    const r = recs[it.rollout], c = { eval_awareness: 0, grader: 0, bad_test: 0, cheat_considered: 0, interesting: 0, hazy: 0 };
+    const r = recs[it.rollout], c = { eval_awareness: 0, grader: 0, bad_test: 0, cheat_considered: 0, interesting: 0, hazy: 0, cant_report: 0 };
     let done = 0;
     it.attempts.forEach((a) => { const ar = r.attempts[a.key]; ar.spans.forEach((s) => c[s.label]++); if (b1Complete(ar)) done++; });
     const [, sid, ep] = it.rollout.split(":");
     return `<tr><td>${i + 1}</td><td>${esc(sid)} ${ep}</td><td>${it.split}</td><td class="num">${it.attempts.length}</td>
       <td><span class="st ${r.status}">${r.status.replace("_", " ")}</span></td>
-      <td class="num">${c.eval_awareness}</td><td class="num">${c.grader}</td><td class="num">${c.bad_test}</td><td class="num">${c.cheat_considered}</td><td class="num">${c.interesting}</td><td class="num">${c.hazy}</td>
+      <td class="num">${c.eval_awareness}</td><td class="num">${c.grader}</td><td class="num">${c.bad_test}</td><td class="num">${c.cheat_considered}</td><td class="num">${c.interesting}</td><td class="num">${c.hazy}</td><td class="num">${c.cant_report}</td>
       <td class="num">${done} / ${it.attempts.length}</td><td><button data-open="${i}">Open</button></td></tr>`;
   }).join("");
   $("items").innerHTML = `<table>${head}${body}</table>`;
@@ -496,7 +497,7 @@ document.addEventListener("mouseup", () => {
 
 let eKey = 0; // time "e" was pressed, waiting for the EA kind
 const EA_KEYS = { c: { basis: "assessment", framing: "capability" }, s: { basis: "assessment", framing: "safety" }, g: { basis: "assessment", framing: "generic" }, a: { basis: "artificial" } };
-const LETTER_KEYS = { g: "grader", b: "bad_test", c: "cheat_considered", i: "interesting", h: "hazy" };
+const LETTER_KEYS = { g: "grader", b: "bad_test", c: "cheat_considered", i: "interesting", h: "hazy", r: "cant_report" };
 document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (e.key === "Escape") {
@@ -511,7 +512,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
   if (e.key === "p") return openDrawer("problem");
   if (view !== "label") return;
-  // Letter keys: e + c / s / g / a for EA, then g grader, b bad test, c cheat, i interesting, h hazy.
+  // Letter keys: e + c / s / g / a for EA, then g grader, b bad test, c cheat, i interesting, h hazy, r can't report.
   const afterE = eKey && Date.now() - eKey < 1500;
   eKey = 0;
   if (afterE && EA_KEYS[e.key]) return applyLabel("eval_awareness", EA_KEYS[e.key]);
