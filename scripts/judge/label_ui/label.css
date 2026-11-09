@@ -51,6 +51,13 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 #keysBox .k{display:flex;align-items:center;gap:6px;margin:3px 0}
 body.touchui #keysBox{display:none}
 @media (min-width:768px){body.panelhidden #panel{display:none}}
+/* Resize gutters on the right-hand columns' left edges (resize.js); they straddle the border and take no space. */
+.gutter{flex:0 0 7px;margin:0 -4px 0 -3px;cursor:col-resize;position:relative;z-index:3;touch-action:none}
+.gutter:hover,body.resizing .gutter:active{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.gutter:has(+ .hidden){display:none}
+body.panelhidden .gutter:has(+ #panel){display:none}
+body.resizing{cursor:col-resize;user-select:none}
+@media (max-width:767px){.gutter{display:none}}
 kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--card)}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:8px;font-size:12px;z-index:20}
 
