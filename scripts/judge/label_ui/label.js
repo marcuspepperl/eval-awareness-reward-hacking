@@ -908,6 +908,18 @@ document.addEventListener("earh-theme", applyView);
 $("doc").addEventListener("scroll", () => { if (!aidRaf) aidRaf = requestAnimationFrame(() => { aidRaf = 0; checkMilestones(); }); }, { passive: true });
 document.addEventListener("toggle", () => placeHandles(), true);
 applyView();
+// Text width (wide screens): a narrower column keeps lines short so the eye moves less. 0 = default (832px paragraphs, 1040px lines).
+const MEASURE_KEY = "earh:measure";  // one setting for every set and labeller
+function setMeasure(px) {
+  try { px ? localStorage.setItem(MEASURE_KEY, String(px)) : localStorage.removeItem(MEASURE_KEY); } catch {}
+  if (px) document.documentElement.style.setProperty("--measure", px + "px"); else document.documentElement.style.removeProperty("--measure");
+  $("vWidth").value = px || (paraMode ? 832 : 1040);
+  $("vWidthVal").textContent = px ? `${px}px` : "default";
+  placeHandles(); placeNoteBox();
+}
+$("vWidth").addEventListener("input", (e) => setMeasure(+e.target.value));
+$("vWidthBox").addEventListener("dblclick", () => setMeasure(0));
+setMeasure((() => { try { return Number(localStorage.getItem(MEASURE_KEY)) || 0; } catch { return 0; } })());
 
 // Phone: the top bar shows only while scrolling up; font size A−/A+ is remembered.
 function setFs(px) { px = Math.max(12, Math.min(28, px)); lsSet("fs", px); document.documentElement.style.setProperty("--fs", px + "px"); placeHandles(); }
