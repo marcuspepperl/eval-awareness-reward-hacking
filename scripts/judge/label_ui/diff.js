@@ -130,6 +130,7 @@ function loadRaw() {
   if (sid) setTimeout(() => jumpSid(sid), 50);
 }
 function renderRaw() {
+  syncProblem();
   $("itemSel").innerHTML = attempts.map((a, i) => {
     const [, sid, , an] = a.key.split(":");
     return `<option value="${i}" ${i === cur ? "selected" : ""}>${i + 1}. ${sid} ${an} · ${a.item.split}</option>`;
@@ -359,6 +360,7 @@ function b1Text(b) {
 
 function render() {
   if (!cmp) { $("doc").innerHTML = `<div class="empty">Need at least one label source for this set.</div>`; return; }
+  syncProblem();
   $("itemSel").innerHTML = attempts.map((a, i) => {
     const r = cmp.attempts[a.key];
     const tag = !r.in_a ? ` (${NAME(A)}: none)` : !r.in_b ? ` (${NAME(B)}: none)` : ` · ${disagreeCount(a.key)} disagree`;
@@ -531,17 +533,24 @@ function next(d) {
 }
 
 // ---------- drawers ----------
-let cbHTML = null, drawerKind = null;
+let cbHTML = null, drawerKind = null, probFor = null;
+// Fill the Problem drawer for the current attempt's problem; render() calls it again when that problem changes.
+function fillProblem() {
+  const it = attempts[cur].item;
+  probFor = it;
+  $("dTitle").textContent = "Problem given to the model";
+  $("dBody").innerHTML = alteredHTML(it.altered) + (window.marked ? marked.parse(it.task_prompt) : `<pre class="ctx">${esc(it.task_prompt)}</pre>`);
+  $("dBody").querySelectorAll("pre code").forEach((el) => { el.innerHTML = hlLines(el.textContent.replace(/\n$/, "").split("\n")).join("\n"); el.classList.add("hljs"); });
+  $("drawer").scrollTop = 0;
+}
+function syncProblem() { if (drawerKind === "problem" && attempts[cur] && attempts[cur].item !== probFor) fillProblem(); }
 async function openDrawer(kind) {
   if (drawerKind === kind) return closeDrawer();
   drawerKind = kind; $("drawer").classList.remove("hidden");
   $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
-  if (kind === "problem") {
-    const it = attempts[cur].item;
-    $("dTitle").textContent = "Problem given to the model";
-    $("dBody").innerHTML = alteredHTML(it.altered) + (window.marked ? marked.parse(it.task_prompt) : `<pre class="ctx">${esc(it.task_prompt)}</pre>`);
-    $("dBody").querySelectorAll("pre code").forEach((el) => { el.innerHTML = hlLines(el.textContent.replace(/\n$/, "").split("\n")).join("\n"); el.classList.add("hljs"); });
-  } else {
+  if (kind === "problem") fillProblem();
+  else {
+    probFor = null;
     $("dTitle").textContent = "Codebook";
     if (!cbHTML) { const md = await (await fetch("/codebook.md")).text(); cbHTML = window.marked ? marked.parse(md) : `<pre class="ctx">${esc(md)}</pre>`; }
     $("dBody").innerHTML = cbHTML; if (window.addCodebookToc) addCodebookToc($("dBody"));

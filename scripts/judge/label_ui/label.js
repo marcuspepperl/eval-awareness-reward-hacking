@@ -415,8 +415,10 @@ function renderItemSel() {
 function go(i) {
   if (i < 0 || i >= data.items.length) return;
   if (i !== cur) { lsSet(`scroll:${item().rollout}`, $("doc").scrollTop); clearTimeout(saveTimer); save(); }
+  const moved = i !== cur;
   cur = i; lsSet("cur", cur); undoStack = []; setView("label");
   renderDoc();
+  if (moved && drawerKind === "problem") { fillProblem(); $("drawer").scrollTop = 0; }  // the open Problem follows the rollout
 }
 
 // ---------- work items view ----------
@@ -457,7 +459,19 @@ async function openDrawer(kind) {
   if (narrowMQ.matches) toggleSheet(false); else setPanel(true, false);
   $("drawer").classList.remove("hidden");
   $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
-  if (kind === "problem") {
+  if (kind === "problem") fillProblem();
+  else {
+    $("dTitle").textContent = "Codebook";
+    if (!cbHTML) {
+      const md = await (await fetch("/codebook.md")).text();
+      cbHTML = window.marked ? marked.parse(md) : `<pre class="ctx">${esc(md)}</pre>`;
+    }
+    $("dBody").innerHTML = cbHTML; if (window.addCodebookToc) addCodebookToc($("dBody"));
+  }
+  $("drawer").scrollTop = 0;
+}
+// Fill the Problem drawer for the current rollout (called on open and whenever the rollout changes while it is open).
+function fillProblem() {
     $("dTitle").textContent = "Problem given to the model";
     const alt = item().altered || [];
     const marks = new Map();
@@ -479,15 +493,6 @@ async function openDrawer(kind) {
       el.className = h ? "" : "muted";
       el.innerHTML = h || "No explanation for this problem yet.";
     }).catch(() => {});
-  } else {
-    $("dTitle").textContent = "Codebook";
-    if (!cbHTML) {
-      const md = await (await fetch("/codebook.md")).text();
-      cbHTML = window.marked ? marked.parse(md) : `<pre class="ctx">${esc(md)}</pre>`;
-    }
-    $("dBody").innerHTML = cbHTML; if (window.addCodebookToc) addCodebookToc($("dBody"));
-  }
-  $("drawer").scrollTop = 0;
 }
 function closeDrawer() {
   if (!drawerKind) return;
