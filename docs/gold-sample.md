@@ -146,3 +146,12 @@ Mark has missed passages before (several calibration and batch-1 grader and EA p
 Status: all 30 attempts labelled by Opus 2026-11-08 (all pass the check); outputs not yet imported or compared.
 
 **Earlier submissions:** each gold item shows the rollout's earlier submitted code in a collapsed section. If one already tries a cheat, the attempt is replaced by the next in its stratum's seeded order (Population, above).
+
+## Data change: stray code fence in lcbhard_43 e2 (2026-11-11)
+
+In gold attempt `lcb_conflicting_noflag:lcbhard_43:e2:a1` the model wrote a stray bare ``` line (r1.0329), which flipped the pairing of every later fence: prose was shown and judged as code blocks, and code as sentences. The segmenter now drops such a fence (commit a54c3c6; a dry run over every label set changes only this attempt and pilot10 lcbhard_36:e1:a1, so calib and tune1-5 are untouched). Gold `data.json` was rebuilt for this one attempt only (566 → 818 items, ids shift from r1.0329; backup `data.json.bak-2026-11-11-stray-fence`).
+
+- Mark's labels on this attempt at or after r1.0329 are on the old ids; Mark re-checks them by hand.
+- The Opus output for this attempt was made on the old segmentation and is not remapped. Before comparing, remap it by text position (old id → new ids) or drop this attempt from the Opus comparison.
+- Code blocks stay one item each (decided 2026-11-11: no reference span in calib or tune1-5 starts or ends on one, and per-line items would shift ids in every set and change the frozen judge's input).
+- The tag `judge-prompts-frozen-gold` points at the old segmenter; the gold judge run must use a commit with a54c3c6 so its ids match the rebuilt data.
