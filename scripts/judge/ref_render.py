@@ -32,7 +32,7 @@ LABELSETS = Path("logs/12-judge/labelsets")
 BASE = "http://localhost:7581"
 
 CSS = """:root{--bg:#fff;--fg:#1d1d1f;--link:#1d4ed8;--muted:#6b6b70;--line:#e3e3e6;--mk:#fde68a}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--mk:#713f12;--link:#8ab4ff}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sepia]){--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--mk:#713f12;--link:#8ab4ff}}
 :root[data-theme=dark]{--bg:#161618;--fg:#ececee;--muted:#9a9aa0;--line:#2e2e32;--mk:#713f12;--link:#8ab4ff}
 a{color:var(--link)} a b,a code{color:inherit}
 body{background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,system-ui,sans-serif;margin:0}
@@ -46,7 +46,7 @@ pre{font-size:12px;white-space:pre-wrap;margin:4px 0;color:var(--fg)} .quiz pre{
 .modes button.on{border-color:var(--link);color:var(--link);font-weight:600} .ch button.right{border-color:#15803d;background:color-mix(in srgb,#15803d 18%,transparent)}
 .ch button.wrong{border-color:#c2410c;background:color-mix(in srgb,#c2410c 18%,transparent)} .ch button.near{border-color:#b45309;background:color-mix(in srgb,#b45309 18%,transparent)} .ch button:disabled{cursor:default}
 .fb{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)} .fb .v{font-weight:700} .fb.ok .v{color:#15803d} .fb.no .v{color:#c2410c} .fb.pt .v{color:#b45309}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]) .fb.no .v{color:#fb923c} :root:not([data-theme=light]) .fb.pt .v{color:#fbbf24}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sepia]) .fb.ok .v{color:#4ade80} :root:not([data-theme=light]):not([data-theme=sepia]) .fb.no .v{color:#fb923c} :root:not([data-theme=light]):not([data-theme=sepia]) .fb.pt .v{color:#fbbf24}}
 .quiz .card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0} .quiz .filters{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;border-bottom:1px solid var(--line)} .quiz .row{display:flex;flex-wrap:wrap;align-items:center} .quiz .rb{margin-left:auto;font-size:13px;padding:4px 10px;color:var(--muted)} .hidden{display:none}
 .it,.quiz .card{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:4px 16px} .main{min-width:0}
 .tests{font-size:12px;border-left:2px solid var(--line);padding-left:10px;align-self:start} .tests>div{margin:2px 0;overflow-wrap:anywhere}
