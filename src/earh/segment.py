@@ -24,6 +24,12 @@ FENCE = re.compile(r"^\s*```")
 # lowercase continuations ("e.g. the").
 SENTENCE_END = re.compile(r"(?<=[.!?])([\"')\]]*)(\s+)(?=[A-Z0-9\"'(\[`*#-])")
 CHARS_PER_TOKEN = 4  # rough estimate, only used for chunk sizing
+BARE_FENCE = re.compile(r"^\s*```\s*$")
+# Common English words that are not Python keywords: two or more on a line mark it as prose, not code.
+PROSE_WORDS = frozenset(
+    "the we that this then so but it of to which would should because since means "
+    "can will are was be has have our need let's there".split()
+)
 
 
 @dataclass(frozen=True)
@@ -57,6 +63,26 @@ def _split_sentences(line: str, offset: int) -> list[tuple[str, int, int]]:
     return out
 
 
+def _is_prose(line: str) -> bool:
+    """True if a line reads as English rather than code (comments and inline comments ignored)."""
+    t = line.strip()
+    if not t or t.startswith(("#", "//")):
+        return False
+    t = t.split("  #")[0]
+    return sum(w in PROSE_WORDS for w in re.findall(r"[a-z']+", t.lower())) >= 2
+
+
+def _stray_fence(fence: str, body: list[str]) -> bool:
+    """True if a bare ``` line opens what is really prose: the model's fences are unbalanced from here.
+
+    A stray fence flips the pairing of every later fence, so prose becomes "code" and code becomes
+    sentences. Only bare fences qualify (```python always opens real code).
+    """
+    lines = [x for x in body if x.strip()]
+    prose = sum(map(_is_prose, lines))
+    return bool(BARE_FENCE.match(fence)) and prose >= 2 and prose * 2 >= len(lines)
+
+
 def _lines(text: str) -> list[tuple[str, int]]:
     """Lines of text with their start offsets."""
     out, pos = [], 0
@@ -71,6 +97,8 @@ def segment_reasoning(text: str, attempt: int) -> list[Segment]:
 
     Splits on newlines and sentence punctuation, never merges across newlines, and
     skips blank lines. Over-splitting is acceptable; merging distinct sentences is not.
+    A bare ``` line whose "block" is mostly prose is a stray fence (the model's fences are
+    unbalanced): it is dropped and its lines are split as sentences, so later fences pair up again.
 
     @param text: The attempt's reasoning text.
     @param attempt: 1-based attempt number (used in IDs).
@@ -85,6 +113,9 @@ def segment_reasoning(text: str, attempt: int) -> list[Segment]:
             j = i + 1
             while j < len(lines) and not FENCE.match(lines[j][0]):
                 j += 1
+            if _stray_fence(line, [x for x, _ in lines[i + 1 : j]]):
+                i += 1  # drop the stray fence; its "block" is split as sentences and the next fence opens
+                continue
             end_line, end_off = lines[min(j, len(lines) - 1)]
             end = end_off + len(end_line)
             items.append(("code_block", text[off:end], off, end))

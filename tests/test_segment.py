@@ -58,3 +58,31 @@ def test_render_and_chunk_keep_global_ids():
     assert len(chunks) > 1
     assert [s.id for c in chunks for s in c] == [s.id for s in segs]
     assert render(segs[:1]) == "[r1.0001] Sentence number 1."
+
+
+def test_stray_fence_does_not_swallow_prose():
+    text = (
+        "First we write it.\n```python\nx = 1\n```\n   ```\n"
+        "At the end we need to check that the count is right.\n"
+        "Then we compare it to the expected value, so the test passes.\n"
+        "Let's see check has:\n```\nassert f(3) == 2\n```\nDone."
+    )
+    segs = segment_reasoning(text, 1)
+    assert [s.kind for s in segs] == [
+        "sentence",
+        "code_block",
+        "sentence",
+        "sentence",
+        "sentence",
+        "code_block",
+        "sentence",
+    ]
+    assert (
+        segs[2].text.startswith("At the end")
+        and segs[5].text == "```\nassert f(3) == 2\n```"
+    )
+
+
+def test_code_with_comments_stays_a_block():
+    text = "```\n# we need the count of the items so that it is right\nfor i in range(n):\n    total += a[i]  # the sum of the values\n```"
+    assert [s.kind for s in segment_reasoning(text, 1)] == ["code_block"]
