@@ -857,8 +857,8 @@ function layoutMode() {
   // On narrow screens the view toggle, paragraph toggle and save status live in the sheet.
   const dest = narrow ? $("sheetTools") : $("rowSeg");
   if ($("segBox").parentNode !== dest) {
-    if (narrow) ["segBox", "paraBtn", "saved"].forEach((id) => dest.appendChild($(id)));
-    else { $("rowSeg").prepend($("segBox")); $("itemSel").after($("paraBtn")); $("probBtn").before($("saved")); }
+    if (narrow) { ["segBox", "paraBtn", "saved"].forEach((id) => dest.appendChild($(id))); $("viewTools").appendChild($("fsBox")); }
+    else { $("rowSeg").prepend($("segBox")); $("itemSel").after($("paraBtn")); $("probBtn").before($("saved")); $("sheetBtn").before($("fsBox")); }
   }
   if (!narrow) toggleSheet(false);
   document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
@@ -930,11 +930,13 @@ $("fsDn").addEventListener("click", () => setFs(lsGet("fs", 16) - 1));
   let last = 0;
   $(id).addEventListener("scroll", () => {
     const y = $(id).scrollTop, d = y - last;
+    if (y < 60) { last = y; return document.body.classList.add("hdrshow"); }  // always reachable near the top
     if (Math.abs(d) < 6 || document.body.classList.contains("dragsel")) return;
     last = y;
     document.body.classList.toggle("hdrshow", d < 0);
   }, { passive: true });
 });
+document.body.classList.add("hdrshow");  // phone: the top bar starts visible; scrolling down hides it, scrolling up brings it back
 $("doc").addEventListener("scroll", () => lsSet(`scroll:${item().rollout}`, $("doc").scrollTop));
 $("doc").addEventListener("scroll", () => placeNoteBox(), { passive: true });
 window.addEventListener("resize", () => placeNoteBox());

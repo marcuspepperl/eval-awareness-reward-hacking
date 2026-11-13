@@ -155,6 +155,7 @@ body.sheetopen #actbar{display:none!important}
   body.touchui header{position:fixed;left:0;right:0;top:0;transform:translateY(-100%);transition:transform .18s ease}
   body.touchui.hdrshow header{transform:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   body.touchui main{height:100vh;height:100dvh}
+  body.touchui #doc{padding-top:calc(var(--hh,44px) + 4px)}  /* the fixed top bar doesn't cover the first lines */
   .fsz{display:inline-flex;gap:2px}
   .fsz button{padding:2px 6px}
 }
