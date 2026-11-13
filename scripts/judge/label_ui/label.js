@@ -818,12 +818,20 @@ function toggleSheet(on) {
   if (open && drawerKind) closeDrawer();  // the Labels sheet replaces Problem or Codebook
   document.body.classList.toggle("sheetopen", open);
 }
+// Phone bar: "Hazy" arms a choice like the h key: the next tap says what it's about (EA kind, Grader, Bad Test, Cheat,
+// Can't report, Other); Hazy again applies plain hazy.
+let hazyArm = false;
+const EA_BTN = { ea1: "c", ea2: "s", ea3: "g", ea8: "a" };
 function renderBar() {
   const sr = selRange(), show = !!sr && view === "label" && document.body.classList.contains("touchui");
+  if (!show) hazyArm = false;
   $("actbar").classList.toggle("hidden", !show);
+  $("actbar").classList.toggle("hazyarm", hazyArm);
+  $("actbar").querySelector('[data-l="interesting"]').textContent = hazyArm ? "Other" : "Interesting";
+  $("actbar").querySelector('[data-l="hazy"]').textContent = hazyArm ? "Plain hazy" : "Hazy";
   if (!show) return;
   const n = sr[1] - sr[0] + 1, crossing = rowAtt[sr[0]] !== rowAtt[sr[1]];
-  $("abCount").textContent = crossing ? "crosses attempts" : `${n} selected`;
+  $("abCount").textContent = hazyArm ? "Hazy about…" : crossing ? "crosses attempts" : `${n} selected`;
   $("abDetails").classList.toggle("hidden", !focus.length);
   const has = inSelection().length > 0;
   $("actbar").querySelector('[data-l="delete"]').disabled = !has && !focus.length;
@@ -833,6 +841,16 @@ $("actbar").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-l]");
   if (!b) return;
   const l = b.dataset.l;
+  const armed = hazyArm;
+  hazyArm = false;
+  if (armed && l !== "undo" && l !== "delete") {
+    if (l === "hazy") applyLabel("hazy");
+    else if (EA_BTN[l]) applyLabel("hazy", { about: "eval_awareness", ...EA_KEYS[EA_BTN[l]] });
+    else if (l === "interesting") applyLabel("hazy", { about: "other" });
+    else applyLabel("hazy", { about: l });
+    return renderBar();
+  }
+  if (l === "hazy") { hazyArm = true; return renderBar(); }
   if (l === "undo") undo();
   else if (l === "delete") deleteSpans(targets());
   else if (l.startsWith("ea")) applyLabel("eval_awareness", +l[2] === 8 ? { basis: "artificial" } : { basis: "assessment", framing: FRAMING[+l[2] - 1] });

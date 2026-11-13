@@ -111,6 +111,8 @@ body.sheetopen #actbar{display:none!important}
 .abGrid button{min-height:34px;padding:2px 2px;font-size:12px;line-height:1.15;white-space:nowrap;border:1px solid var(--line);border-left:6px solid var(--b,var(--line));border-radius:8px;background:color-mix(in srgb,var(--b,var(--card)) 30%,var(--card));color:var(--fg)}
 .abInfo button:disabled{opacity:.4}
 .abGrid button:active{filter:brightness(.9)}
+#actbar.hazyarm .abGrid button{outline:2px dashed var(--c-hazy);outline-offset:-3px}
+#actbar.hazyarm .abGrid button[data-l=hazy]{outline:0;background:var(--c-hazy);color:var(--fg)}
 
 @media (max-width: 767px){
   body{font-size:16px}
