@@ -109,38 +109,51 @@ function applyLabel(label, attrs) {
   paint(); scheduleSave();
   openNoteBox(s);
 }
-// ---------- inline note: a note box under a span right after labelling it (or with n for the selected label) ----------
-// Typing saves as you go; Enter or Esc or clicking elsewhere closes it (Shift+Enter for a new line). Not on touch screens.
+// ---------- inline note: a note box right after labelling (or with n for the selected label) ----------
+// Typing saves as you go; Enter or Esc or clicking elsewhere closes it (Shift+Enter for a new line). On touch screens it is
+// docked to the bottom of the visible area (above the keyboard) with a Done button, instead of pinned under the span.
 let noteBox = null;
 function openNoteBox(s) {
   closeNoteBox();
-  if (document.body.classList.contains("touchui")) return;
+  const touch = document.body.classList.contains("touchui");
   const box = document.createElement("div");
   box.id = "inlineNote";
-  box.innerHTML = `<div class="inHd"><i class="sw" style="background:var(--c-${s.label})"></i><b>${esc(pillText(s))}</b><span class="muted">note · Enter to close · Shift+Enter new line</span></div>
+  box.classList.toggle("dock", touch);
+  box.innerHTML = `<div class="inHd"><i class="sw" style="background:var(--c-${s.label})"></i><b>${esc(pillText(s))}</b>${touch
+    ? `<button class="inDone">Done</button>` : `<span class="muted">note · Enter to close · Shift+Enter new line</span>`}</div>
     <textarea class="note" rows="1" placeholder="note (optional)">${esc(s.note || "")}</textarea>`;
   document.body.appendChild(box);
   const ta = box.querySelector("textarea");
   noteBox = { box, s };
-  placeNoteBox(); fitNote(ta);
-  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);  // label keys are preventDefault-ed, so they aren't typed here
-  ta.addEventListener("input", () => { fitNote(ta); s.note = ta.value; scheduleSave(); paintRowsOnly(); });
+  fitNote(ta); placeNoteBox();
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);  // label keys are preventDefault-ed, so they aren't typed here
+  ta.addEventListener("input", () => { fitNote(ta); s.note = ta.value; scheduleSave(); paintRowsOnly(); placeNoteBox(); });
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ta.blur(); } });
   ta.addEventListener("blur", () => setTimeout(() => { if (noteBox && noteBox.box === box) closeNoteBox(); }, 0));
+  // Done: cancel the tap's synthetic mouse events so focus (and the box) stays until we blur it ourselves.
+  const done = box.querySelector(".inDone");
+  done?.addEventListener("touchend", (e) => { e.preventDefault(); ta.blur(); });
+  done?.addEventListener("click", () => ta.blur());
 }
 function closeNoteBox() {
   if (!noteBox) return;
   noteBox.box.remove(); noteBox = null;
   paint();  // refresh the side panel's note
 }
-// Pinned under the span's last sentence; follows the transcript as it scrolls, hidden when that sentence is off screen.
+// Desktop: pinned under the span's last sentence; follows the transcript as it scrolls, hidden when that sentence is off
+// screen. Touch: docked to the bottom of the visual viewport, so it sits just above the on-screen keyboard.
 function placeNoteBox() {
   if (!noteBox) return;
+  const b = noteBox.box;
+  if (b.classList.contains("dock")) {
+    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    return Object.assign(b.style, { visibility: "visible", left: "8px", right: "8px", top: `${bottom - b.offsetHeight - 8}px` });
+  }
   const row = document.querySelector(`.rows .row[data-id="${noteBox.s.end}"]`), doc = $("doc").getBoundingClientRect();
   const r = row && [...row.getClientRects()].pop();
-  if (!r || r.bottom < doc.top || r.bottom > doc.bottom - 40) return (noteBox.box.style.visibility = "hidden");
+  if (!r || r.bottom < doc.top || r.bottom > doc.bottom - 40) return (b.style.visibility = "hidden");
   const w = Math.min(440, doc.width - 24);
-  Object.assign(noteBox.box.style, { visibility: "visible", top: `${r.bottom + 6}px`, width: `${w}px`,
+  Object.assign(b.style, { visibility: "visible", top: `${r.bottom + 6}px`, width: `${w}px`,
     left: `${Math.max(doc.left + 12, Math.min(r.left, doc.right - w - 12))}px` });
 }
 function inSelection() { const sr = selRange(); return sr ? allSpans().filter(({ s }) => hits(s, ...sr)) : []; }
@@ -958,6 +971,8 @@ document.body.classList.add("hdrshow");  // phone: the top bar starts visible; s
 $("doc").addEventListener("scroll", () => lsSet(`scroll:${item().rollout}`, $("doc").scrollTop));
 $("doc").addEventListener("scroll", () => placeNoteBox(), { passive: true });
 window.addEventListener("resize", () => placeNoteBox());
+window.visualViewport?.addEventListener("resize", () => placeNoteBox());
+window.visualViewport?.addEventListener("scroll", () => placeNoteBox());
 
 // Active labelling time is recorded (for planning the gold-set size) but not shown.
 setInterval(() => {

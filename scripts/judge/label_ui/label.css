@@ -187,3 +187,6 @@ textarea.note{display:block;resize:none;line-height:1.4;overflow-y:auto}
 #inlineNote .inHd{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #inlineNote .inHd .muted{margin-left:auto;font-size:11px}
 #inlineNote textarea{width:100%;box-sizing:border-box}
+#inlineNote.dock{font-size:14px;padding:8px 10px 10px}
+#inlineNote.dock textarea{font-size:16px}
+#inlineNote .inDone{margin-left:auto;padding:4px 12px}
