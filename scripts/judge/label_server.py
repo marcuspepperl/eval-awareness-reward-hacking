@@ -40,6 +40,7 @@ import time
 import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from earh.judge.agreement import compare_sources, load_source
 from earh.judge.extract import Attempt
@@ -302,9 +303,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(srcs)
         if parts[:2] == ["api", "diff"] and len(parts) == 5 and _safe(*parts[2:]):
             data = json.loads((SETS / parts[2] / "data.json").read_text())
-            a = load_source(LABELS / parts[2] / parts[3])
-            b = load_source(LABELS / parts[2] / parts[4])
-            return self._json(compare_sources(data, a, b))
+            q = parse_qs(query)
+            hazy, cut = (
+                q.get("hazy") == ["1"],
+                q.get("cut") == ["1"],
+            )  # ?hazy=1 shows close calls; ?cut=1 drops post-cheat grader
+            keep = ("hazy",) if hazy else ()
+            a = load_source(LABELS / parts[2] / parts[3], keep)
+            b = load_source(LABELS / parts[2] / parts[4], keep)
+            return self._json(compare_sources(data, a, b, hazy=hazy, cut=cut))
         if (
             parts[0] == "static"
             and len(parts) == 2

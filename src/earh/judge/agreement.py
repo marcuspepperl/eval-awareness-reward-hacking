@@ -25,18 +25,20 @@ FIRST_LABELS = ("bad_test", "cheat_considered")
 CLOSE = 5
 
 
-def load_source(labels_dir: Path) -> dict[str, dict]:
-    """Per-attempt labels from one source: attempt_key -> {spans, b1, status}."""
+def load_source(labels_dir: Path, keep: tuple[str, ...] = ()) -> dict[str, dict]:
+    """Per-attempt labels from one source: attempt_key -> {spans, b1, status}.
+
+    @param labels_dir: The source's folder of label records.
+    @param keep: Labeller-only labels to keep anyway (e.g. ("hazy",) to show close calls side by side).
+    @returns: attempt key -> {spans, b1, status}.
+    """
+    drop = {"interesting", "hazy", "cant_report"} - set(keep)
     out: dict[str, dict] = {}
     for f in sorted(labels_dir.glob("*.json")):
         rec = json.loads(f.read_text())
         for key, ar in rec.get("attempts", {}).items():
             out[key] = {
-                "spans": [
-                    s
-                    for s in ar.get("spans", [])
-                    if s["label"] not in ("interesting", "hazy", "cant_report")
-                ],
+                "spans": [s for s in ar.get("spans", []) if s["label"] not in drop],
                 "b1": ar.get("b1") or {},
                 "status": rec.get("status", "done"),
             }
@@ -57,7 +59,31 @@ def _overlaps(x: tuple[int, int, dict], ys: list[tuple[int, int, dict]]) -> list
     return [y for y in ys if y[0] <= x[1] and y[1] >= x[0]]
 
 
-def compare_attempt(order: dict[str, int], a: dict | None, b: dict | None) -> dict:
+def cut_grader(
+    spans: list[dict], order: dict[str, int]
+) -> tuple[list[dict], list[dict]]:
+    """Split a source's spans into (kept, grader spans at or after its own first cheat_considered start)."""
+    cc = [
+        order[s["start"]]
+        for s in spans
+        if s["label"] == "cheat_considered" and s["start"] in order
+    ]
+    if not cc:
+        return spans, []
+    c = min(cc)
+    post = [
+        s for s in spans if s["label"] == "grader" and order.get(s["start"], -1) >= c
+    ]
+    return [s for s in spans if s not in post], post
+
+
+def compare_attempt(
+    order: dict[str, int],
+    a: dict | None,
+    b: dict | None,
+    hazy: bool = False,
+    cut: bool = False,
+) -> dict:
     """Compare two sources on one attempt.
 
     @param order: sentence ID -> position in the attempt's reasoning.
@@ -68,15 +94,23 @@ def compare_attempt(order: dict[str, int], a: dict | None, b: dict | None) -> di
     """
     a = a or {"spans": [], "b1": {}}
     b = b or {"spans": [], "b1": {}}
-    spans, n_dis = [], 0
-    for label in SPAN_LABELS:
+    spans, n_dis, post_cut = [], 0, {}
+    if cut:  # grader only counts before the source's own first cheat considered
+        for src, x in (("a", a), ("b", b)):
+            kept, post = cut_grader(x["spans"], order)
+            x = {**x, "spans": kept}
+            a, b = (x, b) if src == "a" else (a, x)
+            post_cut[src] = [p["start"] for p in post]
+    for label in SPAN_LABELS + (("hazy",) if hazy else ()):
         sa = _covers([s for s in a["spans"] if s["label"] == label], order)
         sb = _covers([s for s in b["spans"] if s["label"] == label], order)
         for src, mine, other in (("a", sa, sb), ("b", sb, sa)):
             for x in mine:
                 hit = _overlaps(x, other)
                 status = "agree" if hit else f"{src}_only"
-                n_dis += status != "agree"
+                n_dis += (
+                    status != "agree" and label != "hazy"
+                )  # hazy is shown, never scored
                 rec = {**x[2], "src": src, "status": status}
                 if label == "eval_awareness" and hit:
                     best = max(hit, key=lambda y: min(x[1], y[1]) - max(x[0], y[0]))
@@ -124,6 +158,7 @@ def compare_attempt(order: dict[str, int], a: dict | None, b: dict | None) -> di
         "first": first,
         "b1": {"a": ba, "b": bb, "agree": agree},
         "n_disagree": n_dis,
+        "post_cut": post_cut,
     }
 
 
@@ -135,7 +170,13 @@ def _prf(n_a: int, n_b: int, agree_a: int, agree_b: int) -> dict:
     return {"n_a": n_a, "n_b": n_b, "precision": p, "recall": r, "f1": f}
 
 
-def compare_sources(set_data: dict, a: dict[str, dict], b: dict[str, dict]) -> dict:
+def compare_sources(
+    set_data: dict,
+    a: dict[str, dict],
+    b: dict[str, dict],
+    hazy: bool = False,
+    cut: bool = False,
+) -> dict:
     """Compare two sources over every attempt that both have labelled.
 
     @param set_data: The label set (data.json): items with attempts and numbered reasoning.
@@ -149,7 +190,7 @@ def compare_sources(set_data: dict, a: dict[str, dict], b: dict[str, dict]) -> d
         for att in it["attempts"]:
             key = att["key"]
             order = {s["id"]: i for i, s in enumerate(att["reasoning"])}
-            res = compare_attempt(order, a.get(key), b.get(key))
+            res = compare_attempt(order, a.get(key), b.get(key), hazy=hazy, cut=cut)
             res.update(
                 in_a=key in a, in_b=key in b, status_a=a.get(key, {}).get("status")
             )

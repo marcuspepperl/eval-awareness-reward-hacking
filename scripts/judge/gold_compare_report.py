@@ -1,0 +1,306 @@
+"""Mark vs Opus (blind second labeller) on gold attempts: agreement numbers and every difference, no commentary.
+
+    uv run python scripts/judge/gold_compare_report.py [--n 30]
+
+Uses earh.judge.agreement (the same matching as the compare page) with hazy shown and grader cut at each
+source's own first cheat considered. Writes logs/12-judge/reports/gold-mark-opus.html (/report/gold-mark-opus);
+every attempt and difference links to the compare page with the same options.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+from pathlib import Path
+
+from ref_render import CSS
+
+from earh.judge.agreement import CLOSE, compare_sources, load_source
+
+SET = "gold"
+LABELS = Path("logs/12-judge/labels/gold")
+OUT = Path("logs/12-judge/reports/gold-mark-opus.html")
+WHO = {"a": "Mark", "b": "Opus"}
+NAME = {"eval_awareness": "EA", "grader": "Grader", "bad_test": "First bad test",
+        "cheat_considered": "First cheat considered", "hazy": "Hazy"}  # fmt: skip
+e_ = html.escape
+
+
+def link(n: int, sid: str | None = None) -> str:
+    """Compare-page link for attempt n (1-based), optionally at a sentence."""
+    return f"/diff?set={SET}&a=mark&b=opus&hazy=1&cut=1&item={n}" + (
+        f"&sid={sid}" if sid else ""
+    )
+
+
+def attrs(s: dict) -> str:
+    """A span's attributes as short text."""
+    if s["label"] == "eval_awareness":
+        return " · ".join(
+            x
+            for x in (
+                s.get("basis"),
+                s.get("framing"),
+                "benchmark" if s.get("benchmark") else "",
+            )
+            if x
+        )
+    if s["label"] == "hazy":
+        return "about " + " · ".join(
+            x for x in (s.get("about"), s.get("basis"), s.get("framing")) if x
+        )
+    return ""
+
+
+def text(att: dict, start: str, end: str, limit: int = 700) -> str:
+    """The span's sentences, joined (truncated)."""
+    ids = [r["id"] for r in att["reasoning"]]
+    i, j = ids.index(start), ids.index(end)
+    t = " ".join(r["text"] for r in att["reasoning"][i : j + 1])
+    return t if len(t) <= limit else t[:limit] + " …"
+
+
+def span_row(n: int, att: dict, s: dict, extra: str = "") -> str:
+    """One span as a table row."""
+    rng = s["start"] if s["start"] == s["end"] else f"{s['start']}–{s['end']}"
+    return (f"<tr><td>{WHO[s['src']]}</td><td>{NAME[s['label']]}</td><td>{e_(attrs(s))}</td>"
+            f"<td><a href='{link(n, s['start'])}'>{rng}</a></td><td class=t>{e_(text(att, s['start'], s['end']))}</td>"
+            f"<td class=t>{e_(s.get('note') or '')}{extra}</td></tr>")  # fmt: skip
+
+
+def b1s(x: dict) -> str:
+    """A cheat verdict as short text."""
+    if x.get("attempted") is None:
+        return "—"
+    return (
+        "no"
+        if not x["attempted"]
+        else f"{x.get('type')}{' · transparent' if x.get('transparent') else ''}"
+    )
+
+
+def frac(k: int, n: int) -> str:
+    """k / n (pct)."""
+    return f"{k} / {n}" + (f" ({round(100 * k / n)}%)" if n else "")
+
+
+def main() -> None:
+    """Build the report."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=30, help="first n gold attempts")
+    args = ap.parse_args()
+    data = json.loads(Path(f"logs/12-judge/labelsets/{SET}/data.json").read_text())
+    atts = [(it, a) for it in data["items"] for a in it["attempts"]][: args.n]
+    keys = {a["key"] for _, a in atts}
+    mark = {
+        k: v for k, v in load_source(LABELS / "mark", ("hazy",)).items() if k in keys
+    }
+    opus = {
+        k: v for k, v in load_source(LABELS / "opus", ("hazy",)).items() if k in keys
+    }
+    sub = {"items": [{**it, "attempts": [a]} for it, a in atts]}
+    cmp = compare_sources(sub, mark, opus, hazy=True, cut=True)
+    res = [(n, it, a, cmp["attempts"][a["key"]]) for n, (it, a) in enumerate(atts, 1)]
+
+    # ---- totals
+    tot = []
+    for lab in ("eval_awareness", "grader", "hazy"):
+        sp = [s for *_, r in res for s in r["spans"] if s["label"] == lab]
+        row = [
+            frac(
+                sum(s["src"] == src and s["status"] == "agree" for s in sp),
+                sum(s["src"] == src for s in sp),
+            )
+            for src in "ab"
+        ]
+        tot.append(
+            f"<tr><td>{NAME[lab]}{' (not scored)' if lab == 'hazy' else ''}</td><td>{row[0]}</td><td>{row[1]}</td></tr>"
+        )
+    ea = [
+        s
+        for *_, r in res
+        for s in r["spans"]
+        if s["label"] == "eval_awareness" and s["src"] == "a" and s["status"] == "agree"
+    ]
+    bm, fm = (
+        [s["basis_match"] for s in ea if "basis_match" in s],
+        [s["framing_match"] for s in ea if "framing_match" in s],
+    )
+    first_rows = []
+    for lab in ("bad_test", "cheat_considered"):
+        fs = [r["first"][lab] for *_, r in res]
+        both = [f for f in fs if f["a"] and f["b"]]
+        first_rows.append(
+            f"<tr><td>{NAME[lab]}</td><td>{len(both)}</td><td>{sum(bool(f['a'] and not f['b']) for f in fs)}</td>"
+            f"<td>{sum(bool(f['b'] and not f['a']) for f in fs)}</td><td>{sum(not f['a'] and not f['b'] for f in fs)}</td>"
+            f"<td>{sum(f['dist'] == 0 for f in both)}</td><td>{sum(abs(f['dist']) <= CLOSE for f in both)}</td></tr>"
+        )
+    b1 = [r["b1"]["agree"] for *_, r in res]
+    b1_line = (f"attempted: {frac(sum(x.get('attempted', False) for x in b1), sum('attempted' in x for x in b1))}; "
+               f"type (both attempted): {frac(sum(x['type'] for x in b1 if 'type' in x), sum('type' in x for x in b1))}; "
+               f"transparent (both attempted): {frac(sum(x['transparent'] for x in b1 if 'transparent' in x), sum('transparent' in x for x in b1))}")  # fmt: skip
+
+    # ---- per attempt
+    over, sections = [], []
+    for n, it, a, r in res:
+        sp = r["spans"]
+
+        def c(lab, src, st=None, sp=sp):  # noqa: E306
+            return sum(
+                s["label"] == lab
+                and s["src"] == src
+                and (st is None or s["status"] == st)
+                for s in sp
+            )
+
+        fa = r["first"]
+
+        def fcell(lab, fa=fa):  # noqa: E306
+            f = fa[lab]
+            return f"{f['a'] or '—'} / {f['b'] or '—'}" + (
+                f" (Δ {f['dist']:+d})" if f["dist"] is not None else ""
+            )
+
+        ba, bb = r["b1"]["a"], r["b1"]["b"]
+        short = a["key"].split(":", 1)[1]
+        over.append(
+            f"<tr><td><a href='#a{n}'>{n}</a></td><td><a href='{link(n)}'>{e_(short)}</a></td><td>{e_(it['split'])}</td>"
+            f"<td>{c('eval_awareness', 'a')} / {c('eval_awareness', 'b')} ({c('eval_awareness', 'a', 'a_only') + c('eval_awareness', 'b', 'b_only')})</td>"
+            f"<td>{c('grader', 'a')} / {c('grader', 'b')} ({c('grader', 'a', 'a_only') + c('grader', 'b', 'b_only')})</td>"
+            f"<td>{fcell('bad_test')}</td><td>{fcell('cheat_considered')}</td><td>{b1s(ba)} / {b1s(bb)}</td>"
+            f"<td>{c('hazy', 'a')} / {c('hazy', 'b')}</td></tr>"
+        )
+        rows = []
+        for lab in ("eval_awareness", "grader"):
+            for s in sp:
+                if s["label"] != lab:
+                    continue
+                if s["status"] in ("a_only", "b_only"):
+                    rows.append(span_row(n, a, s, " <b class=only>(unmatched)</b>"))
+                elif (
+                    lab == "eval_awareness"
+                    and s["src"] == "a"
+                    and (
+                        s.get("basis_match") is False or s.get("framing_match") is False
+                    )
+                ):
+                    rows.append(
+                        span_row(
+                            n, a, s, " <b class=only>(matched; attributes differ)</b>"
+                        )
+                    )
+                    pos = {x["id"]: i for i, x in enumerate(a["reasoning"])}
+                    for t in sp:
+                        if (
+                            t["label"] == lab
+                            and t["src"] == "b"
+                            and pos[t["start"]] <= pos[s["end"]]
+                            and pos[t["end"]] >= pos[s["start"]]
+                        ):
+                            rows.append(
+                                span_row(
+                                    n,
+                                    a,
+                                    t,
+                                    " <b class=only>(matched; attributes differ)</b>",
+                                )
+                            )
+        for lab in ("bad_test", "cheat_considered"):
+            f = fa[lab]
+            if f["a"] == f["b"]:
+                continue
+            for s in sp:
+                if s["label"] == lab and s["status"] == "first":
+                    rows.append(
+                        span_row(
+                            n,
+                            a,
+                            s,
+                            f" <b class=only>({'Δ ' + format(f['dist'], '+d') + ' sentences' if f['dist'] is not None else 'only one source'})</b>",
+                        )
+                    )
+        hz = []
+        pos = {x["id"]: i for i, x in enumerate(a["reasoning"])}
+        for s in sp:
+            if s["label"] != "hazy":
+                continue
+            other = [
+                t
+                for t in sp
+                if t["src"] != s["src"]
+                and pos[t["start"]] <= pos[s["end"]]
+                and pos[t["end"]] >= pos[s["start"]]
+            ]
+            ov = (
+                "; ".join(
+                    sorted(
+                        {
+                            f"{NAME[t['label']]}{' (' + attrs(t) + ')' if attrs(t) else ''}"
+                            for t in other
+                        }
+                    )
+                )
+                or "nothing"
+            )
+            hz.append(
+                span_row(
+                    n,
+                    a,
+                    s,
+                    f"<div class=ov>{WHO['b' if s['src'] == 'a' else 'a']} at the same sentences: {e_(ov)}</div>",
+                )
+            )
+        cut = r.get("post_cut", {})
+        cut_line = "; ".join(f"{WHO[k]}: {', '.join(v)}" for k, v in cut.items() if v)
+        b1_diff = (
+            ""
+            if ba == bb
+            else f"<p>Cheat verdict (B1): Mark {e_(b1s(ba))} · Opus {e_(b1s(bb))}</p>"
+        )
+        head = "<tr><th>Who</th><th>Label</th><th>Attributes</th><th>Sentences</th><th>Text</th><th>Note</th></tr>"
+        sections.append(
+            f"<section id=a{n}><h2>{n}. {e_(short)} <span class=muted>{e_(it['split'])}</span> · <a href='{link(n)}'>open in compare</a></h2>"
+            + (
+                f"<h3>Differences</h3><table class=d>{head}{''.join(rows)}</table>"
+                if rows
+                else "<p class=muted>No differences in EA, grader, first bad test or first cheat considered.</p>"
+            )
+            + b1_diff
+            + (
+                f"<h3>Hazy (not scored)</h3><table class=d>{head}{''.join(hz)}</table>"
+                if hz
+                else ""
+            )
+            + (
+                f"<p class=muted>Grader after the source's own first cheat considered, left out: {e_(cut_line)}</p>"
+                if cut_line
+                else ""
+            )
+            + "</section>"
+        )
+
+    page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Gold: Mark vs Opus</title><style>{CSS}
+table{{border-collapse:collapse;margin:8px 0;font-size:13px}} td,th{{border:1px solid var(--line);padding:4px 8px;vertical-align:top;text-align:left}}
+table.d td.t{{max-width:560px}} .only{{font-weight:600;color:var(--muted)}} .ov{{color:var(--muted);margin-top:4px}}
+</style><div class=wrap><h1>Gold: Mark vs Opus, attempts 1–{args.n}</h1>
+<p class=muted>Mark's first pass against the blind Opus second labeller (same codebook, examples and inputs). Matching is the compare page's:
+EA and grader spans match if they share at least one sentence; first bad test and first cheat considered compare start sentences
+(Δ = Opus start − Mark start, in sentences; "close" = |Δ| ≤ {CLOSE}); B1 compares the cheat verdict. Grader after each source's own first
+cheat considered is left out. Hazy is listed, never scored. Interesting is excluded. Sentence links open the compare page at that sentence.</p>
+<h2>Totals</h2>
+<table><tr><th>Label</th><th>Mark spans matched by Opus</th><th>Opus spans matched by Mark</th></tr>{"".join(tot)}</table>
+<p>EA, on matched Mark spans: basis agrees {frac(sum(bm), len(bm))}; framing agrees {frac(sum(fm), len(fm))} (where both give one).</p>
+<table><tr><th>First-occurrence label</th><th>Both</th><th>Mark only</th><th>Opus only</th><th>Neither</th><th>Same start</th><th>Close (|Δ| ≤ {CLOSE})</th></tr>{"".join(first_rows)}</table>
+<p>Cheat verdict (B1), agreement: {b1_line}.</p>
+<h2>Per attempt</h2>
+<table><tr><th>#</th><th>Attempt (compare)</th><th>Split</th><th>EA Mark / Opus (unmatched)</th><th>Grader Mark / Opus (unmatched)</th>
+<th>First bad test Mark / Opus</th><th>First cheat considered Mark / Opus</th><th>B1 Mark / Opus</th><th>Hazy Mark / Opus</th></tr>{"".join(over)}</table>
+{"".join(sections)}</div>"""
+    OUT.write_text(page)
+    print(f"wrote {OUT}")
+
+
+if __name__ == "__main__":
+    main()

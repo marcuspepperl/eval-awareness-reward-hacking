@@ -17,7 +17,7 @@ from pathlib import Path
 SETS = Path("logs/12-judge/labelsets")
 LABELS = Path("logs/12-judge/labels")
 FIRST = {"bad_test", "cheat_considered"}
-KNOWN = {"eval_awareness", "grader", "bad_test", "cheat_considered"}
+KNOWN = {"eval_awareness", "grader", "bad_test", "cheat_considered", "hazy"}
 
 
 def main() -> None:
@@ -26,6 +26,9 @@ def main() -> None:
     ap.add_argument("--set", required=True)
     ap.add_argument("--name", required=True)
     ap.add_argument("--src", required=True)
+    ap.add_argument(
+        "--only", nargs="*", help="import only these file names (e.g. gold01.json)"
+    )
     args = ap.parse_args()
     data = json.loads((SETS / args.set / "data.json").read_text())
     att = {a["key"]: (it, a) for it in data["items"] for a in it["attempts"]}
@@ -33,6 +36,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     n = 0
     for f in sorted(Path(args.src).glob("*.json")):
+        if args.only and f.name not in args.only:
+            continue
         r = json.loads(f.read_text())
         it, a = att[r["key"]]
         order = [s["id"] for s in a["reasoning"]]
@@ -50,6 +55,8 @@ def main() -> None:
                 if s.get("basis") == "assessment":
                     rec["framing"] = s.get("framing", "generic")
                     rec["benchmark"] = bool(s.get("benchmark"))
+            if lab == "hazy":  # a close call to discuss: keep what it is about
+                rec.update({k: s[k] for k in ("about", "basis", "framing") if s.get(k)})
             if lab in FIRST:
                 if lab not in firsts or pos[st] < pos[firsts[lab]["start"]]:
                     firsts[lab] = rec

@@ -10,6 +10,10 @@ const LAB = {
   bad_test: { name: "First bad test", short: "first bad test", first: true },
   cheat_considered: { name: "First cheat considered", short: "first cheat cons.", first: true },
 };
+// ?hazy=1 shows each side's hazy close calls (never scored); ?cut=1 leaves out grader after each side's own first cheat considered.
+const HAZY = P.get("hazy") === "1", CUT = P.get("cut") === "1";
+if (HAZY) LAB.hazy = { name: "Hazy (not scored)", short: "hazy" };
+const OPTS = [HAZY && "hazy=1", CUT && "cut=1"].filter(Boolean).join("&");
 const CLOSE = 5;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -20,7 +24,7 @@ function lsSet(k, v) { try { localStorage.setItem(`${lsKey}:${k}`, JSON.stringif
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 1600); }
 
 let SET = P.get("set") || lsGet("set", null), A = P.get("a") || "mark", B = P.get("b") || "claude";
-const NAME = (s) => ({ mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated", "opus-ref": "Opus ref", "judge-v8": "Judge v8", "opus-adj": "Opus adjusted", "judge-v9": "Judge v9" })[s] || s;
+const NAME = (s) => ({ opus: "Opus", mark: "Mark", claude: "Claude", "claude-v2": "Claude v2", adjudicated: "Adjudicated", "opus-ref": "Opus ref", "judge-v8": "Judge v8", "opus-adj": "Opus adjusted", "judge-v9": "Judge v9" })[s] || s;
 const WHO = (src) => NAME(src === "a" ? A : B);
 let VIEW = lsGet("view", "summary");
 // Deep links from reports: ?item=<n (1-based) or attempt key>&ref=<ea3>; ?me=<author> for notes.
@@ -45,6 +49,7 @@ function pinned(id) {
 let ME = P.get("me") || lsGet("me", "mark");
 let notes = [];
 let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
+if (HAZY) enabled.add("hazy");
 
 // ---------- code highlighting (same as the labelling page) ----------
 function hlLines(lines) {
@@ -100,9 +105,9 @@ async function loadSet() {
 }
 
 async function loadDiff() {
-  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}${A !== "mark" ? `&a=${encodeURIComponent(A)}` : ""}${B !== "claude" ? `&b=${encodeURIComponent(B)}` : ""}`);
+  history.replaceState(null, "", `/diff?set=${encodeURIComponent(SET)}${A !== "mark" ? `&a=${encodeURIComponent(A)}` : ""}${B !== "claude" ? `&b=${encodeURIComponent(B)}` : ""}${OPTS ? "&" + OPTS : ""}`);
   lsSet("set", SET);
-  cmp = A && B ? await getJSON(`/api/diff/${SET}/${A}/${B}`) : null;
+  cmp = A && B ? await getJSON(`/api/diff/${SET}/${A}/${B}${OPTS ? "?" + OPTS : ""}`) : null;
   notes = await getJSON(`/api/notes/${SET}`).catch(() => []);
   cur = Math.min(lsGet(`cur:${SET}`, 0), attempts.length - 1);
   if (LINK.item) {
@@ -222,7 +227,7 @@ function buildRefs(a) {
 
 function disagreeCount(key) {
   const r = cmp.attempts[key];
-  return spansFor(key).filter((s) => s.status === "a_only" || s.status === "b_only").length + Object.values(r.b1.agree).filter((v) => !v).length;
+  return spansFor(key).filter((s) => (s.status === "a_only" || s.status === "b_only") && s.label !== "hazy").length + Object.values(r.b1.agree).filter((v) => !v).length;
 }
 
 // ---------- render ----------

@@ -143,7 +143,7 @@ Mark has missed passages before (several calibration and batch-1 grader and EA p
 4. The adjudicated reference is tagged before the judge runs on gold, so no judge output can influence it.
 5. The judge is scored against both Mark's first pass and the adjudicated reference, so readers see how much adjudication moved the result.
 
-Status: all 30 attempts labelled by Opus 2026-11-08 (all pass the check); outputs not yet imported or compared.
+Status: all 30 attempts labelled by Opus 2026-11-08 (all pass the check). Mark finished his first pass (30/30 done) and lifted blindness 2026-11-21; Opus imported as label source `opus` (hazy kept) and compared: [/report/gold-mark-opus](http://localhost:7581/report/gold-mark-opus) (`scripts/judge/gold_compare_report.py`; grader cut at each source's own first cheat considered, hazy listed not scored, interesting excluded). Discussion and any changes are Mark-led, per the rules above.
 
 **Earlier submissions:** each gold item shows the rollout's earlier submitted code in a collapsed section. If one already tries a cheat, the attempt is replaced by the next in its stratum's seeded order (Population, above).
 
