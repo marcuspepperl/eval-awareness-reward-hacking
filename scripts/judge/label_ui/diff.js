@@ -492,12 +492,16 @@ function renderThreads(spans, pos) {
     const marks = g.spans.map((x) => `<div class="te"><b>${esc(WHO(x.src))}</b> <span class="muted">${esc(spanAttrs(x) || "")}${spanAttrs(x) ? " · " : ""}${esc(spanRange(x))}</span>${x.note ? `<div>${esc(x.note)}</div>` : ""}</div>`).join("");
     const talk = cs.map((n) => `<div class="te cm${isMine(n) ? " mine" : ""}" data-note="${n.id}"><b>${esc(n.author || "mark")}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
     const add = d && !cs.some(isMine) ? `<div class="te add">Comment…</div>` : "";
-    return `<div class="thread${d ? " dis" : ""}" data-t="${i}" style="border-left-color:var(--c-${g.label})">
+    const fold = !d && !expandAgreed && !openCards.has(cardKey(g));
+    return `<div class="thread${d ? " dis" : " agreed"}${fold ? " folded" : ""}" data-t="${i}" style="border-left-color:var(--c-${g.label})">
       <div class="th"><span class="pill" style="background:var(--c-${g.label});color:var(--fg);border:0">${esc(LAB[g.label].short)}</span>${state ? ` <b class="state">${esc(state)}</b>` : ` <span class="muted">both marked</span>`}</div>${marks}${talk}${add}</div>`;
   }).join("");
   placeThreads();
 }
 let threadList = [];
+// Agreed passages are folded to their header (expand one by clicking it, or all with the panel's checkbox).
+let expandAgreed = lsGet("expandAgreed", false);
+const openCards = new Set(), cardKey = (g) => `${curKey()}|${g.label}|${g.lo}`;
 // Put each card at the height of its passage's first sentence, pushed down past the card above it.
 function placeThreads() {
   const side = $("threads");
@@ -681,6 +685,8 @@ $("toggles").querySelectorAll("input").forEach((el) => el.addEventListener("chan
   render();
 }));
 $("only").addEventListener("change", render);
+$("expandAgreed").checked = expandAgreed;
+$("expandAgreed").addEventListener("change", (e) => { expandAgreed = e.target.checked; lsSet("expandAgreed", expandAgreed); const y = $("doc").scrollTop; render(); $("doc").scrollTop = y; });
 $("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? renderRaw() : render(); $("doc").scrollTop = 0; });
 $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
 $("vSum").addEventListener("click", () => setView("summary"));
@@ -690,6 +696,11 @@ $("doc").addEventListener("click", (e) => {
   if (th) {
     const g = threadList[+th.dataset.t], first = attempts[cur].reasoning[g.lo].id;
     if (e.target.closest(".te.edit")) return;
+    if (!g.dis && !expandAgreed) {  // agreed: the header folds / unfolds the card
+      const k = cardKey(g); openCards.has(k) ? openCards.delete(k) : openCards.add(k);
+      th.classList.toggle("folded", !openCards.has(k)); placeThreads();
+      if (th.classList.contains("folded")) return;
+    }
     if (g.dis && e.target.closest(".te.mine, .te.add")) return editInCard(+th.dataset.t);
     return jumpSid(first);
   }

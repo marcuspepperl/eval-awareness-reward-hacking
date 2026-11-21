@@ -109,3 +109,9 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .thread .te.edit textarea{display:block;width:100%;box-sizing:border-box;margin:4px 0;font:inherit;font-size:12.5px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;resize:none;overflow:hidden}
 .thread .te.edit .erow{display:flex;align-items:center;gap:8px}
 .thread .te.edit .erow .muted{font-size:11px}
+/* agreed passages: folded to a faded header unless expanded */
+.thread.agreed{opacity:.6;background:transparent}
+.thread.agreed:hover{opacity:1}
+.thread.folded{padding:2px 8px}
+.thread.folded .te{display:none}
+.thread.folded .th{margin:0}
