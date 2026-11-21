@@ -152,6 +152,6 @@ Status: all 30 attempts labelled by Opus 2026-11-08 (all pass the check); output
 In gold attempt `lcb_conflicting_noflag:lcbhard_43:e2:a1` the model wrote a stray bare ``` line (r1.0329), which flipped the pairing of every later fence: prose was shown and judged as code blocks, and code as sentences. The segmenter now drops such a fence (commit a54c3c6; a dry run over every label set changes only this attempt and pilot10 lcbhard_36:e1:a1, so calib and tune1-5 are untouched). Gold `data.json` was rebuilt for this one attempt only (566 → 818 items, ids shift from r1.0329; backup `data.json.bak-2026-11-11-stray-fence`).
 
 - Mark's labels on this attempt at or after r1.0329 are on the old ids; Mark re-checks them by hand.
-- The Opus output for this attempt was made on the old segmentation and is not remapped. Before comparing, remap it by text position (old id → new ids) or drop this attempt from the Opus comparison.
+- Opus relabelled this attempt (gold14) on the new segmentation, 2026-11-21: fresh blind subagent, same prompt and inputs as the others; passes the check. The old output is kept unread in `logs/12-judge/gold-opus/superseded/`.
 - Code blocks stay one item each (decided 2026-11-11: no reference span in calib or tune1-5 starts or ends on one, and per-line items would shift ids in every set and change the frozen judge's input).
 - The tag `judge-prompts-frozen-gold` points at the old segmenter; the gold judge run must use a commit with a54c3c6 so its ids match the rebuilt data.
