@@ -5,7 +5,7 @@
 //
 //   InlineNote.open({ anchor, color, title, text, placeholder, hint, toggle, onInput, onClose })
 //     anchor: sentence id the box sits under; color: CSS colour of the swatch; title: header text;
-//     toggle: optional {options: [..], value, onChange} shown as a small switch under the text box (e.g. confident / hazy).
+//     toggle: optional {options: [..], value, onChange} shown as a small switch under the text box (e.g. unsure / agree / disagree).
 //   InlineNote.close(silent)  closes it (silent: without calling onClose, e.g. when the transcript is rebuilt)
 //   InlineNote.place()        re-positions it (call on scroll / resize)
 "use strict";

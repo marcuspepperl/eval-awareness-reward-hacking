@@ -92,8 +92,6 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 #doc .rows .row.disrow{cursor:pointer}
 #doc .rows .row.disrow:hover{outline:1px dashed var(--fg);outline-offset:1px;border-radius:3px}
 
-.conf{font-size:11px;font-weight:600;padding:0 6px;border-radius:8px;border:1px solid var(--line)}
-.conf.hazy{background:var(--c-hazy);color:var(--fg)}
 .lnote.cmt{border-left-color:var(--accent);cursor:pointer}
 
 /* threads beside the transcript (labellers' notes and comments, at the passage's height) */

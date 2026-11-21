@@ -454,10 +454,11 @@ function disText(s) {
 }
 // Display name for a comment's author (stored as e.g. "mark").
 const AUTHOR = { mark: "Mark (Adj)" };
-// Badges on a comment: confident / hazy, and whether it agrees or disagrees with the other source (optional).
+// A comment's verdict on the other source: unsure, agree or disagree.
+const VERDICTS = ["unsure", "agree", "disagree"];
 function badges(n) {
-  return (n.confidence ? ` <span class="conf ${esc(n.confidence)}">${esc(n.confidence)}</span>` : "")
-    + (n.verdict ? ` <span class="verdict ${esc(n.verdict)}" title="${esc(n.verdict)} with ${esc(NAME(B))}">${esc(n.verdict)}</span>` : "");
+  const v = n.verdict || "unsure";
+  return ` <span class="verdict ${esc(v)}" title="${v === "unsure" ? "unsure" : `${esc(v)} with ${esc(NAME(B))}`}">${esc(v)}</span>`;
 }
 const authorName = (a) => AUTHOR[a || "mark"] || a;
 // A saved comment, shown inline like the labellers' notes; click it to edit.
@@ -534,24 +535,23 @@ window.addEventListener("resize", () => {
 });
 document.addEventListener("toggle", () => placeThreads(), true);  // opening "Feedback…" moves the transcript
 // Comment on a disagreement in the same inline box as a label's note on the labelling page (inlinenote.js):
-// one comment per disagreement, saved as you type, with confident / hazy in the box's header.
+// one comment per disagreement, saved as you type, with the verdict switch under the text.
 // One comment per disagreement per author, saved as you type: shared by the card editor and the inline box.
 const isMine = (n) => (n.author || "mark") === ME;
 function commentSession(d) {
   const c = commentsFor(d).find(isMine) || null;
-  const st = { id: c ? c.id : null, text: c ? c.text : "", confidence: (c && c.confidence) || "confident", verdict: (c && c.verdict) || "" };
+  const st = { id: c ? c.id : null, text: c ? c.text : "", verdict: (c && c.verdict) || "unsure" };
   let queue = Promise.resolve(), timer = 0;
   const save = () => {
     queue = queue.then(async () => {
       if (!st.text.trim()) return;
-      if (st.id) return postNote("edit", { id: st.id, text: st.text, confidence: st.confidence, verdict: st.verdict }, false);
-      if (await postNote("add", { ...anchorOf(d), author: ME, text: st.text, confidence: st.confidence, verdict: st.verdict }, false)) st.id = (commentsFor(d).find(isMine) || {}).id;
+      if (st.id) return postNote("edit", { id: st.id, text: st.text, verdict: st.verdict }, false);
+      if (await postNote("add", { ...anchorOf(d), author: ME, text: st.text, verdict: st.verdict }, false)) st.id = (commentsFor(d).find(isMine) || {}).id;
     });
   };
   return {
     st,
     input(v) { st.text = v; clearTimeout(timer); timer = setTimeout(save, 400); },
-    setConf(v) { st.confidence = v; save(); },
     setVerdict(v) { st.verdict = v; save(); },
     async finish() {
       clearTimeout(timer); save(); await queue;
@@ -565,7 +565,7 @@ function openComment(d, anchor) {
   const ses = commentSession(d);
   InlineNote.open({
     anchor, color: `var(--c-${d.label})`, title: disText(d), text: ses.st.text, placeholder: "comment (optional)",
-    toggle: { options: ["confident", "hazy"], value: ses.st.confidence, onChange: (v) => ses.setConf(v) },
+    toggle: { options: VERDICTS, value: ses.st.verdict, onChange: (v) => ses.setVerdict(v) },
     onInput: (v) => ses.input(v), onClose: () => ses.finish(),
   });
 }
@@ -576,8 +576,7 @@ function editInCard(i) {
   const ses = commentSession(g.dis), box = document.createElement("div");
   box.className = "te edit";
   box.innerHTML = `<b>${esc(authorName(ME))}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
-    <div class="erow"><span class="inTog conf">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span>
-<span class="inTog verd" title="Agree or disagree with ${esc(NAME(B))}">${[["", "N/A"], ["agree", "agree"], ["disagree", "disagree"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === ses.st.verdict ? "on" : ""}">${l}</button>`).join("")}</span></div>`;
+    <div class="erow"><span class="inTog verd" title="Agree or disagree with ${esc(NAME(B))}">${VERDICTS.map((v) => `<button type="button" data-v="${v}" class="${v === ses.st.verdict ? "on" : ""}">${v}</button>`).join("")}</span></div>`;
   const slot = el.querySelector(".te.mine, .te.add");
   if (slot) slot.replaceWith(box); else el.appendChild(box);
   const ta = box.querySelector("textarea"), grow = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; placeThreads(); };
@@ -586,9 +585,6 @@ function editInCard(i) {
   ta.addEventListener("keydown", (e) => { if ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape") { e.preventDefault(); ta.blur(); } });
   ta.addEventListener("blur", () => setTimeout(() => { if (!box.contains(document.activeElement)) ses.finish(); }, 0));
   box.querySelectorAll(".inTog button").forEach((btn) => btn.addEventListener("mousedown", (e) => e.preventDefault()));  // keep focus in the textarea
-  box.querySelectorAll(".inTog.conf button").forEach((btn) => btn.addEventListener("click", () => {
-    box.querySelectorAll(".inTog.conf button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setConf(btn.dataset.v);
-  }));
   box.querySelectorAll(".inTog.verd button").forEach((btn) => btn.addEventListener("click", () => {
     box.querySelectorAll(".inTog.verd button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setVerdict(btn.dataset.v);
   }));
