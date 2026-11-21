@@ -14,7 +14,8 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .chip.bad{border-color:#d33}.chip.ok{border-color:var(--accent)}
 /* sentence states */
 .rows .row.agree{}
-.rows .row.only-one{background-image:repeating-linear-gradient(135deg,var(--hl) 0 5px,transparent 5px 9px)!important;background-color:transparent!important}
+/* the other source's label where the reference has none: a dashed border in its colour (readable, unlike stripes) */
+.rows .row.only-one{background:color-mix(in srgb,var(--hl) 16%,transparent)!important;border:2px dashed color-mix(in srgb,var(--hl) 70%,var(--fg));border-radius:4px;padding-left:2px;padding-right:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .pill.dis{box-shadow:0 0 0 2px #d33}
 .fold{color:var(--muted);font-size:12px;margin:2px 0 10px;padding-left:2px}
 .flash{animation:flash 1.2s ease}
