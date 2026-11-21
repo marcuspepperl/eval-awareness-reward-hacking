@@ -566,9 +566,17 @@ function next(d) {
 // Problem or Codebook replaces the Show panel, as on the label page; closing brings it back.
 const drawer = makeDrawer({
   item: () => attempts[cur] && attempts[cur].item, hlLines,
-  onShow: () => document.body.classList.add("panelhidden"),
-  onHide: () => document.body.classList.remove("panelhidden"),
+  onShow: () => setPanel(true, false),
+  onHide: () => { if (!lsGet("panelHidden", false)) setPanel(false, false); },
 });
+// "Labels" shows or hides the side panel (remembered), as on the labelling page; it replaces Problem or Codebook.
+function setPanel(hidden, remember = true) {
+  if (!hidden && drawer.kind) drawer.close();
+  document.body.classList.toggle("panelhidden", hidden); $("sheetBtn").classList.toggle("on", !hidden);
+  if (remember) lsSet("panelHidden", hidden);
+}
+$("sheetBtn").addEventListener("click", () => setPanel(!document.body.classList.contains("panelhidden")));
+setPanel(lsGet("panelHidden", false), false);
 
 // ---------- wiring ----------
 $("toggles").innerHTML = Object.entries(LAB).map(([k, v]) =>
