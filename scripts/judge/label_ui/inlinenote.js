@@ -20,7 +20,7 @@ window.InlineNote = (function () {
     el.style.height = Math.min(el.scrollHeight + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth), line * 3 + pad) + "px";
   }
 
-  function open({ anchor, color, title, text = "", placeholder = "note (optional)", hint = "note · Enter to close · Shift+Enter new line", toggle, onInput, onClose }) {
+  function open({ anchor, color, title, text = "", placeholder = "note (optional)", hint = "", toggle, onInput, onClose }) {
     close();
     const touch = document.body.classList.contains("touchui");
     const box = document.createElement("div");
@@ -28,7 +28,7 @@ window.InlineNote = (function () {
     box.classList.toggle("dock", touch);
     const sw = toggle ? `<span class="inTog">${toggle.options.map((o) => `<button type="button" data-v="${esc(o)}" class="${o === toggle.value ? "on" : ""}">${esc(o)}</button>`).join("")}</span>` : "";
     box.innerHTML = `<div class="inHd"><i class="sw" style="background:${color}"></i><b>${esc(title)}</b>${touch
-      ? `<button class="inDone">Done</button>` : `<span class="muted">${esc(hint)}</span>`}</div>
+      ? `<button class="inDone">Done</button>` : hint ? `<span class="muted">${esc(hint)}</span>` : ""}</div>
       <textarea class="note" rows="1" placeholder="${esc(placeholder)}">${esc(text)}</textarea>${sw ? `<div class="inTogRow">${sw}</div>` : ""}`;
     document.body.appendChild(box);
     const ta = box.querySelector("textarea");

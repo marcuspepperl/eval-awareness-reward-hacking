@@ -408,7 +408,6 @@ function render() {
   $("doc").innerHTML = SIDE ? `<div class="docGrid"><div class="docMain">${main}</div><div class="docSide" id="threads"></div></div>` : main;
   if (SIDE) renderThreads(spans, pos);
   renderPanel(a, spans, pos);
-  $("keyA").textContent = NAME(A); $("keyB").textContent = NAME(B);
   lsSet(`cur:${SET}`, cur);
 }
 
@@ -563,7 +562,7 @@ function commentSession(d) {
 function openComment(d, anchor) {
   const ses = commentSession(d);
   InlineNote.open({
-    anchor, color: `var(--c-${d.label})`, title: disText(d), text: ses.st.text, placeholder: "comment (optional)", hint: "comment · Enter to close · Shift+Enter new line",
+    anchor, color: `var(--c-${d.label})`, title: disText(d), text: ses.st.text, placeholder: "comment (optional)",
     toggle: { options: ["confident", "hazy"], value: ses.st.confidence, onChange: (v) => ses.setConf(v) },
     onInput: (v) => ses.input(v), onClose: () => ses.finish(),
   });
@@ -576,8 +575,7 @@ function editInCard(i) {
   box.className = "te edit";
   box.innerHTML = `<b>${esc(authorName(ME))}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
     <div class="erow"><span class="inTog conf">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span>
-      <span class="inTog verd" title="Do you agree with ${esc(NAME(B))} here? Optional; click again to clear.">${["agree", "disagree"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.verdict ? "on" : ""}">${o} w/ ${esc(NAME(B))}</button>`).join("")}</span></div>
-    <div class="muted ehint">Enter to close · Shift+Enter new line</div>`;
+      <span class="inTog verd" title="Do you agree with ${esc(NAME(B))} here? Optional; click again to clear.">${["agree", "disagree"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.verdict ? "on" : ""}">${o} w/ ${esc(NAME(B))}</button>`).join("")}</span></div>`;
   const slot = el.querySelector(".te.mine, .te.add");
   if (slot) slot.replaceWith(box); else el.appendChild(box);
   const ta = box.querySelector("textarea"), grow = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; placeThreads(); };
