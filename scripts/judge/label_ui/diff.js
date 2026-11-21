@@ -631,12 +631,26 @@ function sentHTML(s, cov, st) {
 
 function renderPanel(a, spans, pos) {
   const text = Object.fromEntries(a.reasoning.map((s) => [s.id, s.text]));
-  $("disBox").innerHTML = disList.length ? disList.map((s, i) => {
+  // agreements (only drawn when "disagreements only" is off): one entry per ref, i.e. overlapping agreed spans of a
+  // label from both sources; spans that are part of a disagreement (EA basis / framing differs) are listed there
+  const over = (x, y) => pos[x.start] <= pos[y.end] && pos[y.start] <= pos[x.end];
+  const agreed = new Map();
+  spans.filter((s) => s.status === "agree" && pos[s.start] != null && !disList.some((d) => d.attr && d.label === s.label && over(d, s))).forEach((s) => {
+    const k = refOf[spanKey(s)] || spanKey(s), g = agreed.get(k);
+    if (!g) return agreed.set(k, { label: s.label, start: s.start, end: s.end, ref: refOf[spanKey(s)] || "" });
+    if (pos[s.start] < pos[g.start]) g.start = s.start;
+    if (pos[s.end] > pos[g.end]) g.end = s.end;
+  });
+  const entries = disList.map((s, i) => ({ i, s, at: pos[s.start] })).concat([...agreed.values()].map((g) => ({ g, at: pos[g.start] })))
+    .sort((x, y) => x.at - y.at || (x.g ? 1 : 0) - (y.g ? 1 : 0));
+  $("disBox").innerHTML = entries.length ? entries.map(({ i, s, g }) => {
+    if (g) return `<a class="agreed" data-sid="${g.start}"><span class="ref">${g.ref}</span><span class="pill" style="background:var(--c-${g.label});color:var(--fg);border:0">${LAB[g.label].short}</span> both marked · ${g.start}${g.end !== g.start ? "–" + g.end : ""}
+      <span class="snip">${esc(text[g.start] || "")}</span></a>`;
     const nc = commentsFor(s).length;
     return `<a data-i="${i}"><span class="ref">${refOf[spanKey(s)] || ""}</span><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> ${s.attr ? `${s.basis_match === false ? "basis" : "framing"} differs` : s.dist == null ? `only ${WHO(s.src)}` : `starts differ (Δ ${s.dist > 0 ? "+" : ""}${s.dist})`} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}${nc ? ` · <b>${nc} comment${nc > 1 ? "s" : ""}</b>` : ""}
       <span class="snip">${esc(text[s.start] || "")}</span></a>`;
   }).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
-  $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => jump(+el.dataset.i)));
+  $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => (el.dataset.sid ? jumpSid(el.dataset.sid) : jump(+el.dataset.i))));
   disIdx = -1;
   // comments whose disagreement no longer exists (a label changed, or the sources now agree)
   const live = new Set(disList.flatMap((s) => commentsFor(s).map((n) => n.id)));
