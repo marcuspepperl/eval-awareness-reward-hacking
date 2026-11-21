@@ -462,14 +462,23 @@ async function postNote(op, note) {
   if (!r.ok) return toast("comment not saved");
   notes = await r.json();
   const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
+  if (composing) showThread();
+}
+// The comment box for one disagreement: its existing comments (edit / resolve / delete) and a new one.
+let composing = null;
+function showThread() {
+  const cs = composing ? commentsFor(composing) : [];
+  $("cThread").innerHTML = cs.length ? cs.map(noteHTML).join("") : "";
 }
 function composeNote(s, existing, choices) {
   const box = $("composer");
   box.classList.remove("hidden");
+  composing = existing ? null : s;
+  showThread();
   const title = (d) => `${disText(d)} · ${d.start}${d.end !== d.start ? "–" + d.end : ""}`;
   if (!existing && choices && choices.length > 1) {
     $("cTitle").innerHTML = `Comment on <select id="cWhich">${choices.map((d, k) => `<option value="${k}">${esc(title(d))}</option>`).join("")}</select>`;
-    $("cWhich").onchange = (e) => { s = choices[+e.target.value]; };
+    $("cWhich").onchange = (e) => { s = choices[+e.target.value]; composing = s; showThread(); };
   } else $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${title(s)}`;
   $("cText").value = existing ? existing.text : "";
   const conf = (existing && existing.confidence) || "confident";
@@ -477,12 +486,12 @@ function composeNote(s, existing, choices) {
   $("cText").focus();
   $("cSave").onclick = async () => {
     const text = $("cText").value.trim(), confidence = document.querySelector('input[name="cConf"]:checked').value;
-    box.classList.add("hidden");
+    box.classList.add("hidden"); composing = null;
     if (!text) return;
     if (existing) await postNote("edit", { id: existing.id, text, confidence });
     else await postNote("add", { ...anchorOf(s), author: ME, text, confidence });
   };
-  $("cCancel").onclick = () => box.classList.add("hidden");
+  $("cCancel").onclick = () => { box.classList.add("hidden"); composing = null; };
 }
 function jumpSid(sid) {
   // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)
@@ -592,6 +601,7 @@ function noteAction(e) {
   if (nb.dataset.nact === "delete" && confirm("Delete this comment?")) return postNote("delete", { id: n.id });
 }
 $("settledBox").addEventListener("click", noteAction);
+$("cThread").addEventListener("click", noteAction);
 $("doc").addEventListener("click", (e) => {
   if (e.target.closest("[data-note], .lnote, button, a")) return noteAction(e);
   // click a highlighted disagreement (like selecting a label on the labelling page) to comment on it
