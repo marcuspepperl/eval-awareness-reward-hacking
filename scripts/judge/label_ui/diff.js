@@ -472,11 +472,9 @@ function composeNote(s, existing, choices) {
     $("cWhich").onchange = (e) => { s = choices[+e.target.value]; };
   } else $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${title(s)}`;
   $("cText").value = existing ? existing.text : "";
-  $("cWho").value = ME;
   $("cText").focus();
   $("cSave").onclick = async () => {
     const text = $("cText").value.trim();
-    ME = $("cWho").value.trim() || "mark"; lsSet("me", ME);
     box.classList.add("hidden");
     if (!text) return;
     if (existing) await postNote("edit", { id: existing.id, text });
