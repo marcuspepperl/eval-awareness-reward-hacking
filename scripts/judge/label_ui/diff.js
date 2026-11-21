@@ -482,11 +482,6 @@ function openComment(d, anchor) {
     },
   });
 }
-// Where the box sits: under the clicked side's span (a "starts differ" has two), else the disagreement's end.
-function anchorFor(d, rowId) {
-  const i = posNow[rowId], x = (cmpSpans || []).find((x) => x.label === d.label && posNow[x.start] <= i && i <= posNow[x.end]);
-  return x ? x.end : d.end;
-}
 function jumpSid(sid) {
   // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)
   const find = () => document.querySelector(`#doc .row[data-id="${sid}"]`);
@@ -598,7 +593,7 @@ $("doc").addEventListener("click", (e) => {
   const row = e.target.closest(".rows .row[data-id]");
   if (!row || (!e.target.closest(".ref") && window.getSelection().toString().trim())) return;  // a drag-select is not a click
   const ds = disAt(row.dataset.id);
-  if (ds.length) openComment(ds[0], anchorFor(ds[0], row.dataset.id));
+  if (ds.length) openComment(ds[0], row.dataset.id);  // the box sits under the clicked sentence
 });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
