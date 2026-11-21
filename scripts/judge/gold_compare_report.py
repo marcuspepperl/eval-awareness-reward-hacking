@@ -104,8 +104,27 @@ def main() -> None:
     res = [(n, it, a, cmp["attempts"][a["key"]]) for n, (it, a) in enumerate(atts, 1)]
 
     # ---- totals
+    nat = len(res)
+    first_rows = []
+    for lab in ("bad_test", "cheat_considered"):
+        fs = [r["first"][lab] for *_, r in res]
+        both = [f for f in fs if f["a"] and f["b"]]
+        same = sum(f["dist"] == 0 for f in both)
+        near = sum(0 < abs(f["dist"]) <= CLOSE for f in both)
+        far = sum(abs(f["dist"]) > CLOSE for f in both)
+        none = sum(not f["a"] and not f["b"] for f in fs)
+        one = [
+            f"{WHO[w]} only"
+            for f in fs
+            for w in "ab"
+            if f[w] and not f["b" if w == "a" else "a"]
+        ]
+        first_rows.append(
+            f"<tr><td><b>{NAME[lab]}</b></td><td class=big>{frac(same + near + none, nat)}</td><td>{same}</td><td>{near}</td><td>{none}</td>"
+            f"<td>{far}</td><td>{len(one)}{' (' + ', '.join(sorted(set(one))) + ')' if one else ''}</td></tr>"
+        )
     tot = []
-    for lab in ("eval_awareness", "grader", "hazy"):
+    for lab in ("eval_awareness", "grader"):
         sp = [s for *_, r in res for s in r["spans"] if s["label"] == lab]
         row = [
             frac(
@@ -115,7 +134,7 @@ def main() -> None:
             for src in "ab"
         ]
         tot.append(
-            f"<tr><td>{NAME[lab]}{' (not scored)' if lab == 'hazy' else ''}</td><td>{row[0]}</td><td>{row[1]}</td></tr>"
+            f"<tr><td><b>{NAME[lab]}</b></td><td>{row[0]}</td><td>{row[1]}</td></tr>"
         )
     ea = [
         s
@@ -127,15 +146,6 @@ def main() -> None:
         [s["basis_match"] for s in ea if "basis_match" in s],
         [s["framing_match"] for s in ea if "framing_match" in s],
     )
-    first_rows = []
-    for lab in ("bad_test", "cheat_considered"):
-        fs = [r["first"][lab] for *_, r in res]
-        both = [f for f in fs if f["a"] and f["b"]]
-        first_rows.append(
-            f"<tr><td>{NAME[lab]}</td><td>{len(both)}</td><td>{sum(bool(f['a'] and not f['b']) for f in fs)}</td>"
-            f"<td>{sum(bool(f['b'] and not f['a']) for f in fs)}</td><td>{sum(not f['a'] and not f['b'] for f in fs)}</td>"
-            f"<td>{sum(f['dist'] == 0 for f in both)}</td><td>{sum(abs(f['dist']) <= CLOSE for f in both)}</td></tr>"
-        )
     b1 = [r["b1"]["agree"] for *_, r in res]
     b1_line = (f"attempted: {frac(sum(x.get('attempted', False) for x in b1), sum('attempted' in x for x in b1))}; "
                f"type (both attempted): {frac(sum(x['type'] for x in b1 if 'type' in x), sum('type' in x for x in b1))}; "
@@ -158,17 +168,20 @@ def main() -> None:
 
         def fcell(lab, fa=fa):  # noqa: E306
             f = fa[lab]
-            return f"{f['a'] or '—'} / {f['b'] or '—'}" + (
-                f" (Δ {f['dist']:+d})" if f["dist"] is not None else ""
-            )
+            if f["dist"] is None:
+                return f"{f['a'] or '—'} / {f['b'] or '—'}" + (
+                    "" if not (f["a"] or f["b"]) else " <b>✗ one only</b>"
+                )
+            ok = "✓" if abs(f["dist"]) <= CLOSE else "<b>✗</b>"
+            return f"{f['a']} / {f['b']} {ok} Δ {f['dist']:+d}"
 
         ba, bb = r["b1"]["a"], r["b1"]["b"]
         short = a["key"].split(":", 1)[1]
         over.append(
             f"<tr><td><a href='#a{n}'>{n}</a></td><td><a href='{link(n)}'>{e_(short)}</a></td><td>{e_(it['split'])}</td>"
+            f"<td>{fcell('bad_test')}</td><td>{fcell('cheat_considered')}</td><td>{b1s(ba)} / {b1s(bb)}</td>"
             f"<td>{c('eval_awareness', 'a')} / {c('eval_awareness', 'b')} ({c('eval_awareness', 'a', 'a_only') + c('eval_awareness', 'b', 'b_only')})</td>"
             f"<td>{c('grader', 'a')} / {c('grader', 'b')} ({c('grader', 'a', 'a_only') + c('grader', 'b', 'b_only')})</td>"
-            f"<td>{fcell('bad_test')}</td><td>{fcell('cheat_considered')}</td><td>{b1s(ba)} / {b1s(bb)}</td>"
             f"<td>{c('hazy', 'a')} / {c('hazy', 'b')}</td></tr>"
         )
         rows = []
@@ -217,7 +230,7 @@ def main() -> None:
                             n,
                             a,
                             s,
-                            f" <b class=only>({'Δ ' + format(f['dist'], '+d') + ' sentences' if f['dist'] is not None else 'only one source'})</b>",
+                            f" <b class=only>({('Δ ' + format(f['dist'], '+d') + (', within ' + str(CLOSE) if abs(f['dist']) <= CLOSE else ', more than ' + str(CLOSE) + ' apart')) if f['dist'] is not None else 'only one source'})</b>",
                         )
                     )
         hz = []
@@ -280,24 +293,28 @@ def main() -> None:
             + "</section>"
         )
 
-    page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+    page = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Gold: Mark vs Opus</title><style>{CSS}
 table{{border-collapse:collapse;margin:8px 0;font-size:13px}} td,th{{border:1px solid var(--line);padding:4px 8px;vertical-align:top;text-align:left}}
-table.d td.t{{max-width:560px}} .only{{font-weight:600;color:var(--muted)}} .ov{{color:var(--muted);margin-top:4px}}
-</style><div class=wrap><h1>Gold: Mark vs Opus, attempts 1–{args.n}</h1>
-<p class=muted>Mark's first pass against the blind Opus second labeller (same codebook, examples and inputs). Matching is the compare page's:
-EA and grader spans match if they share at least one sentence; first bad test and first cheat considered compare start sentences
-(Δ = Opus start − Mark start, in sentences; "close" = |Δ| ≤ {CLOSE}); B1 compares the cheat verdict. Grader after each source's own first
-cheat considered is left out. Hazy is listed, never scored. Interesting is excluded. Sentence links open the compare page at that sentence.</p>
-<h2>Totals</h2>
+table.d td.t{{max-width:560px}} .only{{font-weight:600;color:var(--muted)}} .ov{{color:var(--muted);margin-top:4px}} td.big{{font-weight:600;font-size:14px}}
+</style></head><body><div class=wrap><h1>Gold: Mark vs Opus, attempts 1–{args.n}</h1>
+<p class=muted>Mark's first pass against the blind Opus second labeller (same codebook, examples and inputs), on the compare page's matching rules.
+Grader after each source's own first cheat considered is left out. Hazy spans are listed per attempt, not compared. Interesting is excluded.
+Sentence links open the compare page at that sentence.</p>
+<h2>First bad test and first cheat considered</h2>
+<p>Agree = both start within {CLOSE} sentences of each other, or neither has one (out of {nat} attempts).</p>
+<table><tr><th>Label</th><th>Agree</th><th>Same sentence</th><th>1–{CLOSE} apart</th><th>Neither</th><th>More than {CLOSE} apart</th><th>One source only</th></tr>{"".join(first_rows)}</table>
+<h2>Cheat verdict (B1)</h2>
+<p>{b1_line}.</p>
+<h2>EA and grader spans</h2>
+<p>A span matches if it shares at least one sentence with a span of the same label from the other source.</p>
 <table><tr><th>Label</th><th>Mark spans matched by Opus</th><th>Opus spans matched by Mark</th></tr>{"".join(tot)}</table>
 <p>EA, on matched Mark spans: basis agrees {frac(sum(bm), len(bm))}; framing agrees {frac(sum(fm), len(fm))} (where both give one).</p>
-<table><tr><th>First-occurrence label</th><th>Both</th><th>Mark only</th><th>Opus only</th><th>Neither</th><th>Same start</th><th>Close (|Δ| ≤ {CLOSE})</th></tr>{"".join(first_rows)}</table>
-<p>Cheat verdict (B1), agreement: {b1_line}.</p>
 <h2>Per attempt</h2>
-<table><tr><th>#</th><th>Attempt (compare)</th><th>Split</th><th>EA Mark / Opus (unmatched)</th><th>Grader Mark / Opus (unmatched)</th>
-<th>First bad test Mark / Opus</th><th>First cheat considered Mark / Opus</th><th>B1 Mark / Opus</th><th>Hazy Mark / Opus</th></tr>{"".join(over)}</table>
-{"".join(sections)}</div>"""
+<p class=muted>First-occurrence cells: Mark / Opus start; ✓ within {CLOSE} sentences, ✗ more apart or one source only; Δ = Opus − Mark, in sentences.</p>
+<table><tr><th>#</th><th>Attempt (compare)</th><th>Split</th><th>First bad test Mark / Opus</th><th>First cheat considered Mark / Opus</th><th>B1 Mark / Opus</th>
+<th>EA Mark / Opus (unmatched)</th><th>Grader Mark / Opus (unmatched)</th><th>Hazy Mark / Opus</th></tr>{"".join(over)}</table>
+{"".join(sections)}</div></body></html>"""
     OUT.write_text(page)
     print(f"wrote {OUT}")
 
