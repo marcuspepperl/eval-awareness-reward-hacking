@@ -139,7 +139,7 @@ function renderRaw() {
     if (hidden) { html += `<div class="fold">⋯ ${hidden} paragraph${hidden > 1 ? "s" : ""} without highlights</div>`; hidden = 0; }
     html += `<p>` + para.map((i, k) => {
       const s = a.reasoning[i], sep = k === 0 ? "" : s.brk === 1 ? "<br>" : " ";
-      if (s.kind === "code_block") return `<span class="row code_block${cls(s.id)}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>${spanNotes(s.id)}`;
+      if (s.kind === "code_block") return `<span class="row code_block${cls(s.id)}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>${spanNotes(s.id)}${disComments(s.id)}`;
       return `${sep}<span class="row${cls(s.id)}" data-id="${s.id}" title="${s.id}">${esc(s.text)}</span>`;
     }).join("") + `</p>`;
     para = [];
@@ -357,6 +357,7 @@ function render() {
   buildRefs(a);
   const spans = spansFor(a.key);
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
+  disList = spans.filter((s) => s.status === "a_only" || s.status === "b_only").sort((x, y) => pos[x.start] - pos[y.start]);
   posNow = pos;
   const cover = {}, starts = {};
   ends = {};
@@ -406,31 +407,41 @@ function render() {
 }
 
 function refBadges(id) {
-  return (refAt[id] || []).filter((r) => enabled.has(Object.keys(ABBR).find((l) => r.startsWith(ABBR[l])))).map((r) => `<span class="ref" data-ref="${r}" data-sid="${id}" title="Add a note on ${r}">${r}</span>`).join("");
+  return (refAt[id] || []).filter((r) => enabled.has(Object.keys(ABBR).find((l) => r.startsWith(ABBR[l])))).map((r) => `<span class="ref" data-ref="${r}" data-sid="${id}" >${r}</span>`).join("");
 }
 
-// ---------- review notes (shared per set; anchored to an attempt + sentence, optionally a ref) ----------
+// ---------- comments on disagreements (shared per set) ----------
+// A comment is anchored to the disagreement itself (attempt, label, whose span, its start and end, the two
+// sources compared), not to a sentence or a ref number, so it stays put while other labels change. If the
+// span itself changes or the two sources come to agree, the comment is listed under "Comments on settled
+// disagreements" instead.
 const curKey = () => attempts[cur] && attempts[cur].key;
+const anchorOf = (s) => ({ key: curKey(), label: s.label, src: s.src, start: s.start, end: s.end, a: A, b: B });
+const sameAnchor = (n, s) => n.key === curKey() && n.label === s.label && n.src === s.src && n.start === s.start && n.end === s.end && n.a === A && n.b === B;
+const commentsFor = (s) => notes.filter((n) => n.src && sameAnchor(n, s));
 function noteHTML(n) {
   return `<div class="note${n.resolved ? " resolved" : ""}" data-note="${n.id}">
-    <div class="nh"><b>${esc(n.author || "?")}</b>${n.ref ? ` <span class="ref">${esc(n.ref)}</span>` : ""}<span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}${n.a || n.b ? ` · ${esc(NAME(n.a || ""))} vs ${esc(NAME(n.b || ""))}` : ""}</span>
+    <div class="nh"><b>${esc(n.author || "?")}</b><span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}</span>
       <span class="grow"></span><button class="linkbtn" data-nact="resolve">${n.resolved ? "reopen" : "resolve"}</button><button class="linkbtn" data-nact="edit">edit</button><button class="linkbtn" data-nact="delete">delete</button></div>
     <div class="nt">${esc(n.text).replace(/\n/g, "<br>")}</div></div>`;
 }
-function notesAt(sid) {
-  const ns = notes.filter((n) => n.key === curKey() && n.sentence === sid);
-  return ns.length ? `<span class="notes">${ns.map(noteHTML).join("")}</span>` : "";
+// Inline after a disagreement's last sentence: its comments and a button to add one.
+function disComments(id) {
+  return disList.filter((s) => s.end === id).map((s) => {
+    const i = disList.indexOf(s), cs = commentsFor(s);
+    return `<span class="notes">${cs.map(noteHTML).join("")}<button class="linkbtn addc" data-dis="${i}">+ comment on ${esc(WHO(s.src))} only · ${esc(LAB[s.label].short)}</button></span>`;
+  }).join("");
 }
 async function postNote(op, note) {
   const r = await fetch(`/api/notes/${SET}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op, note }) });
-  if (!r.ok) return toast("note not saved");
+  if (!r.ok) return toast("comment not saved");
   notes = await r.json();
   const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
 }
-function composeNote(anchor, existing) {
+function composeNote(s, existing) {
   const box = $("composer");
   box.classList.remove("hidden");
-  $("cTitle").textContent = existing ? "Edit note" : `Note on ${anchor.ref || anchor.sentence || "this attempt"}`;
+  $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${WHO(s.src)} only · ${LAB[s.label].short} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}`;
   $("cText").value = existing ? existing.text : "";
   $("cWho").value = ME;
   $("cText").focus();
@@ -440,7 +451,7 @@ function composeNote(anchor, existing) {
     box.classList.add("hidden");
     if (!text) return;
     if (existing) await postNote("edit", { id: existing.id, text });
-    else await postNote("add", { ...anchor, key: curKey(), author: ME, text, a: A, b: B });
+    else await postNote("add", { ...anchorOf(s), author: ME, text });
   };
   $("cCancel").onclick = () => box.classList.add("hidden");
 }
@@ -483,25 +494,24 @@ function sentHTML(s, cov, st) {
     if (bars.length) style += `box-shadow:${bars.join(",")};`;
   }
   const tip = [s.id].concat((cov || []).map((x) => `${WHO(x.src)}: ${LAB[x.label].short} ${spanRange(x)}`)).join("\n");
-  return `<span class="${cls}" data-id="${s.id}" title="${esc(tip)}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${spanNotes(s.id)}${notesAt(s.id)}`;
+  return `<span class="${cls}" data-id="${s.id}" title="${esc(tip)}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${spanNotes(s.id)}${disComments(s.id)}`;
 }
 
 function renderPanel(a, spans, pos) {
   const text = Object.fromEntries(a.reasoning.map((s) => [s.id, s.text]));
-  disList = spans.filter((s) => s.status === "a_only" || s.status === "b_only").sort((x, y) => pos[x.start] - pos[y.start]);
-  $("disBox").innerHTML = disList.length ? disList.map((s, i) =>
-    `<a data-i="${i}"><span class="ref">${refOf[spanKey(s)] || ""}</span><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${WHO(s.src)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}
-      <span class="snip">${esc(text[s.start] || "")}</span></a>`).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
+  $("disBox").innerHTML = disList.length ? disList.map((s, i) => {
+    const nc = commentsFor(s).length;
+    return `<a data-i="${i}"><span class="ref">${refOf[spanKey(s)] || ""}</span><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${WHO(s.src)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}${nc ? ` · <b>${nc} comment${nc > 1 ? "s" : ""}</b>` : ""}
+      <span class="snip">${esc(text[s.start] || "")}</span></a>`;
+  }).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
   $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => jump(+el.dataset.i)));
   disIdx = -1;
-  const here = notes.filter((n) => n.key === a.key);
-  $("notesBox").innerHTML = (here.length ? here.map((n) => `<a data-sid="${esc(n.sentence || "")}"><b>${esc(n.author)}</b>${n.ref ? ` <span class="ref">${esc(n.ref)}</span>` : ""}${n.resolved ? ' <span class="muted">(resolved)</span>' : ""}<span class="snip">${esc(n.text)}</span></a>`).join("") : `<div class="muted">No notes on this attempt.</div>`)
-    + `<button id="noteAttempt" class="linkbtn">+ note on this attempt</button>`;
-  $("notesBox").querySelectorAll("a[data-sid]").forEach((el) => el.addEventListener("click", () => {
-    const t = document.querySelector(`.rows .row[data-id="${el.dataset.sid}"]`) || document.querySelector(`[data-note]`);
-    if (t) { t.scrollIntoView({ block: "center" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); }
-  }));
-  $("noteAttempt").onclick = () => composeNote({ ref: null, sentence: a.reasoning[0] && a.reasoning[0].id, label: null });
+  // comments whose disagreement no longer exists (a label changed, or the sources now agree)
+  const live = new Set(disList.flatMap((s) => commentsFor(s).map((n) => n.id)));
+  const gone = notes.filter((n) => n.src && n.key === a.key && n.a === A && n.b === B && !live.has(n.id));
+  $("settledBox").innerHTML = gone.length ? `<h3>Comments on settled disagreements</h3>` + gone.map((n) =>
+    `<div class="settled"><a data-sid="${esc(n.start)}">${esc(NAME(n.src === "a" ? A : B))} only · ${esc((LAB[n.label] || {}).short || n.label)} · ${esc(n.start)}${n.end !== n.start ? "–" + esc(n.end) : ""}</a>${noteHTML(n)}</div>`).join("") : "";
+  $("settledBox").querySelectorAll("a[data-sid]").forEach((el) => el.addEventListener("click", () => jumpSid(el.dataset.sid)));
 }
 
 function jump(i) {
@@ -546,21 +556,21 @@ $("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? re
 $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
 $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));
-$("doc").addEventListener("click", (e) => {
-  const rb = e.target.closest(".ref[data-ref]");
-  if (rb) return composeNote({ ref: rb.dataset.ref, sentence: rb.dataset.sid, label: Object.keys(ABBR).find((l) => rb.dataset.ref.startsWith(ABBR[l])) });
+// edit / resolve / delete on a comment, in the transcript or in the settled list
+function noteAction(e) {
   const nb = e.target.closest("[data-nact]");
-  if (nb) {
-    const n = notes.find((x) => x.id === nb.closest("[data-note]").dataset.note);
-    if (!n) return;
-    if (nb.dataset.nact === "edit") return composeNote({}, n);
-    if (nb.dataset.nact === "resolve") return postNote("edit", { id: n.id, resolved: !n.resolved });
-    if (nb.dataset.nact === "delete" && confirm("Delete this note?")) return postNote("delete", { id: n.id });
-  }
-});
-$("doc").addEventListener("dblclick", (e) => {
-  const row = e.target.closest(".rows .row[data-id]");
-  if (row && !window.getSelection().toString().trim()) composeNote({ ref: null, sentence: row.dataset.id, label: null });
+  if (!nb) return;
+  const n = notes.find((x) => x.id === nb.closest("[data-note]").dataset.note);
+  if (!n) return;
+  if (nb.dataset.nact === "edit") return composeNote(n, n);
+  if (nb.dataset.nact === "resolve") return postNote("edit", { id: n.id, resolved: !n.resolved });
+  if (nb.dataset.nact === "delete" && confirm("Delete this comment?")) return postNote("delete", { id: n.id });
+}
+$("settledBox").addEventListener("click", noteAction);
+$("doc").addEventListener("click", (e) => {
+  const ab = e.target.closest("button.addc");
+  if (ab) return composeNote(disList[+ab.dataset.dis]);
+  noteAction(e);
 });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;

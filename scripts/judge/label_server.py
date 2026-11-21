@@ -358,6 +358,9 @@ class Handler(SimpleHTTPRequestHandler):
                         "text",
                         "a",
                         "b",
+                        "src",
+                        "start",
+                        "end",
                     )
                 }
                 note.update(
