@@ -26,6 +26,7 @@ def main() -> None:
     ap.add_argument("--set", required=True)
     ap.add_argument("--name", required=True)
     ap.add_argument("--src", required=True)
+    ap.add_argument("--no-hazy", action="store_true", help="drop hazy spans")
     ap.add_argument(
         "--only", nargs="*", help="import only these file names (e.g. gold01.json)"
     )
@@ -45,6 +46,8 @@ def main() -> None:
         spans, firsts = [], {}
         for s in r.get("spans", []):
             lab, st, en = s.get("label"), s.get("start"), s.get("end") or s.get("start")
+            if lab == "hazy" and args.no_hazy:
+                continue
             if lab not in KNOWN or st not in pos or en not in pos or pos[en] < pos[st]:
                 print(f"  {f.name}: dropped invalid span {s}")
                 continue

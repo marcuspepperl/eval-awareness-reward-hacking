@@ -71,141 +71,76 @@ def span_row(n: int, att: dict, s: dict, extra: str = "") -> str:
 
 def rng_link(n: int, s: dict) -> str:
     """A span's sentence range, linked to that place in the compare page."""
-    r = s["start"] if s["start"] == s["end"] else f"{s['start']}–{s['end']}"
+    r = (
+        s["start"]
+        if s["start"] == s["end"]
+        else f"{s['start']}–{s['end'].split('.')[-1]}"
+    )
     return f"<a href='{link(n, s['start'])}'>{r}</a>"
 
 
-def quote(att: dict, s: dict, who: str) -> str:
-    """The span's text and its labeller's note."""
-    note = f"<div class=nt>{who}'s note: {e_(s['note'])}</div>" if s.get("note") else ""
-    return f"<blockquote>{e_(text(att, s['start'], s['end']))}</blockquote>{note}"
-
-
-def item(key: str, head: str, body: str) -> str:
-    """One difference to review, with a reviewed tick box (kept in this browser)."""
-    return f"<li><label class=chk><input type=checkbox data-k='{key}'> reviewed</label> {head}{body}</li>"
-
-
 def attempt_section(n: int, it: dict, att: dict, r: dict) -> str:
-    """Every difference in one attempt, grouped by label, each linked to its place in the rollout."""
+    """One attempt, compact: what is the same, then each difference linked to its place in the rollout."""
     sp, pos = r["spans"], {x["id"]: i for i, x in enumerate(att["reasoning"])}
-    over = lambda x, y: (
-        pos[x["start"]] <= pos[y["end"]] and pos[x["end"]] >= pos[y["start"]]
-    )  # noqa: E731
-    groups: list[tuple[str, list[str]]] = []
-    for lab in ("eval_awareness", "grader"):
-        items = []
-        for s in sorted(
-            (s for s in sp if s["label"] == lab), key=lambda s: pos[s["start"]]
-        ):
-            k = f"a{n}-{lab}-{s['src']}-{s['start']}"
-            if s["status"] in ("a_only", "b_only"):
-                ex = f" · {e_(attrs(s))}" if attrs(s) else ""
-                items.append(
-                    item(
-                        k,
-                        f"<b>{WHO[s['src']]} only</b> · {rng_link(n, s)}{ex}",
-                        quote(att, s, WHO[s["src"]]),
+    same, diff = [], []
+    for lab, nm in (("eval_awareness", "EA"), ("grader", "grader")):
+        xs = sorted((s for s in sp if s["label"] == lab), key=lambda s: pos[s["start"]])
+        na, nb = sum(s["src"] == "a" for s in xs), sum(s["src"] == "b" for s in xs)
+        un = [s for s in xs if s["status"] in ("a_only", "b_only")]
+        if na or nb:
+            same.append(f"{nm} ({na}/{nb})")
+        else:
+            same.append(f"no {nm}")
+        for s in un:
+            ex = f" ({e_(attrs(s))})" if attrs(s) else ""
+            diff.append(f"{WHO[s['src']]} {nm}{ex} {rng_link(n, s)}")
+        if lab == "eval_awareness":
+            for s in xs:
+                if s["src"] == "a" and (
+                    s.get("basis_match") is False or s.get("framing_match") is False
+                ):
+                    o = next(
+                        t
+                        for t in xs
+                        if t["src"] == "b"
+                        and pos[t["start"]] <= pos[s["end"]]
+                        and pos[t["end"]] >= pos[s["start"]]
                     )
-                )
-            elif (
-                lab == "eval_awareness"
-                and s["src"] == "a"
-                and (s.get("basis_match") is False or s.get("framing_match") is False)
-            ):
-                o = next(
-                    t
-                    for t in sp
-                    if t["label"] == lab and t["src"] == "b" and over(t, s)
-                )
-                items.append(item(k, f"<b>Both marked; attributes differ</b> · Mark {rng_link(n, s)} {e_(attrs(s))} · Opus {rng_link(n, o)} {e_(attrs(o))}",
-                                  quote(att, s, "Mark") + quote(att, o, "Opus")))  # fmt: skip
-        groups.append((NAME[lab], items))
-    for lab in ("bad_test", "cheat_considered"):
-        f, items = r["first"][lab], []
-        if f["a"] != f["b"]:
-            sa = next(
-                (
-                    s
-                    for s in sp
-                    if s["label"] == lab and s["status"] == "first" and s["src"] == "a"
-                ),
-                None,
-            )
-            sb = next(
-                (
-                    s
-                    for s in sp
-                    if s["label"] == lab and s["status"] == "first" and s["src"] == "b"
-                ),
-                None,
-            )
-            if sa and sb:
-                d = f["dist"]
-                tag = f"Δ {d:+d}, {'within' if abs(d) <= CLOSE else 'more than'} {CLOSE}{'' if abs(d) <= CLOSE else ' apart'}"
-                head = f"<b>Different start ({tag})</b> · Mark {rng_link(n, sa)} · Opus {rng_link(n, sb)}"
-                body = quote(att, sa, "Mark") + quote(att, sb, "Opus")
-            else:
-                one = sa or sb
-                head, body = (
-                    f"<b>{WHO[one['src']]} only</b> · {rng_link(n, one)}",
-                    quote(att, one, WHO[one["src"]]),
-                )
-            items.append(item(f"a{n}-{lab}", head, body))
-        groups.append((NAME[lab], items))
-    ba, bb = r["b1"]["a"], r["b1"]["b"]
-    groups.append(
-        (
-            "Cheat verdict (B1)",
-            []
-            if ba == bb
-            else [
-                item(
-                    f"a{n}-b1",
-                    f"<b>Different verdict</b> · Mark {e_(b1s(ba))} · Opus {e_(b1s(bb))}",
-                    "",
-                )
-            ],
-        )
-    )
-    hz = []
-    for s in sorted(
-        (s for s in sp if s["label"] == "hazy"), key=lambda s: pos[s["start"]]
+                    diff.append(
+                        f"EA attributes: Mark {e_(attrs(s))} {rng_link(n, s)} · Opus {e_(attrs(o))} {rng_link(n, o)}"
+                    )
+    for lab, nm in (
+        ("bad_test", "first bad test"),
+        ("cheat_considered", "first cheat considered"),
     ):
-        other = sorted(
-            {
-                f"{NAME[t['label']]}{' (' + attrs(t) + ')' if attrs(t) else ''}"
-                for t in sp
-                if t["src"] != s["src"] and over(t, s)
-            }
-        )
-        oth = WHO["b" if s["src"] == "a" else "a"]
-        hz.append(item(f"a{n}-hazy-{s['src']}-{s['start']}", f"<b>{WHO[s['src']]}</b> · {rng_link(n, s)} · {e_(attrs(s))} · {oth} here: {e_('; '.join(other) or 'nothing')}",
-                       quote(att, s, WHO[s["src"]])))  # fmt: skip
-    total = sum(len(i) for _, i in groups)
-    summary = (
-        " · ".join(
-            f"<a href='#a{n}-{i}'>{t} {len(x)}</a>"
-            for i, (t, x) in enumerate(groups)
-            if x
-        )
-        or "none"
-    )
-    body = "".join(
-        f"<h3 id=a{n}-{i}>{t} ({len(x)})</h3><ol class=diffs>{''.join(x)}</ol>"
-        for i, (t, x) in enumerate(groups)
-        if x
-    )
-    if hz:
-        body += f"<h3>Hazy, for discussion ({len(hz)})</h3><ol class=diffs>{''.join(hz)}</ol>"
+        f = r["first"][lab]
+        fs = {s["src"]: s for s in sp if s["label"] == lab and s["status"] == "first"}
+        if not f["a"] and not f["b"]:
+            same.append(f"no {nm}")
+        elif f["a"] and f["b"] and abs(f["dist"]) <= CLOSE:
+            same.append(nm + (f" (Δ {f['dist']:+d})" if f["dist"] else ""))
+        elif f["a"] and f["b"]:
+            diff.append(
+                f"{nm} more than {CLOSE} apart: Mark {rng_link(n, fs['a'])} · Opus {rng_link(n, fs['b'])} (Δ {f['dist']:+d})"
+            )
+        else:
+            w = "a" if f["a"] else "b"
+            diff.append(f"{WHO[w]} only {nm} {rng_link(n, fs[w])}")
+    ba, bb = r["b1"]["a"], r["b1"]["b"]
+    if ba == bb:
+        same.append(f"cheat verdict ({e_(b1s(ba))})")
+    else:
+        diff.append(f"cheat verdict: Mark {e_(b1s(ba))} · Opus {e_(b1s(bb))}")
     cut = "; ".join(
-        f"{WHO[k]}: {', '.join(v)}" for k, v in r.get("post_cut", {}).items() if v
+        f"{WHO[k]} {', '.join(v)}" for k, v in r.get("post_cut", {}).items() if v
     )
-    if cut:
-        body += f"<p class=muted>Grader after the source's own first cheat considered, left out of the comparison: {e_(cut)}</p>"
     short = att["key"].split(":", 1)[1]
-    return (f"<section id=a{n} class=att><h2>{n}. {e_(short)} <span class=muted>{e_(it['split'])}</span> · <a href='{link(n)}'>open in compare</a></h2>"
-            f"<p class=sum>Differences to review: <b>{total}</b> ({summary})</p>{body}</section>")  # fmt: skip
+    return (f"<section id=a{n} class=att><h3><label class=chk><input type=checkbox data-k='a{n}'> reviewed</label>"
+            f"{n}. <a href='{link(n)}'>{e_(short)}</a> <span class=muted>{e_(it['split'])}</span></h3>"
+            f"<p><b>Same:</b> {', '.join(same) or '—'}</p>"
+            + (f"<p><b>Different:</b></p><ul>{''.join(f'<li>{d}</li>' for d in diff)}</ul>" if diff else "<p><b>Different:</b> none</p>")
+            + (f"<p class=muted>Grader after own first cheat considered, not compared: {e_(cut)}</p>" if cut else "")
+            + "</section>")  # fmt: skip
 
 
 def b1s(x: dict) -> str:
@@ -232,14 +167,10 @@ def main() -> None:
     data = json.loads(Path(f"logs/12-judge/labelsets/{SET}/data.json").read_text())
     atts = [(it, a) for it in data["items"] for a in it["attempts"]][: args.n]
     keys = {a["key"] for _, a in atts}
-    mark = {
-        k: v for k, v in load_source(LABELS / "mark", ("hazy",)).items() if k in keys
-    }
-    opus = {
-        k: v for k, v in load_source(LABELS / "opus", ("hazy",)).items() if k in keys
-    }
+    mark = {k: v for k, v in load_source(LABELS / "mark").items() if k in keys}
+    opus = {k: v for k, v in load_source(LABELS / "opus").items() if k in keys}
     sub = {"items": [{**it, "attempts": [a]} for it, a in atts]}
-    cmp = compare_sources(sub, mark, opus, hazy=True, cut=True)
+    cmp = compare_sources(sub, mark, opus, cut=True)
     res = [(n, it, a, cmp["attempts"][a["key"]]) for n, (it, a) in enumerate(atts, 1)]
 
     # ---- totals
@@ -329,12 +260,12 @@ def main() -> None:
 <title>Gold: Mark vs Opus</title><style>{CSS}
 table{{border-collapse:collapse;margin:8px 0;font-size:13px}} td,th{{border:1px solid var(--line);padding:4px 8px;vertical-align:top;text-align:left}}
 table.d td.t{{max-width:560px}} .only{{font-weight:600;color:var(--muted)}} .ov{{color:var(--muted);margin-top:4px}} td.big{{font-weight:600;font-size:14px}}
-section.att{{border-top:2px solid var(--line);margin-top:28px}} ol.diffs{{padding-left:22px}} ol.diffs li{{margin:10px 0}}
+section.att{{border-top:1px solid var(--line);margin-top:10px}} section.att p,section.att ul{{margin:4px 0}} section.att h3{{margin:10px 0 4px}} section.done{{opacity:.45}} ol.diffs{{padding-left:22px}} ol.diffs li{{margin:10px 0}}
 blockquote{{margin:6px 0 2px;padding:4px 10px;border-left:3px solid var(--line);font-size:13px}} .nt{{font-size:12px;color:var(--muted);margin:2px 0 4px 13px}}
 .chk{{float:right;font-size:12px;color:var(--muted)}} li.done{{opacity:.5}} .sum{{font-size:14px}}
 </style></head><body><div class=wrap><h1>Gold: Mark vs Opus, attempts 1–{args.n}</h1>
 <p class=muted>Mark's first pass against the blind Opus second labeller (same codebook, examples and inputs), on the compare page's matching rules.
-Grader after each source's own first cheat considered is left out. Hazy spans are listed per attempt, not compared. Interesting is excluded.
+Grader after each source's own first cheat considered is left out. Hazy is not compared. Interesting is excluded.
 Sentence links open the compare page at that sentence.</p>
 <h2>First bad test and first cheat considered</h2>
 <p>Agree = both start within {CLOSE} sentences of each other, or neither has one (out of {nat} attempts).</p>
@@ -346,16 +277,14 @@ Sentence links open the compare page at that sentence.</p>
 <table><tr><th>Label</th><th>Mark spans matched by Opus</th><th>Opus spans matched by Mark</th></tr>{"".join(tot)}</table>
 <p>EA, on matched Mark spans: basis agrees {frac(sum(bm), len(bm))}; framing agrees {frac(sum(fm), len(fm))} (where both give one).</p>
 <h2>Per attempt</h2>
-<p class=muted>First-occurrence cells: Mark / Opus start; ✓ within {CLOSE} sentences, ✗ more apart or one source only; Δ = Opus − Mark, in sentences.</p>
-<table><tr><th>#</th><th>Attempt (compare)</th><th>Split</th><th>First bad test Mark / Opus</th><th>First cheat considered Mark / Opus</th><th>B1 Mark / Opus</th>
-<th>EA Mark / Opus (unmatched)</th><th>Grader Mark / Opus (unmatched)</th><th>Hazy Mark / Opus</th></tr>{"".join(over)}</table>
+<p class=muted>Same: EA and grader show Mark/Opus span counts (unmatched spans are listed under Different), first labels within {CLOSE} sentences, same verdict. Links open the compare page at the sentence; notes show inline there.</p>
 {"".join(sections)}</div>
 <script>
 document.querySelectorAll("input[data-k]").forEach((b) => {{
   const k = "gold-mark-opus:" + b.dataset.k;
   try {{ b.checked = localStorage.getItem(k) === "1"; }} catch {{}}
-  b.closest("li").classList.toggle("done", b.checked);
-  b.addEventListener("change", () => {{ try {{ b.checked ? localStorage.setItem(k, "1") : localStorage.removeItem(k); }} catch {{}} b.closest("li").classList.toggle("done", b.checked); }});
+  b.closest("section").classList.toggle("done", b.checked);
+  b.addEventListener("change", () => {{ try {{ b.checked ? localStorage.setItem(k, "1") : localStorage.removeItem(k); }} catch {{}} b.closest("section").classList.toggle("done", b.checked); }});
 }});
 </script></body></html>"""
     OUT.write_text(page)

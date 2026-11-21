@@ -48,7 +48,7 @@ function pinned(id) {
 }
 let ME = P.get("me") || lsGet("me", "mark");
 let notes = [];
-let data, cmp, attempts = [], cur = 0, enabled = new Set(lsGet("labels", Object.keys(LAB))), disList = [], disIdx = -1;
+let data, cmp, attempts = [], cur = 0, enabled = new Set(Object.keys(LAB))  /* every label shown on each load; toggles last only for this page view */, disList = [], disIdx = -1;
 if (HAZY) enabled.add("hazy");
 
 // ---------- code highlighting (same as the labelling page) ----------
@@ -158,7 +158,7 @@ function renderRaw() {
     if (hidden) { html += `<div class="fold">⋯ ${hidden} paragraph${hidden > 1 ? "s" : ""} without highlights</div>`; hidden = 0; }
     html += `<p>` + para.map((i, k) => {
       const s = a.reasoning[i], sep = k === 0 ? "" : s.brk === 1 ? "<br>" : " ";
-      if (s.kind === "code_block") return `<span class="row code_block${cls(s.id)}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>`;
+      if (s.kind === "code_block") return `<span class="row code_block${cls(s.id)}" data-id="${s.id}"><span class="txt">${hlFenced(s.text)}</span></span>${spanNotes(s.id)}`;
       return `${sep}<span class="row${cls(s.id)}" data-id="${s.id}" title="${s.id}">${esc(s.text)}</span>`;
     }).join("") + `</p>`;
     para = [];
@@ -191,7 +191,7 @@ function scored(label) { const m = cmp.metrics; return m.labelled_by_a.includes(
 function spansFor(key) {
   const r = cmp.attempts[key];
   return r.spans.filter((s) => enabled.has(s.label)).map((s) => {
-    if (!scored(s.label)) return { ...s, status: "na" };
+    if (!scored(s.label) || s.label === "hazy") return { ...s, status: "na" };
     if (s.status !== "first") return s;
     const f = r.first[s.label];
     const ok = f.a && f.b && Math.abs(f.dist) <= CLOSE;
@@ -378,11 +378,13 @@ function render() {
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
   posNow = pos;
   const cover = {}, starts = {};
+  ends = {};
   spans.forEach((s) => {
     const x = pos[s.start], y = pos[s.end];
     if (x == null || y == null) return;
     for (let i = x; i <= y; i++) (cover[i] ||= []).push(s);
     (starts[x] ||= []).push(s);
+    if (s.note) (ends[s.end] ||= []).push(s);
   });
   // paragraphs: fold the ones with no visible highlight when "highlights only" is on
   const only = $("only").checked;
@@ -479,8 +481,14 @@ function jumpRef(ref) {
   el.scrollIntoView({ block: "center" });
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
+// Each labeller's note on a span, shown inline just after the span's last sentence.
+let ends = {};
+function spanNotes(id) {
+  const ns = ends[id] || [];
+  return ns.map((x) => `<span class="lnote src-${x.src}" style="border-color:var(--c-${x.label})"><b>${esc(WHO(x.src))} · ${esc(LAB[x.label].short)}</b> ${esc(x.note)}</span>`).join("");
+}
 function sentHTML(s, cov, st) {
-  if (s.kind === "code_block") return `<span class="row code_block${pinned(s.id) ? ` pinned${s.id === PIN.start ? " pin0" : ""}` : ""}" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>`;
+  if (s.kind === "code_block") return `<span class="row code_block${pinned(s.id) ? ` pinned${s.id === PIN.start ? " pin0" : ""}` : ""}" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>${spanNotes(s.id)}`;
   let style = "", cls = pinned(s.id) ? `row pinned${s.id === PIN.start ? " pin0" : ""}` : "row";
   if (cov) {
     const agree = cov.find((x) => x.status === "agree" || x.status === "na"), bOnly = cov.find((x) => x.status === "b_only"), aOnly = cov.find((x) => x.status === "a_only");
@@ -494,7 +502,7 @@ function sentHTML(s, cov, st) {
     if (bars.length) style += `box-shadow:${bars.join(",")};`;
   }
   const tip = [s.id].concat((cov || []).map((x) => `${WHO(x.src)}: ${LAB[x.label].short} ${spanRange(x)}`)).join("\n");
-  return `<span class="${cls}" data-id="${s.id}" title="${esc(tip)}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${notesAt(s.id)}`;
+  return `<span class="${cls}" data-id="${s.id}" title="${esc(tip)}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${spanNotes(s.id)}${notesAt(s.id)}`;
 }
 
 function renderPanel(a, spans, pos) {
@@ -567,7 +575,7 @@ $("toggles").innerHTML = Object.entries(LAB).map(([k, v]) =>
   `<label><input type="checkbox" data-l="${k}" ${enabled.has(k) ? "checked" : ""}><i class="sw" style="background:var(--c-${k})"></i>${v.short}</label>`).join("");
 $("toggles").querySelectorAll("input").forEach((el) => el.addEventListener("change", () => {
   el.checked ? enabled.add(el.dataset.l) : enabled.delete(el.dataset.l);
-  lsSet("labels", [...enabled]); render();
+  render();
 }));
 $("only").addEventListener("change", render);
 $("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? renderRaw() : render(); $("doc").scrollTop = 0; });

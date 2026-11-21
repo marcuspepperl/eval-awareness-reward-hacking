@@ -82,3 +82,7 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .rawnote{margin:4px 0 8px}
 .rawonly{margin-left:10px;white-space:nowrap}
 .row.qmk{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--link,#1d4ed8);text-underline-offset:3px}
+
+/* labellers' span notes, inline after the span */
+.lnote{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin:3px 0 6px;padding:2px 8px;border-left:3px solid var(--line)}
+.lnote b{color:var(--fg);font-weight:600}
