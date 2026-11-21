@@ -447,9 +447,12 @@ function disText(s) {
   if (s.attr) return `EA: both marked, ${s.basis_match === false ? "basis" : "framing"} differs`;
   return s.dist == null ? `${WHO(s.src)} only · ${LAB[s.label].short}` : `${LAB[s.label].short}: starts differ${d}`;
 }
+// Display name for a comment's author (stored as e.g. "mark").
+const AUTHOR = { mark: "Adjudication - Mark" };
+const authorName = (a) => AUTHOR[a || "mark"] || a;
 // A saved comment, shown inline like the labellers' notes; click it to edit.
 function noteHTML(n) {
-  return `<span class="lnote cmt" data-note="${n.id}"><b>${esc(n.author || "mark")} · comment${n.confidence === "hazy" ? " · hazy" : ""}</b> ${esc(n.text)}</span>`;
+  return `<span class="lnote cmt" data-note="${n.id}"><b>${esc(authorName(n.author))}${n.confidence === "hazy" ? " · hazy" : ""}</b> ${esc(n.text)}</span>`;
 }
 // Inline after a disagreement's last sentence: its comment.
 function disComments(id) {
@@ -490,7 +493,7 @@ function renderThreads(spans, pos) {
     const d = g.dis, cs = d ? commentsFor(d) : [];
     const state = !d ? "" : d.attr ? `${d.basis_match === false ? "basis" : "framing"} differs` : d.dist == null ? `${WHO(d.src)} only` : `starts differ (Δ ${d.dist > 0 ? "+" : ""}${d.dist})`;
     const marks = g.spans.map((x) => `<div class="te"><b>${esc(WHO(x.src))}</b> <span class="muted">${esc(spanAttrs(x) || "")}${spanAttrs(x) ? " · " : ""}${esc(spanRange(x))}</span>${x.note ? `<div>${esc(x.note)}</div>` : ""}</div>`).join("");
-    const talk = cs.map((n) => `<div class="te cm${isMine(n) ? " mine" : ""}" data-note="${n.id}"><b>${esc(n.author || "mark")}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
+    const talk = cs.map((n) => `<div class="te cm${isMine(n) ? " mine" : ""}" data-note="${n.id}"><b>${esc(authorName(n.author))}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
     const add = d && !cs.some(isMine) ? `<div class="te add">Comment…</div>` : "";
     const fold = !d && !expandAgreed && !openCards.has(cardKey(g));
     return `<div class="thread${d ? " dis" : " agreed"}${fold ? " folded" : ""}" data-t="${i}" style="border-left-color:var(--c-${g.label})">
@@ -565,7 +568,7 @@ function editInCard(i) {
   if (!el || !g || !g.dis || el.querySelector(".te.edit")) return;
   const ses = commentSession(g.dis), box = document.createElement("div");
   box.className = "te edit";
-  box.innerHTML = `<b>${esc(ME)}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
+  box.innerHTML = `<b>${esc(authorName(ME))}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
     <div class="erow"><span class="inTog">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span><span class="muted">Enter to close · Shift+Enter new line</span></div>`;
   const slot = el.querySelector(".te.mine, .te.add");
   if (slot) slot.replaceWith(box); else el.appendChild(box);
