@@ -453,7 +453,7 @@ function disText(s) {
   return s.dist == null ? `${WHO(s.src)} only · ${LAB[s.label].short}` : `${LAB[s.label].short}: starts differ${d}`;
 }
 // Display name for a comment's author (stored as e.g. "mark").
-const AUTHOR = { mark: "Mark (Adj)" };
+const AUTHOR = { mark: "Mark (Adj)", claude: "Claude" };
 // A comment's verdict on the other source: unsure, agree or disagree.
 const VERDICTS = ["unsure", "agree", "disagree"];
 function badges(n) {
