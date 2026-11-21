@@ -329,7 +329,7 @@ function setView(v) {
   $("vSum").classList.toggle("on", v === "summary");
   $("vDiff").classList.toggle("on", v === "diff");
   if (!cmp) return;
-  v === "summary" ? renderSummary() : (render(), ($("doc").scrollTop = 0));
+  v === "summary" ? renderSummary() : (render(), toFirst());
 }
 
 const spanLen = (s) => { const p = posNow; return p[s.end] != null && p[s.start] != null ? p[s.end] - p[s.start] + 1 : 1; };
@@ -653,15 +653,17 @@ function renderPanel(a, spans, pos) {
   $("settledBox").querySelectorAll("a[data-sid]").forEach((el) => el.addEventListener("click", () => jumpSid(el.dataset.sid)));
 }
 
-function jump(i) {
+function jump(i, flash = true) {
   const s = disList[i];
   if (!s) return;
   disIdx = i;
   const el = document.querySelector(`.rows .row[data-id="${s.start}"]`);
-  if (!el) { $("only").checked = false; render(); return jump(i); }
+  if (!el) { $("only").checked = false; render(); return jump(i, flash); }
   el.scrollIntoView({ block: "center" });
-  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  if (flash) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
 }
+// A freshly shown attempt opens where selecting its first disagreement would put it (the top if it has none).
+function toFirst() { $("doc").scrollTop = 0; jump(0, false); }
 function next(d) {
   if (disList.length && disIdx + d >= 0 && disIdx + d < disList.length) return jump(disIdx + d);
   for (let k = 1; k <= attempts.length; k++) {
@@ -700,7 +702,7 @@ $("toggles").querySelectorAll("input").forEach((el) => el.addEventListener("chan
 }));
 $("only").addEventListener("change", render);
 $("disOnly").addEventListener("change", () => { const y = $("doc").scrollTop; render(); $("doc").scrollTop = y; });
-$("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? renderRaw() : render(); $("doc").scrollTop = 0; });
+$("itemSel").addEventListener("change", (e) => { cur = +e.target.value; if (RAW) { renderRaw(); $("doc").scrollTop = 0; } else { render(); toFirst(); } });
 $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
 $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));
