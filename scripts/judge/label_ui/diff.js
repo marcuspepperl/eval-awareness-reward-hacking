@@ -447,7 +447,7 @@ function disText(s) {
 function noteHTML(n) {
   return `<div class="note${n.resolved ? " resolved" : ""}" data-note="${n.id}">
     <div class="nh"><b>${esc(n.author || "?")}</b>${n.confidence ? ` <span class="conf ${esc(n.confidence)}">${esc(n.confidence)}</span>` : ""}<span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}</span>
-      <span class="grow"></span><button class="linkbtn" data-nact="resolve">${n.resolved ? "reopen" : "resolve"}</button><button class="linkbtn" data-nact="edit">edit</button><button class="linkbtn" data-nact="delete">delete</button></div>
+      <span class="grow"></span><button class="linkbtn" data-nact="edit">edit</button><button class="linkbtn" data-nact="delete">delete</button></div>
     <div class="nt">${esc(n.text).replace(/\n/g, "<br>")}</div></div>`;
 }
 // Inline after a disagreement's last sentence: its comments and a button to add one.
@@ -462,36 +462,41 @@ async function postNote(op, note) {
   if (!r.ok) return toast("comment not saved");
   notes = await r.json();
   const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
-  if (composing) showThread();
 }
-// The comment box for one disagreement: its existing comments (edit / resolve / delete) and a new one.
-let composing = null;
-function showThread() {
-  const cs = composing ? commentsFor(composing) : [];
-  $("cThread").innerHTML = cs.length ? cs.map(noteHTML).join("") : "";
-}
-function composeNote(s, existing, choices) {
+// The comment box for one disagreement (one comment each): opens on its comment, ready to edit, or empty.
+function composeNote(s, _existing, choices) {
   const box = $("composer");
   box.classList.remove("hidden");
-  composing = existing ? null : s;
-  showThread();
   const title = (d) => `${disText(d)} · ${d.start}${d.end !== d.start ? "–" + d.end : ""}`;
-  if (!existing && choices && choices.length > 1) {
-    $("cTitle").innerHTML = `Comment on <select id="cWhich">${choices.map((d, k) => `<option value="${k}">${esc(title(d))}</option>`).join("")}</select>`;
-    $("cWhich").onchange = (e) => { s = choices[+e.target.value]; composing = s; showThread(); };
-  } else $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${title(s)}`;
-  $("cText").value = existing ? existing.text : "";
-  const conf = (existing && existing.confidence) || "confident";
-  document.querySelectorAll('input[name="cConf"]').forEach((r) => { r.checked = r.value === conf; });
-  $("cText").focus();
-  $("cSave").onclick = async () => {
-    const text = $("cText").value.trim(), confidence = document.querySelector('input[name="cConf"]:checked').value;
-    box.classList.add("hidden"); composing = null;
-    if (!text) return;
-    if (existing) await postNote("edit", { id: existing.id, text, confidence });
-    else await postNote("add", { ...anchorOf(s), author: ME, text, confidence });
+  const load = (d) => {
+    s = d;
+    const c = commentsFor(d)[0] || null;
+    $("cText").value = c ? c.text : "";
+    const conf = (c && c.confidence) || "confident";
+    document.querySelectorAll('input[name="cConf"]').forEach((r) => { r.checked = r.value === conf; });
+    $("cDelete").classList.toggle("hidden", !c);
+    $("cDelete").onclick = async () => {
+      if (!confirm("Delete this comment?")) return;
+      box.classList.add("hidden");
+      await postNote("delete", { id: c.id });
+    };
+    $("cSave").onclick = async () => {
+      const text = $("cText").value.trim(), confidence = document.querySelector('input[name="cConf"]:checked').value;
+      box.classList.add("hidden");
+      if (c && !text) return postNote("delete", { id: c.id });
+      if (!text) return;
+      if (c) await postNote("edit", { id: c.id, text, confidence });
+      else await postNote("add", { ...anchorOf(d), author: ME, text, confidence });
+    };
+    if (!(choices && choices.length > 1)) $("cTitle").textContent = `${c ? "Comment" : "New comment"} on ${title(d)}`;
   };
-  $("cCancel").onclick = () => { box.classList.add("hidden"); composing = null; };
+  if (choices && choices.length > 1) {
+    $("cTitle").innerHTML = `Comment on <select id="cWhich">${choices.map((d, k) => `<option value="${k}">${esc(title(d))}</option>`).join("")}</select>`;
+    $("cWhich").onchange = (e) => load(choices[+e.target.value]);
+  }
+  load(s);
+  $("cText").focus();
+  $("cCancel").onclick = () => box.classList.add("hidden");
 }
 function jumpSid(sid) {
   // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)
@@ -596,12 +601,10 @@ function noteAction(e) {
   if (!nb) return;
   const n = notes.find((x) => x.id === nb.closest("[data-note]").dataset.note);
   if (!n) return;
-  if (nb.dataset.nact === "edit") return composeNote(n, n);
-  if (nb.dataset.nact === "resolve") return postNote("edit", { id: n.id, resolved: !n.resolved });
+  if (nb.dataset.nact === "edit") return composeNote(disList.find((d) => sameAnchor(n, d)) || n);
   if (nb.dataset.nact === "delete" && confirm("Delete this comment?")) return postNote("delete", { id: n.id });
 }
 $("settledBox").addEventListener("click", noteAction);
-$("cThread").addEventListener("click", noteAction);
 $("doc").addEventListener("click", (e) => {
   if (e.target.closest("[data-note], .lnote, button, a")) return noteAction(e);
   // click a highlighted disagreement (like selecting a label on the labelling page) to comment on it
