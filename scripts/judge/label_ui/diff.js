@@ -360,6 +360,7 @@ function render() {
   const spans = spansFor(a.key);
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
   disList = disagreements(spans, pos);
+  cmpSpans = spans;
   posNow = pos;
   const cover = {}, starts = {};
   ends = {};
@@ -431,6 +432,13 @@ function disagreements(spans, pos) {
     .sort((x, y) => pos[x.start] - pos[y.start])
     .filter((s) => { if (s.dist == null) return true; if (seen.has(s.label)) return false; seen.add(s.label); return true; });
 }
+// Disagreements a sentence belongs to: its own span, either side of a "starts differ", or an EA pair whose attributes differ.
+function disAt(id) {
+  const i = posNow[id], inside = (x) => posNow[x.start] <= i && i <= posNow[x.end];
+  const cov = (cmpSpans || []).filter(inside);
+  return disList.filter((d) => cov.some((x) => x === d || (x.label === d.label && x.src === d.src && x.start === d.start)
+    || (d.dist != null && x.label === d.label) || (d.attr && x.label === "eval_awareness")));
+}
 function disText(s) {
   const d = s.dist == null ? "" : ` (Δ ${s.dist > 0 ? "+" : ""}${s.dist}${Math.abs(s.dist) <= CLOSE ? `, within ${CLOSE}` : ""})`;
   if (s.attr) return `EA: both marked, ${s.basis_match === false ? "basis" : "framing"} differs`;
@@ -446,7 +454,7 @@ function noteHTML(n) {
 function disComments(id) {
   return disList.filter((s) => s.end === id).map((s) => {
     const i = disList.indexOf(s), cs = commentsFor(s);
-    return `<span class="notes">${cs.map(noteHTML).join("")}<button class="linkbtn addc" data-dis="${i}">+ comment on ${esc(disText(s))}</button></span>`;
+    return cs.length ? `<span class="notes">${cs.map(noteHTML).join("")}</span>` : "";
   }).join("");
 }
 async function postNote(op, note) {
@@ -455,10 +463,14 @@ async function postNote(op, note) {
   notes = await r.json();
   const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
 }
-function composeNote(s, existing) {
+function composeNote(s, existing, choices) {
   const box = $("composer");
   box.classList.remove("hidden");
-  $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${disText(s)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}`;
+  const title = (d) => `${disText(d)} · ${d.start}${d.end !== d.start ? "–" + d.end : ""}`;
+  if (!existing && choices && choices.length > 1) {
+    $("cTitle").innerHTML = `Comment on <select id="cWhich">${choices.map((d, k) => `<option value="${k}">${esc(title(d))}</option>`).join("")}</select>`;
+    $("cWhich").onchange = (e) => { s = choices[+e.target.value]; };
+  } else $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${title(s)}`;
   $("cText").value = existing ? existing.text : "";
   $("cWho").value = ME;
   $("cText").focus();
@@ -491,7 +503,7 @@ function jumpRef(ref) {
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 // Each labeller's note on a span, shown inline just after the span's last sentence.
-let ends = {};
+let ends = {}, cmpSpans = [];
 function spanNotes(id) {
   const ns = ends[id] || [];
   return ns.map((x) => `<span class="lnote src-${x.src}" style="border-color:var(--c-${x.label})"><b>${esc(WHO(x.src))} · ${esc(LAB[x.label].short)}</b> ${esc(x.note)}</span>`).join("");
@@ -500,16 +512,12 @@ function sentHTML(s, cov, st) {
   if (s.kind === "code_block") return `<span class="row code_block${pinned(s.id) ? ` pinned${s.id === PIN.start ? " pin0" : ""}` : ""}" data-id="${s.id}"><span class="txt">${(st || []).map(pillHTML).join("")}${hlFenced(s.text)}</span></span>${spanNotes(s.id)}`;
   let style = "", cls = pinned(s.id) ? `row pinned${s.id === PIN.start ? " pin0" : ""}` : "row";
   if (cov) {
-    const agree = cov.find((x) => x.status === "agree" || x.status === "na"), bOnly = cov.find((x) => x.status === "b_only"), aOnly = cov.find((x) => x.status === "a_only");
-    if (agree) style += `background:var(--c-${agree.label});`;
-    else if (bOnly || aOnly) { const x = bOnly || aOnly; cls += " only-one"; style += `--hl:var(--c-${x.label});`; }
-    // which source covers this sentence: bar under = reference (A), bar over = compared source (B)
+    // the reference's (Mark's) labels are solid; the other source's show striped where the reference has none
     const ca = cov.find((x) => x.src === "a"), cb = cov.find((x) => x.src === "b");
-    const bars = [];
-    if (ca) bars.push(`inset 0 -3px 0 var(--c-${ca.label})`);
-    if (cb) bars.push(`inset 0 3px 0 var(--c-${cb.label})`);
-    if (bars.length) style += `box-shadow:${bars.join(",")};`;
+    if (ca) style += `background:var(--c-${ca.label});`;
+    else if (cb) { cls += " only-one"; style += `--hl:var(--c-${cb.label});`; }
   }
+  if (disAt(s.id).length) cls += " disrow";
   const tip = [s.id].concat((cov || []).map((x) => `${WHO(x.src)}: ${LAB[x.label].short} ${spanRange(x)}`)).join("\n");
   return `<span class="${cls}" data-id="${s.id}" title="${esc(tip)}" style="${style}">${refBadges(s.id)}${(st || []).map(pillHTML).join("")}${esc(s.text)}</span>${spanNotes(s.id)}${disComments(s.id)}`;
 }
@@ -585,9 +593,12 @@ function noteAction(e) {
 }
 $("settledBox").addEventListener("click", noteAction);
 $("doc").addEventListener("click", (e) => {
-  const ab = e.target.closest("button.addc");
-  if (ab) return composeNote(disList[+ab.dataset.dis]);
-  noteAction(e);
+  if (e.target.closest("[data-note], .lnote, button, a")) return noteAction(e);
+  // click a highlighted disagreement (like selecting a label on the labelling page) to comment on it
+  const row = e.target.closest(".rows .row[data-id]");
+  if (!row || window.getSelection().toString().trim()) return;
+  const ds = disAt(row.dataset.id);
+  if (ds.length) composeNote(ds[0], null, ds);
 });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;

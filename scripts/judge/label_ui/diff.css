@@ -90,3 +90,7 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 /* comments on disagreements */
 .addc{font-size:12px;margin:2px 0 6px}
 #settledBox .settled a{display:block;font-size:12px;cursor:pointer;margin-top:6px}
+
+/* disagreements are clickable (comment) */
+#doc .rows .row.disrow{cursor:pointer}
+#doc .rows .row.disrow:hover{outline:1px dashed var(--fg);outline-offset:1px;border-radius:3px}
