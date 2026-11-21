@@ -191,6 +191,7 @@ textarea.note{display:block;resize:none;line-height:1.4;overflow-y:auto}
 #inlineNote.dock textarea{font-size:16px}
 #inlineNote .inDone{margin-left:auto;padding:4px 12px}
 #inlineNote .inTogRow{margin-top:5px}
-#inlineNote .inTog,.thread .inTog{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-#inlineNote .inTog button,.thread .inTog button{font:inherit;font-size:11px;padding:1px 8px;border:0;background:var(--bg);color:var(--muted);cursor:pointer}
-#inlineNote .inTog button.on,.thread .inTog button.on{background:var(--fg);color:var(--bg)}
+#inlineNote .inTog,.thread .inTog{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:7px}
+#inlineNote .inTog button,.thread .inTog button{font:inherit;font-size:11.5px;line-height:1.5;padding:1px 9px;border:0;border-radius:5px;background:transparent;color:var(--muted);cursor:pointer}
+#inlineNote .inTog button:hover,.thread .inTog button:hover{color:var(--fg)}
+#inlineNote .inTog button.on,.thread .inTog button.on{background:color-mix(in srgb,var(--fg) 13%,transparent);color:var(--fg);font-weight:600}

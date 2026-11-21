@@ -451,7 +451,7 @@ const AUTHOR = { mark: "Mark (Adj)" };
 // Badges on a comment: confident / hazy, and whether it agrees or disagrees with the other source (optional).
 function badges(n) {
   return (n.confidence ? ` <span class="conf ${esc(n.confidence)}">${esc(n.confidence)}</span>` : "")
-    + (n.verdict ? ` <span class="verdict ${esc(n.verdict)}">${esc(n.verdict === "agree" ? `agree w/ ${NAME(B)}` : `disagree w/ ${NAME(B)}`)}</span>` : "");
+    + (n.verdict ? ` <span class="verdict ${esc(n.verdict)}" title="${esc(n.verdict)} with ${esc(NAME(B))}">${esc(n.verdict)}</span>` : "");
 }
 const authorName = (a) => AUTHOR[a || "mark"] || a;
 // A saved comment, shown inline like the labellers' notes; click it to edit.
@@ -575,7 +575,7 @@ function editInCard(i) {
   box.className = "te edit";
   box.innerHTML = `<b>${esc(authorName(ME))}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
     <div class="erow"><span class="inTog conf">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span>
-      <span class="inTog verd" title="Do you agree with ${esc(NAME(B))} here? Optional; click again to clear.">${["agree", "disagree"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.verdict ? "on" : ""}">${o} w/ ${esc(NAME(B))}</button>`).join("")}</span></div>`;
+<span class="inTog verd" title="Agree or disagree with ${esc(NAME(B))}">${[["", "N/A"], ["agree", "agree"], ["disagree", "disagree"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === ses.st.verdict ? "on" : ""}">${l}</button>`).join("")}</span></div>`;
   const slot = el.querySelector(".te.mine, .te.add");
   if (slot) slot.replaceWith(box); else el.appendChild(box);
   const ta = box.querySelector("textarea"), grow = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; placeThreads(); };
@@ -588,8 +588,7 @@ function editInCard(i) {
     box.querySelectorAll(".inTog.conf button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setConf(btn.dataset.v);
   }));
   box.querySelectorAll(".inTog.verd button").forEach((btn) => btn.addEventListener("click", () => {
-    const v = btn.classList.contains("on") ? "" : btn.dataset.v;  // optional: clicking the chosen one clears it
-    box.querySelectorAll(".inTog.verd button").forEach((x) => x.classList.toggle("on", x.dataset.v === v)); ses.setVerdict(v);
+    box.querySelectorAll(".inTog.verd button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setVerdict(btn.dataset.v);
   }));
 }
 function jumpSid(sid) {
