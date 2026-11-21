@@ -490,8 +490,8 @@ function renderThreads(spans, pos) {
     const d = g.dis, cs = d ? commentsFor(d) : [];
     const state = !d ? "" : d.attr ? `${d.basis_match === false ? "basis" : "framing"} differs` : d.dist == null ? `${WHO(d.src)} only` : `starts differ (Δ ${d.dist > 0 ? "+" : ""}${d.dist})`;
     const marks = g.spans.map((x) => `<div class="te"><b>${esc(WHO(x.src))}</b> <span class="muted">${esc(spanAttrs(x) || "")}${spanAttrs(x) ? " · " : ""}${esc(spanRange(x))}</span>${x.note ? `<div>${esc(x.note)}</div>` : ""}</div>`).join("");
-    const talk = cs.map((n) => `<div class="te cm${(n.author || "mark") === ME ? " mine" : ""}" data-note="${n.id}"><b>${esc(n.author || "mark")}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
-    const add = d && !cs.some((n) => (n.author || "mark") === ME) ? `<div class="te add">Comment…</div>` : "";
+    const talk = cs.map((n) => `<div class="te cm${isMine(n) ? " mine" : ""}" data-note="${n.id}"><b>${esc(n.author || "mark")}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
+    const add = d && !cs.some(isMine) ? `<div class="te add">Comment…</div>` : "";
     return `<div class="thread${d ? " dis" : ""}" data-t="${i}" style="border-left-color:var(--c-${g.label})">
       <div class="th"><span class="pill" style="background:var(--c-${g.label});color:var(--fg);border:0">${esc(LAB[g.label].short)}</span>${state ? ` <b class="state">${esc(state)}</b>` : ` <span class="muted">both marked</span>`}</div>${marks}${talk}${add}</div>`;
   }).join("");
@@ -522,25 +522,57 @@ window.addEventListener("resize", () => {
 document.addEventListener("toggle", () => placeThreads(), true);  // opening "Feedback…" moves the transcript
 // Comment on a disagreement in the same inline box as a label's note on the labelling page (inlinenote.js):
 // one comment per disagreement, saved as you type, with confident / hazy in the box's header.
-function openComment(d, anchor) {
-  const c = commentsFor(d).find((n) => (n.author || "mark") === ME) || null;
-  let id = c ? c.id : null, text = c ? c.text : "", confidence = (c && c.confidence) || "confident", queue = Promise.resolve(), timer = 0;
+// One comment per disagreement per author, saved as you type: shared by the card editor and the inline box.
+const isMine = (n) => (n.author || "mark") === ME;
+function commentSession(d) {
+  const c = commentsFor(d).find(isMine) || null;
+  const st = { id: c ? c.id : null, text: c ? c.text : "", confidence: (c && c.confidence) || "confident" };
+  let queue = Promise.resolve(), timer = 0;
   const save = () => {
     queue = queue.then(async () => {
-      if (!text.trim()) return;
-      if (id) return postNote("edit", { id, text, confidence }, false);
-      if (await postNote("add", { ...anchorOf(d), author: ME, text, confidence }, false)) id = (notes.find((n) => n.src && sameAnchor(n, d)) || {}).id;
+      if (!st.text.trim()) return;
+      if (st.id) return postNote("edit", { id: st.id, text: st.text, confidence: st.confidence }, false);
+      if (await postNote("add", { ...anchorOf(d), author: ME, text: st.text, confidence: st.confidence }, false)) st.id = (commentsFor(d).find(isMine) || {}).id;
     });
   };
-  InlineNote.open({
-    anchor, color: `var(--c-${d.label})`, title: disText(d), text, placeholder: "comment (optional)", hint: "comment · Enter to close · Shift+Enter new line",
-    toggle: { options: ["confident", "hazy"], value: confidence, onChange: (v) => { confidence = v; save(); } },
-    onInput: (v) => { text = v; clearTimeout(timer); timer = setTimeout(save, 400); },
-    onClose: async () => {
+  return {
+    st,
+    input(v) { st.text = v; clearTimeout(timer); timer = setTimeout(save, 400); },
+    setConf(v) { st.confidence = v; save(); },
+    async finish() {
       clearTimeout(timer); save(); await queue;
-      if (id && !text.trim()) await postNote("delete", { id }, false);  // emptied: no comment
+      if (st.id && !st.text.trim()) await postNote("delete", { id: st.id }, false);  // emptied: no comment
       const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
     },
+  };
+}
+// Narrow screens (no thread column): the labelling page's inline box under the clicked sentence.
+function openComment(d, anchor) {
+  const ses = commentSession(d);
+  InlineNote.open({
+    anchor, color: `var(--c-${d.label})`, title: disText(d), text: ses.st.text, placeholder: "comment (optional)", hint: "comment · Enter to close · Shift+Enter new line",
+    toggle: { options: ["confident", "hazy"], value: ses.st.confidence, onChange: (v) => ses.setConf(v) },
+    onInput: (v) => ses.input(v), onClose: () => ses.finish(),
+  });
+}
+// Thread column: write or edit your comment inside the passage's card.
+function editInCard(i) {
+  const el = document.querySelector(`.thread[data-t="${i}"]`), g = threadList[i];
+  if (!el || !g || !g.dis || el.querySelector(".te.edit")) return;
+  const ses = commentSession(g.dis), box = document.createElement("div");
+  box.className = "te edit";
+  box.innerHTML = `<b>${esc(ME)}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
+    <div class="erow"><span class="inTog">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span><span class="muted">Enter to close · Shift+Enter new line</span></div>`;
+  const slot = el.querySelector(".te.mine, .te.add");
+  if (slot) slot.replaceWith(box); else el.appendChild(box);
+  const ta = box.querySelector("textarea"), grow = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; placeThreads(); };
+  grow(); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);
+  ta.addEventListener("input", () => { ses.input(ta.value); grow(); });
+  ta.addEventListener("keydown", (e) => { if ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape") { e.preventDefault(); ta.blur(); } });
+  ta.addEventListener("blur", () => setTimeout(() => { if (!box.contains(document.activeElement)) ses.finish(); }, 0));
+  box.querySelectorAll(".inTog button").forEach((btn) => {
+    btn.addEventListener("mousedown", (e) => e.preventDefault());  // keep focus in the textarea
+    btn.addEventListener("click", () => { box.querySelectorAll(".inTog button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setConf(btn.dataset.v); });
   });
 }
 function jumpSid(sid) {
@@ -657,7 +689,8 @@ $("doc").addEventListener("click", (e) => {
   const th = e.target.closest(".thread");
   if (th) {
     const g = threadList[+th.dataset.t], first = attempts[cur].reasoning[g.lo].id;
-    if (g.dis && e.target.closest(".te.mine, .te.add")) return openComment(g.dis, first);
+    if (e.target.closest(".te.edit")) return;
+    if (g.dis && e.target.closest(".te.mine, .te.add")) return editInCard(+th.dataset.t);
     return jumpSid(first);
   }
   // click a comment, or a highlighted disagreement (like a label on the labelling page), to comment on it
@@ -670,7 +703,9 @@ $("doc").addEventListener("click", (e) => {
   const row = e.target.closest(".rows .row[data-id]");
   if (!row || (!e.target.closest(".ref") && window.getSelection().toString().trim())) return;  // a drag-select is not a click
   const ds = disAt(row.dataset.id);
-  if (ds.length) openComment(ds[0], row.dataset.id);  // the box sits under the clicked sentence
+  if (!ds.length) return;
+  const ti = SIDE ? threadList.findIndex((g) => g.dis === ds[0]) : -1;
+  if (ti >= 0) editInCard(ti); else openComment(ds[0], row.dataset.id);  // in the passage's card, else under the clicked sentence
 });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
