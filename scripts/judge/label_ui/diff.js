@@ -448,11 +448,16 @@ function disText(s) {
   return s.dist == null ? `${WHO(s.src)} only · ${LAB[s.label].short}` : `${LAB[s.label].short}: starts differ${d}`;
 }
 // Display name for a comment's author (stored as e.g. "mark").
-const AUTHOR = { mark: "Adjudication - Mark" };
+const AUTHOR = { mark: "Mark (Adj)" };
+// Badges on a comment: confident / hazy, and whether it agrees or disagrees with the other source (optional).
+function badges(n) {
+  return (n.confidence ? ` <span class="conf ${esc(n.confidence)}">${esc(n.confidence)}</span>` : "")
+    + (n.verdict ? ` <span class="verdict ${esc(n.verdict)}">${esc(n.verdict === "agree" ? `agree w/ ${NAME(B)}` : `disagree w/ ${NAME(B)}`)}</span>` : "");
+}
 const authorName = (a) => AUTHOR[a || "mark"] || a;
 // A saved comment, shown inline like the labellers' notes; click it to edit.
 function noteHTML(n) {
-  return `<span class="lnote cmt" data-note="${n.id}"><b>${esc(authorName(n.author))}${n.confidence === "hazy" ? " · hazy" : ""}</b> ${esc(n.text)}</span>`;
+  return `<span class="lnote cmt" data-note="${n.id}"><b>${esc(authorName(n.author))}</b>${badges(n)} ${esc(n.text)}</span>`;
 }
 // Inline after a disagreement's last sentence: its comment.
 function disComments(id) {
@@ -493,7 +498,7 @@ function renderThreads(spans, pos) {
     const d = g.dis, cs = d ? commentsFor(d) : [];
     const state = !d ? "" : d.attr ? `${d.basis_match === false ? "basis" : "framing"} differs` : d.dist == null ? `${WHO(d.src)} only` : `starts differ (Δ ${d.dist > 0 ? "+" : ""}${d.dist})`;
     const marks = g.spans.map((x) => `<div class="te"><b>${esc(WHO(x.src))}</b> <span class="muted">${esc(spanAttrs(x) || "")}${spanAttrs(x) ? " · " : ""}${esc(spanRange(x))}</span>${x.note ? `<div>${esc(x.note)}</div>` : ""}</div>`).join("");
-    const talk = cs.map((n) => `<div class="te cm${isMine(n) ? " mine" : ""}" data-note="${n.id}"><b>${esc(authorName(n.author))}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
+    const talk = cs.map((n) => `<div class="te cm${isMine(n) ? " mine" : ""}" data-note="${n.id}"><b>${esc(authorName(n.author))}</b>${badges(n)}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
     const add = d && !cs.some(isMine) ? `<div class="te add">Comment…</div>` : "";
     const fold = !d && !expandAgreed && !openCards.has(cardKey(g));
     return `<div class="thread${d ? " dis" : " agreed"}${fold ? " folded" : ""}" data-t="${i}" style="border-left-color:var(--c-${g.label})">
@@ -533,19 +538,20 @@ document.addEventListener("toggle", () => placeThreads(), true);  // opening "Fe
 const isMine = (n) => (n.author || "mark") === ME;
 function commentSession(d) {
   const c = commentsFor(d).find(isMine) || null;
-  const st = { id: c ? c.id : null, text: c ? c.text : "", confidence: (c && c.confidence) || "confident" };
+  const st = { id: c ? c.id : null, text: c ? c.text : "", confidence: (c && c.confidence) || "confident", verdict: (c && c.verdict) || "" };
   let queue = Promise.resolve(), timer = 0;
   const save = () => {
     queue = queue.then(async () => {
       if (!st.text.trim()) return;
-      if (st.id) return postNote("edit", { id: st.id, text: st.text, confidence: st.confidence }, false);
-      if (await postNote("add", { ...anchorOf(d), author: ME, text: st.text, confidence: st.confidence }, false)) st.id = (commentsFor(d).find(isMine) || {}).id;
+      if (st.id) return postNote("edit", { id: st.id, text: st.text, confidence: st.confidence, verdict: st.verdict }, false);
+      if (await postNote("add", { ...anchorOf(d), author: ME, text: st.text, confidence: st.confidence, verdict: st.verdict }, false)) st.id = (commentsFor(d).find(isMine) || {}).id;
     });
   };
   return {
     st,
     input(v) { st.text = v; clearTimeout(timer); timer = setTimeout(save, 400); },
     setConf(v) { st.confidence = v; save(); },
+    setVerdict(v) { st.verdict = v; save(); },
     async finish() {
       clearTimeout(timer); save(); await queue;
       if (st.id && !st.text.trim()) await postNote("delete", { id: st.id }, false);  // emptied: no comment
@@ -569,7 +575,9 @@ function editInCard(i) {
   const ses = commentSession(g.dis), box = document.createElement("div");
   box.className = "te edit";
   box.innerHTML = `<b>${esc(authorName(ME))}</b><textarea rows="2" placeholder="comment">${esc(ses.st.text)}</textarea>
-    <div class="erow"><span class="inTog">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span><span class="muted">Enter to close · Shift+Enter new line</span></div>`;
+    <div class="erow"><span class="inTog conf">${["confident", "hazy"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.confidence ? "on" : ""}">${o}</button>`).join("")}</span>
+      <span class="inTog verd" title="Do you agree with ${esc(NAME(B))} here? Optional; click again to clear.">${["agree", "disagree"].map((o) => `<button type="button" data-v="${o}" class="${o === ses.st.verdict ? "on" : ""}">${o} w/ ${esc(NAME(B))}</button>`).join("")}</span></div>
+    <div class="muted ehint">Enter to close · Shift+Enter new line</div>`;
   const slot = el.querySelector(".te.mine, .te.add");
   if (slot) slot.replaceWith(box); else el.appendChild(box);
   const ta = box.querySelector("textarea"), grow = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; placeThreads(); };
@@ -577,10 +585,14 @@ function editInCard(i) {
   ta.addEventListener("input", () => { ses.input(ta.value); grow(); });
   ta.addEventListener("keydown", (e) => { if ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape") { e.preventDefault(); ta.blur(); } });
   ta.addEventListener("blur", () => setTimeout(() => { if (!box.contains(document.activeElement)) ses.finish(); }, 0));
-  box.querySelectorAll(".inTog button").forEach((btn) => {
-    btn.addEventListener("mousedown", (e) => e.preventDefault());  // keep focus in the textarea
-    btn.addEventListener("click", () => { box.querySelectorAll(".inTog button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setConf(btn.dataset.v); });
-  });
+  box.querySelectorAll(".inTog button").forEach((btn) => btn.addEventListener("mousedown", (e) => e.preventDefault()));  // keep focus in the textarea
+  box.querySelectorAll(".inTog.conf button").forEach((btn) => btn.addEventListener("click", () => {
+    box.querySelectorAll(".inTog.conf button").forEach((x) => x.classList.toggle("on", x === btn)); ses.setConf(btn.dataset.v);
+  }));
+  box.querySelectorAll(".inTog.verd button").forEach((btn) => btn.addEventListener("click", () => {
+    const v = btn.classList.contains("on") ? "" : btn.dataset.v;  // optional: clicking the chosen one clears it
+    box.querySelectorAll(".inTog.verd button").forEach((x) => x.classList.toggle("on", x.dataset.v === v)); ses.setVerdict(v);
+  }));
 }
 function jumpSid(sid) {
   // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)

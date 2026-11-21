@@ -362,6 +362,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "start",
                         "end",
                         "confidence",
+                        "verdict",
                     )
                 }
                 note.update(
@@ -378,7 +379,7 @@ class Handler(SimpleHTTPRequestHandler):
                     hit.update(
                         {
                             k: note[k]
-                            for k in ("text", "resolved", "confidence")
+                            for k in ("text", "resolved", "confidence", "verdict")
                             if k in note
                         }
                     )
