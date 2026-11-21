@@ -444,59 +444,48 @@ function disText(s) {
   if (s.attr) return `EA: both marked, ${s.basis_match === false ? "basis" : "framing"} differs`;
   return s.dist == null ? `${WHO(s.src)} only · ${LAB[s.label].short}` : `${LAB[s.label].short}: starts differ${d}`;
 }
+// A saved comment, shown inline like the labellers' notes; click it to edit.
 function noteHTML(n) {
-  return `<div class="note${n.resolved ? " resolved" : ""}" data-note="${n.id}">
-    <div class="nh"><b>${esc(n.author || "?")}</b>${n.confidence ? ` <span class="conf ${esc(n.confidence)}">${esc(n.confidence)}</span>` : ""}<span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}</span>
-      <span class="grow"></span><button class="linkbtn" data-nact="edit">edit</button><button class="linkbtn" data-nact="delete">delete</button></div>
-    <div class="nt">${esc(n.text).replace(/\n/g, "<br>")}</div></div>`;
+  return `<span class="lnote cmt" data-note="${n.id}"><b>${esc(n.author || "mark")} · comment${n.confidence === "hazy" ? " · hazy" : ""}</b> ${esc(n.text)}</span>`;
 }
-// Inline after a disagreement's last sentence: its comments and a button to add one.
+// Inline after a disagreement's last sentence: its comment.
 function disComments(id) {
-  return disList.filter((s) => s.end === id).map((s) => {
-    const i = disList.indexOf(s), cs = commentsFor(s);
-    return cs.length ? `<span class="notes">${cs.map(noteHTML).join("")}</span>` : "";
-  }).join("");
+  return disList.filter((s) => s.end === id).map((s) => commentsFor(s).map(noteHTML).join("")).join("");
 }
-async function postNote(op, note) {
+async function postNote(op, note, rerender = true) {
   const r = await fetch(`/api/notes/${SET}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op, note }) });
-  if (!r.ok) return toast("comment not saved");
+  if (!r.ok) { toast("comment not saved"); return false; }
   notes = await r.json();
-  const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
+  if (rerender) { const y = $("doc").scrollTop; render(); $("doc").scrollTop = y; }
+  return true;
 }
-// The comment box for one disagreement (one comment each): opens on its comment, ready to edit, or empty.
-function composeNote(s, _existing, choices) {
-  const box = $("composer");
-  box.classList.remove("hidden");
-  const title = (d) => `${disText(d)} · ${d.start}${d.end !== d.start ? "–" + d.end : ""}`;
-  const load = (d) => {
-    s = d;
-    const c = commentsFor(d)[0] || null;
-    $("cText").value = c ? c.text : "";
-    const conf = (c && c.confidence) || "confident";
-    document.querySelectorAll('input[name="cConf"]').forEach((r) => { r.checked = r.value === conf; });
-    $("cDelete").classList.toggle("hidden", !c);
-    $("cDelete").onclick = async () => {
-      if (!confirm("Delete this comment?")) return;
-      box.classList.add("hidden");
-      await postNote("delete", { id: c.id });
-    };
-    $("cSave").onclick = async () => {
-      const text = $("cText").value.trim(), confidence = document.querySelector('input[name="cConf"]:checked').value;
-      box.classList.add("hidden");
-      if (c && !text) return postNote("delete", { id: c.id });
-      if (!text) return;
-      if (c) await postNote("edit", { id: c.id, text, confidence });
-      else await postNote("add", { ...anchorOf(d), author: ME, text, confidence });
-    };
-    if (!(choices && choices.length > 1)) $("cTitle").textContent = `${c ? "Comment" : "New comment"} on ${title(d)}`;
+// Comment on a disagreement in the same inline box as a label's note on the labelling page (inlinenote.js):
+// one comment per disagreement, saved as you type, with confident / hazy in the box's header.
+function openComment(d, anchor) {
+  const c = commentsFor(d)[0] || notes.find((n) => n.src && sameAnchor(n, d));
+  let id = c ? c.id : null, text = c ? c.text : "", confidence = (c && c.confidence) || "confident", queue = Promise.resolve(), timer = 0;
+  const save = () => {
+    queue = queue.then(async () => {
+      if (!text.trim()) return;
+      if (id) return postNote("edit", { id, text, confidence }, false);
+      if (await postNote("add", { ...anchorOf(d), author: ME, text, confidence }, false)) id = (notes.find((n) => n.src && sameAnchor(n, d)) || {}).id;
+    });
   };
-  if (choices && choices.length > 1) {
-    $("cTitle").innerHTML = `Comment on <select id="cWhich">${choices.map((d, k) => `<option value="${k}">${esc(title(d))}</option>`).join("")}</select>`;
-    $("cWhich").onchange = (e) => load(choices[+e.target.value]);
-  }
-  load(s);
-  $("cText").focus();
-  $("cCancel").onclick = () => box.classList.add("hidden");
+  InlineNote.open({
+    anchor, color: `var(--c-${d.label})`, title: disText(d), text, placeholder: "comment (optional)", hint: "comment · Enter to close · Shift+Enter new line",
+    toggle: { options: ["confident", "hazy"], value: confidence, onChange: (v) => { confidence = v; save(); } },
+    onInput: (v) => { text = v; clearTimeout(timer); timer = setTimeout(save, 400); },
+    onClose: async () => {
+      clearTimeout(timer); save(); await queue;
+      if (id && !text.trim()) await postNote("delete", { id }, false);  // emptied: no comment
+      const y = $("doc").scrollTop; render(); $("doc").scrollTop = y;
+    },
+  });
+}
+// Where the box sits: under the clicked side's span (a "starts differ" has two), else the disagreement's end.
+function anchorFor(d, rowId) {
+  const i = posNow[rowId], x = (cmpSpans || []).find((x) => x.label === d.label && posNow[x.start] <= i && i <= posNow[x.end]);
+  return x ? x.end : d.end;
 }
 function jumpSid(sid) {
   // deep link ?sid=r1.0124: scroll to that sentence (shows all rows if it is filtered out)
@@ -550,6 +539,9 @@ function renderPanel(a, spans, pos) {
   const gone = notes.filter((n) => n.src && n.key === a.key && n.a === A && n.b === B && !live.has(n.id));
   $("settledBox").innerHTML = gone.length ? `<h3>Comments on settled disagreements</h3>` + gone.map((n) =>
     `<div class="settled"><a data-sid="${esc(n.start)}">${esc(NAME(n.src === "a" ? A : B))} only · ${esc((LAB[n.label] || {}).short || n.label)} · ${esc(n.start)}${n.end !== n.start ? "–" + esc(n.end) : ""}</a>${noteHTML(n)}</div>`).join("") : "";
+  $("settledBox").querySelectorAll("[data-note]").forEach((el) => el.addEventListener("click", () => {
+    const n = notes.find((x) => x.id === el.dataset.note); if (n) { jumpSid(n.start); openComment(n, n.end); }
+  }));
   $("settledBox").querySelectorAll("a[data-sid]").forEach((el) => el.addEventListener("click", () => jumpSid(el.dataset.sid)));
 }
 
@@ -595,23 +587,18 @@ $("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? re
 $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
 $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));
-// edit / resolve / delete on a comment, in the transcript or in the settled list
-function noteAction(e) {
-  const nb = e.target.closest("[data-nact]");
-  if (!nb) return;
-  const n = notes.find((x) => x.id === nb.closest("[data-note]").dataset.note);
-  if (!n) return;
-  if (nb.dataset.nact === "edit") return composeNote(disList.find((d) => sameAnchor(n, d)) || n);
-  if (nb.dataset.nact === "delete" && confirm("Delete this comment?")) return postNote("delete", { id: n.id });
-}
-$("settledBox").addEventListener("click", noteAction);
 $("doc").addEventListener("click", (e) => {
-  if (e.target.closest("[data-note], .lnote, button, a")) return noteAction(e);
-  // click a highlighted disagreement (like selecting a label on the labelling page) to comment on it
+  // click a comment, or a highlighted disagreement (like a label on the labelling page), to comment on it
+  const cm = e.target.closest(".lnote.cmt[data-note]");
+  if (cm) {
+    const n = notes.find((x) => x.id === cm.dataset.note), d = n && (disList.find((x) => sameAnchor(n, x)) || n);
+    return d && openComment(d, d.end);
+  }
+  if (e.target.closest("button, a, .lnote")) return;
   const row = e.target.closest(".rows .row[data-id]");
-  if (!row || window.getSelection().toString().trim()) return;
+  if (!row || (!e.target.closest(".ref") && window.getSelection().toString().trim())) return;  // a drag-select is not a click
   const ds = disAt(row.dataset.id);
-  if (ds.length) composeNote(ds[0], null, ds);
+  if (ds.length) openComment(ds[0], anchorFor(ds[0], row.dataset.id));
 });
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;

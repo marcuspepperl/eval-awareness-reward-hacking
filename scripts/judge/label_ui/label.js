@@ -112,50 +112,16 @@ function applyLabel(label, attrs) {
 // ---------- inline note: a note box right after labelling (or with n for the selected label) ----------
 // Typing saves as you go; Enter or Esc or clicking elsewhere closes it (Shift+Enter for a new line). On touch screens it is
 // docked to the bottom of the visible area (above the keyboard) with a Done button, instead of pinned under the span.
-let noteBox = null;
+// The box itself is shared with the compare page (inlinenote.js).
 function openNoteBox(s) {
-  closeNoteBox();
-  const touch = document.body.classList.contains("touchui");
-  const box = document.createElement("div");
-  box.id = "inlineNote";
-  box.classList.toggle("dock", touch);
-  box.innerHTML = `<div class="inHd"><i class="sw" style="background:var(--c-${s.label})"></i><b>${esc(pillText(s))}</b>${touch
-    ? `<button class="inDone">Done</button>` : `<span class="muted">note · Enter to close · Shift+Enter new line</span>`}</div>
-    <textarea class="note" rows="1" placeholder="note (optional)">${esc(s.note || "")}</textarea>`;
-  document.body.appendChild(box);
-  const ta = box.querySelector("textarea");
-  noteBox = { box, s };
-  fitNote(ta); placeNoteBox();
-  ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);  // label keys are preventDefault-ed, so they aren't typed here
-  ta.addEventListener("input", () => { fitNote(ta); s.note = ta.value; scheduleSave(); paintRowsOnly(); placeNoteBox(); });
-  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ta.blur(); } });
-  ta.addEventListener("blur", () => setTimeout(() => { if (noteBox && noteBox.box === box) closeNoteBox(); }, 0));
-  // Done: cancel the tap's synthetic mouse events so focus (and the box) stays until we blur it ourselves.
-  const done = box.querySelector(".inDone");
-  done?.addEventListener("touchend", (e) => { e.preventDefault(); ta.blur(); });
-  done?.addEventListener("click", () => ta.blur());
+  InlineNote.open({
+    anchor: s.end, color: `var(--c-${s.label})`, title: pillText(s), text: s.note || "",
+    onInput: (v) => { s.note = v; scheduleSave(); paintRowsOnly(); },
+    onClose: () => paint(),  // refresh the side panel's note
+  });
 }
-function closeNoteBox() {
-  if (!noteBox) return;
-  noteBox.box.remove(); noteBox = null;
-  paint();  // refresh the side panel's note
-}
-// Desktop: pinned under the span's last sentence; follows the transcript as it scrolls, hidden when that sentence is off
-// screen. Touch: docked to the bottom of the visual viewport, so it sits just above the on-screen keyboard.
-function placeNoteBox() {
-  if (!noteBox) return;
-  const b = noteBox.box;
-  if (b.classList.contains("dock")) {
-    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
-    return Object.assign(b.style, { visibility: "visible", left: "8px", right: "8px", top: `${bottom - b.offsetHeight - 8}px` });
-  }
-  const row = document.querySelector(`.rows .row[data-id="${noteBox.s.end}"]`), doc = $("doc").getBoundingClientRect();
-  const r = row && [...row.getClientRects()].pop();
-  if (!r || r.bottom < doc.top || r.bottom > doc.bottom - 40) return (b.style.visibility = "hidden");
-  const w = Math.min(440, doc.width - 24);
-  Object.assign(b.style, { visibility: "visible", top: `${r.bottom + 6}px`, width: `${w}px`,
-    left: `${Math.max(doc.left + 12, Math.min(r.left, doc.right - w - 12))}px` });
-}
+function closeNoteBox() { InlineNote.close(); }
+function placeNoteBox() { InlineNote.place(); }
 function inSelection() { const sr = selRange(); return sr ? allSpans().filter(({ s }) => hits(s, ...sr)) : []; }
 function targets() { const t = inSelection(); return t.length ? t : focus; }
 function deleteSpans(t) {
@@ -232,7 +198,7 @@ function answerHTML(a) {
 }
 
 function renderDoc() {
-  if (noteBox) { noteBox.box.remove(); noteBox = null; }  // the doc is rebuilt below, so no repaint here
+  InlineNote.close(true);  // the doc is rebuilt below, so no repaint here
   const it = item(), r = rec();
   rows = []; rowAtt = [];
   it.attempts.forEach((a) => a.reasoning.forEach((s) => { rows.push(s.id); rowAtt.push(a.key); }));

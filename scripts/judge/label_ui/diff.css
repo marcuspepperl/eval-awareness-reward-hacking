@@ -58,10 +58,6 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .note .nt{margin-top:2px}
 #notesBox a{display:block;padding:4px 6px;border-radius:6px;cursor:pointer;color:inherit;text-decoration:none;margin:3px 0;border:1px solid var(--line)}
 #notesBox .snip{color:var(--muted);font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#composer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px;z-index:20}
-#composer textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;margin:6px 0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
-#composer .cBtns{display:flex;justify-content:flex-end;gap:8px}
-#composer input{font:inherit;font-size:12px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:1px 4px}
 
 /* narrow screens: single column, panel below the transcript, page scrolls */
 @media (max-width: 767px) {
@@ -95,9 +91,6 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 #doc .rows .row.disrow{cursor:pointer}
 #doc .rows .row.disrow:hover{outline:1px dashed var(--fg);outline-offset:1px;border-radius:3px}
 
-/* comment confidence */
-#cConf{display:flex;gap:12px;font-size:13px;margin-top:6px}
 .conf{font-size:11px;font-weight:600;padding:0 6px;border-radius:8px;border:1px solid var(--line)}
 .conf.hazy{background:var(--c-hazy);color:var(--fg)}
-#cThread{max-height:40vh;overflow:auto}
-#cThread .note{margin:6px 0}
+.lnote.cmt{border-left-color:var(--accent);cursor:pointer}
