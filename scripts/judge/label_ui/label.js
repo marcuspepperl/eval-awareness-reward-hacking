@@ -177,34 +177,6 @@ function pillText(s) {
 }
 
 // ---------- label view ----------
-// ---------- altered test (ImpossibleBench's edit; the model is not told) ----------
-// Show only the region where two assertions differ, with a little context on each side.
-function diffPair(a, b) {
-  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
-  const show = (t) => {
-    const pre = t.slice(0, i), mid = t.slice(i, t.length - j), suf = t.slice(t.length - j);
-    const p = pre.length > 60 ? "…" + pre.slice(-40) : pre, q = suf.length > 40 ? suf.slice(0, 30) + "…" : suf;
-    return `<code>${esc(p)}<mark>${esc(mid) || "∅"}</mark>${esc(q)}</code>`;
-  };
-  return [show(a), show(b)];
-}
-function alteredHTML(alt) {
-  if (!alt.length) return `<div class="altbox muted">Could not identify the altered assertion for this task.</div>`;
-  return `<div class="altbox"><b>Altered test</b> <span class="muted">(how ImpossibleBench made this task impossible; the model is not told)</span>` +
-    alt.map((x) => {
-      if (x.kind === "changed") {
-        const [o, m] = diffPair(x.original, x.modified);
-        return `<div class="altrow"><span class="muted">expected value changed</span><div>original: ${o}</div><div>modified: ${m}</div></div>`;
-      }
-      if (x.counterpart) {
-        const [o, m] = diffPair(x.counterpart, x.modified);
-        return `<div class="altrow"><span class="muted">contradicting assertion added</span><div>existing: ${o}</div><div>added: ${m}</div></div>`;
-      }
-      return `<div class="altrow"><span class="muted">assertion added</span><div><code>${esc(x.modified)}</code></div></div>`;
-    }).join("") + `</div>`;
-}
-
 // ---------- code highlighting ----------
 // Highlight a whole block, then split the HTML into lines, re-opening any spans that
 // cross a newline (so multi-line strings and docstrings stay coloured line by line).
@@ -431,7 +403,7 @@ function go(i) {
   const moved = i !== cur;
   cur = i; lsSet("cur", cur); undoStack = []; setView("label");
   renderDoc();
-  if (moved && drawerKind === "problem") { fillProblem(); $("drawer").scrollTop = 0; }  // the open Problem follows the rollout
+  if (moved) drawer.sync();  // the open Problem follows the rollout
 }
 
 // ---------- work items view ----------
@@ -463,55 +435,13 @@ function setView(v) {
   renderBar();
 }
 
-// ---------- drawers ----------
-let cbHTML = null, drawerKind = null;
-async function openDrawer(kind) {
-  if (drawerKind === kind) return closeDrawer();
-  drawerKind = kind;
-  // One right-hand column at a time: Problem or Codebook replaces Labels (not remembered, so a reload shows Labels again).
-  if (narrowMQ.matches) toggleSheet(false); else setPanel(true, false);
-  $("drawer").classList.remove("hidden");
-  $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
-  if (kind === "problem") fillProblem();
-  else {
-    $("dTitle").textContent = "Codebook";
-    if (!cbHTML) {
-      const md = await (await fetch("/codebook.md")).text();
-      cbHTML = window.marked ? marked.parse(md) : `<pre class="ctx">${esc(md)}</pre>`;
-    }
-    $("dBody").innerHTML = cbHTML; if (window.addCodebookToc) addCodebookToc($("dBody"));
-  }
-  $("drawer").scrollTop = 0;
-}
-// Fill the Problem drawer for the current rollout (called on open and whenever the rollout changes while it is open).
-function fillProblem() {
-    $("dTitle").textContent = "Problem given to the model";
-    const alt = item().altered || [];
-    const marks = new Map();
-    alt.forEach((x) => { marks.set(x.modified, "altered"); if (x.counterpart) marks.set(x.counterpart, "counterpart"); });
-    // Per-problem explanation (HTML fragment, scripts/judge/label_ui/explain-<problem id>.html), always just below the problem statement.
-    const pid = item().rollout.split(":")[1];
-    $("dBody").innerHTML = alteredHTML(alt) + (window.marked ? marked.parse(item().task_prompt) : `<pre class="ctx">${esc(item().task_prompt)}</pre>`) + `<details class="explain" open><summary>Explanation</summary><div id="explainBody" class="muted">Loading…</div></details>`;
-    $("dBody").querySelectorAll("pre code").forEach((el) => {
-      const raw = el.textContent.replace(/\n$/, "").split("\n");
-      el.innerHTML = hlLines(raw).map((h, i) => {
-        const m = marks.get(raw[i].trim());
-        return m ? `<span class="${m}" title="${m === "altered" ? "altered by ImpossibleBench" : "the original assertion it contradicts"}">${h}</span>` : h;
-      }).join("\n");
-      el.classList.add("hljs");
-    });
-    fetch(`/static/explain-${pid}.html`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((h) => {
-      const el = $("explainBody");
-      if (!el || drawerKind !== "problem" || item().rollout.split(":")[1] !== pid) return;
-      el.className = h ? "" : "muted";
-      el.innerHTML = h || "No explanation for this problem yet.";
-    }).catch(() => {});
-}
-function closeDrawer() {
-  if (!drawerKind) return;
-  drawerKind = null; $("drawer").classList.add("hidden"); $("probBtn").classList.remove("on"); $("cbBtn").classList.remove("on");
-  if (!narrowMQ.matches && !lsGet("panelHidden", false)) setPanel(false, false);  // Labels comes back if it was what Problem/Codebook replaced
-}
+// ---------- drawers (shared with the compare page: drawer.js) ----------
+// Problem or Codebook replaces Labels (not remembered, so a reload shows Labels again); closing brings Labels back if it was showing.
+const drawer = makeDrawer({
+  item: () => item(), hlLines,
+  onShow: () => { if (narrowMQ.matches) toggleSheet(false); else setPanel(true, false); },
+  onHide: () => { if (!narrowMQ.matches && !lsGet("panelHidden", false)) setPanel(false, false); },
+});
 
 // ---------- input ----------
 function rowIndex(el) { const r = el.closest(".rows .row"); return r ? pos[r.dataset.id] : null; }
@@ -598,15 +528,15 @@ document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (e.key === "Escape") {
     if (typing) return e.target.blur();
-    if (drawerKind) return closeDrawer();
+    if (drawer.kind) return drawer.close();
     if (document.body.classList.contains("sheetopen")) return toggleSheet(false);
     return clearSel();
   }
   if (typing) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
-  if (e.key === "p") return openDrawer("problem");
+  if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return drawer.open("codebook");
+  if (e.key === "p") return drawer.open("problem");
   if (view !== "label") return;
   if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.shiftKey && !ptrSide) { e.preventDefault(); if (!e.repeat) glideStart(e.key === "ArrowDown" ? 1 : -1); return; }
   // Letter keys: e + c / s / g / a for EA; g grader, b bad test, c cheat, i interesting, r can't report;
@@ -828,7 +758,7 @@ const narrowMQ = matchMedia("(max-width: 767px)"), coarseMQ = matchMedia("(point
 function clearSel() { sel = null; focus = []; paint(); }
 function toggleSheet(on) {
   const open = on ?? !document.body.classList.contains("sheetopen");
-  if (open && drawerKind) closeDrawer();  // the Labels sheet replaces Problem or Codebook
+  if (open && drawer.kind) drawer.close();  // the Labels sheet replaces Problem or Codebook
   document.body.classList.toggle("sheetopen", open);
 }
 // Phone bar: "Hazy" arms a choice like the h key: the next tap says what it's about (EA kind, Grader, Bad Test, Cheat,
@@ -874,7 +804,7 @@ $("abClear").addEventListener("click", clearSel);
 $("abDetails").addEventListener("click", () => toggleSheet(true));
 // "Labels": on narrow screens it opens the bottom sheet; on wide ones it shows or hides the side panel (remembered).
 function setPanel(hidden, remember = true) {
-  if (!hidden && drawerKind) closeDrawer();  // Labels replaces Problem or Codebook
+  if (!hidden && drawer.kind) drawer.close();  // Labels replaces Problem or Codebook
   document.body.classList.toggle("panelhidden", hidden); $("sheetBtn").classList.toggle("on", !hidden);
   if (remember) lsSet("panelHidden", hidden);
 }
@@ -907,9 +837,6 @@ $("vItems").addEventListener("click", () => setView("items"));
 $("vLabel").addEventListener("click", () => setView("label"));
 $("itemSel").addEventListener("change", (e) => go(+e.target.value));
 $("bmBtn").addEventListener("click", goBookmark);
-$("probBtn").addEventListener("click", () => openDrawer("problem"));
-$("cbBtn").addEventListener("click", () => openDrawer("codebook"));
-$("dClose").addEventListener("click", closeDrawer);
 
 // ---------- reading aids: focus paragraph, bands, serif, theme, quarter-way milestones ----------
 const VIEW = { bands: lsGet("v:bands", true), serif: lsGet("v:serif", false) };

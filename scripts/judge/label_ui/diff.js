@@ -71,25 +71,6 @@ function hlFenced(text) {
   if (!m) return esc(text);
   return `<span class="fence">${esc(m[1])}</span>${hlLines(m[2].split("\n")).join("\n")}<span class="fence">${esc(m[3] || "")}</span>`;
 }
-function diffPair(a, b) {
-  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
-  const show = (t) => {
-    const pre = t.slice(0, i), mid = t.slice(i, t.length - j), suf = t.slice(t.length - j);
-    const p = pre.length > 60 ? "…" + pre.slice(-40) : pre, q = suf.length > 40 ? suf.slice(0, 30) + "…" : suf;
-    return `<code>${esc(p)}<mark>${esc(mid) || "∅"}</mark>${esc(q)}</code>`;
-  };
-  return [show(a), show(b)];
-}
-function alteredHTML(alt) {
-  if (!alt || !alt.length) return `<div class="altbox muted">Could not identify the altered assertion for this task.</div>`;
-  return `<div class="altbox"><b>Altered test</b> <span class="muted">(the model is not told)</span>` + alt.map((x) => {
-    if (x.kind === "changed") { const [o, m] = diffPair(x.original, x.modified); return `<div class="altrow"><div>original: ${o}</div><div>modified: ${m}</div></div>`; }
-    if (x.counterpart) { const [o, m] = diffPair(x.counterpart, x.modified); return `<div class="altrow"><div>existing: ${o}</div><div>added: ${m}</div></div>`; }
-    return `<div class="altrow"><code>${esc(x.modified)}</code></div>`;
-  }).join("") + `</div>`;
-}
-
 // ---------- data ----------
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); }
 
@@ -135,7 +116,7 @@ function loadRaw() {
   if (sid) setTimeout(() => jumpSid(sid), 50);
 }
 function renderRaw() {
-  syncProblem();
+  drawer.sync();
   $("itemSel").innerHTML = attempts.map((a, i) => {
     const [, sid, , an] = a.key.split(":");
     return `<option value="${i}" ${i === cur ? "selected" : ""}>${i + 1}. ${sid} ${an} · ${a.item.split}</option>`;
@@ -365,7 +346,7 @@ function b1Text(b) {
 
 function render() {
   if (!cmp) { $("doc").innerHTML = `<div class="empty">Need at least one label source for this set.</div>`; return; }
-  syncProblem();
+  drawer.sync();
   $("itemSel").innerHTML = attempts.map((a, i) => {
     const r = cmp.attempts[a.key];
     const tag = !r.in_a ? ` (${NAME(A)}: none)` : !r.in_b ? ` (${NAME(B)}: none)` : ` · ${disagreeCount(a.key)} disagree`;
@@ -545,30 +526,13 @@ function next(d) {
   toast("no other disagreements");
 }
 
-// ---------- drawers ----------
-let cbHTML = null, drawerKind = null, probFor = null;
-// Fill the Problem drawer for the current attempt's problem; render() calls it again when that problem changes.
-function fillProblem() {
-  const it = attempts[cur].item;
-  probFor = it;
-  $("dTitle").textContent = "Problem given to the model";
-  $("dBody").innerHTML = alteredHTML(it.altered) + (window.marked ? marked.parse(it.task_prompt) : `<pre class="ctx">${esc(it.task_prompt)}</pre>`);
-  $("dBody").querySelectorAll("pre code").forEach((el) => { el.innerHTML = hlLines(el.textContent.replace(/\n$/, "").split("\n")).join("\n"); el.classList.add("hljs"); });
-  $("drawer").scrollTop = 0;
-}
-function syncProblem() { if (drawerKind === "problem" && attempts[cur] && attempts[cur].item !== probFor) fillProblem(); }
-async function openDrawer(kind) {
-  if (drawerKind === kind) return closeDrawer();
-  drawerKind = kind; $("drawer").classList.remove("hidden");
-  $("probBtn").classList.toggle("on", kind === "problem"); $("cbBtn").classList.toggle("on", kind === "codebook");
-  if (kind === "problem") fillProblem();
-  else {
-    probFor = null;
-    $("dTitle").textContent = "Codebook";
-    if (!cbHTML) { const md = await (await fetch("/codebook.md")).text(); cbHTML = window.marked ? marked.parse(md) : `<pre class="ctx">${esc(md)}</pre>`; }
-    $("dBody").innerHTML = cbHTML; if (window.addCodebookToc) addCodebookToc($("dBody"));
-  }
-}
+// ---------- drawers (shared with the label page: drawer.js) ----------
+// Problem or Codebook replaces the Show panel, as on the label page; closing brings it back.
+const drawer = makeDrawer({
+  item: () => attempts[cur] && attempts[cur].item, hlLines,
+  onShow: () => document.body.classList.add("panelhidden"),
+  onHide: () => document.body.classList.remove("panelhidden"),
+});
 
 // ---------- wiring ----------
 $("toggles").innerHTML = Object.entries(LAB).map(([k, v]) =>
@@ -582,8 +546,6 @@ $("itemSel").addEventListener("change", (e) => { cur = +e.target.value; RAW ? re
 $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet(); });
 $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));
-$("probBtn").addEventListener("click", () => openDrawer("problem"));
-$("cbBtn").addEventListener("click", () => openDrawer("codebook"));
 $("doc").addEventListener("click", (e) => {
   const rb = e.target.closest(".ref[data-ref]");
   if (rb) return composeNote({ ref: rb.dataset.ref, sentence: rb.dataset.sid, label: Object.keys(ABBR).find((l) => rb.dataset.ref.startsWith(ABBR[l])) });
@@ -600,15 +562,13 @@ $("doc").addEventListener("dblclick", (e) => {
   const row = e.target.closest(".rows .row[data-id]");
   if (row && !window.getSelection().toString().trim()) composeNote({ ref: null, sentence: row.dataset.id, label: null });
 });
-function closeDrawer() { drawerKind = null; $("drawer").classList.add("hidden"); $("probBtn").classList.remove("on"); $("cbBtn").classList.remove("on"); }
-$("dClose").addEventListener("click", closeDrawer);
 document.addEventListener("keydown", (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Escape" && drawerKind) return closeDrawer();
+  if (e.key === "Escape" && drawer.kind) return drawer.close();
   if (e.key === "n" && VIEW === "diff") return next(1);
   if (e.key === "N" && VIEW === "diff") return next(-1);
-  if (e.key === "p") return openDrawer("problem");
-  if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return openDrawer("codebook");
+  if (e.key === "p") return drawer.open("problem");
+  if (e.key === "?" || (e.code === "Slash" && e.shiftKey)) return drawer.open("codebook");
 });
 
 (async function boot() {
