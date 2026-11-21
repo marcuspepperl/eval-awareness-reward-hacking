@@ -446,7 +446,7 @@ function disText(s) {
 }
 function noteHTML(n) {
   return `<div class="note${n.resolved ? " resolved" : ""}" data-note="${n.id}">
-    <div class="nh"><b>${esc(n.author || "?")}</b><span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}</span>
+    <div class="nh"><b>${esc(n.author || "?")}</b>${n.confidence ? ` <span class="conf ${esc(n.confidence)}">${esc(n.confidence)}</span>` : ""}<span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}</span>
       <span class="grow"></span><button class="linkbtn" data-nact="resolve">${n.resolved ? "reopen" : "resolve"}</button><button class="linkbtn" data-nact="edit">edit</button><button class="linkbtn" data-nact="delete">delete</button></div>
     <div class="nt">${esc(n.text).replace(/\n/g, "<br>")}</div></div>`;
 }
@@ -472,13 +472,15 @@ function composeNote(s, existing, choices) {
     $("cWhich").onchange = (e) => { s = choices[+e.target.value]; };
   } else $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${title(s)}`;
   $("cText").value = existing ? existing.text : "";
+  const conf = (existing && existing.confidence) || "confident";
+  document.querySelectorAll('input[name="cConf"]').forEach((r) => { r.checked = r.value === conf; });
   $("cText").focus();
   $("cSave").onclick = async () => {
-    const text = $("cText").value.trim();
+    const text = $("cText").value.trim(), confidence = document.querySelector('input[name="cConf"]:checked').value;
     box.classList.add("hidden");
     if (!text) return;
-    if (existing) await postNote("edit", { id: existing.id, text });
-    else await postNote("add", { ...anchorOf(s), author: ME, text });
+    if (existing) await postNote("edit", { id: existing.id, text, confidence });
+    else await postNote("add", { ...anchorOf(s), author: ME, text, confidence });
   };
   $("cCancel").onclick = () => box.classList.add("hidden");
 }

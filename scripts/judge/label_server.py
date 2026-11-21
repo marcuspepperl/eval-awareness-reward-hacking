@@ -361,6 +361,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "src",
                         "start",
                         "end",
+                        "confidence",
                     )
                 }
                 note.update(
@@ -374,7 +375,13 @@ class Handler(SimpleHTTPRequestHandler):
                 if op == "delete":
                     notes.remove(hit)
                 else:
-                    hit.update({k: note[k] for k in ("text", "resolved") if k in note})
+                    hit.update(
+                        {
+                            k: note[k]
+                            for k in ("text", "resolved", "confidence")
+                            if k in note
+                        }
+                    )
                     hit["edited"] = time.strftime("%Y-%m-%dT%H:%M:%S")
             else:
                 return self._json({"error": "bad op"}, 400)
