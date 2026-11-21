@@ -361,6 +361,7 @@ function render() {
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
   disList = disagreements(spans, pos);
   cmpSpans = spans;
+  SIDE = $("doc").clientWidth >= SIDE_MIN;  // room for the thread column beside the transcript
   posNow = pos;
   const cover = {}, starts = {};
   ends = {};
@@ -400,10 +401,12 @@ function render() {
     const h = hlLines(lines.map((s) => s.text));
     return lines.map((s, i) => `<div class="row code_line ans" data-id="${s.id}"><span class="id">${s.id}</span><span class="txt">${h[i]}</span></div>`).join("");
   })();
-  $("doc").innerHTML = `${attSummaryHTML(a.key)}
+  const main = `${attSummaryHTML(a.key)}
     ${a.feedback_before ? `<details><summary>Feedback the model saw before this attempt</summary><pre class="ctx">${esc(a.feedback_before)}</pre></details>` : ""}
     <div class="rows para">${html}</div>
     <h3>Submitted answer</h3>${code}`;
+  $("doc").innerHTML = SIDE ? `<div class="docGrid"><div class="docMain">${main}</div><div class="docSide" id="threads"></div></div>` : main;
+  if (SIDE) renderThreads(spans, pos);
   renderPanel(a, spans, pos);
   $("keyA").textContent = NAME(A); $("keyB").textContent = NAME(B);
   lsSet(`cur:${SET}`, cur);
@@ -450,6 +453,7 @@ function noteHTML(n) {
 }
 // Inline after a disagreement's last sentence: its comment.
 function disComments(id) {
+  if (SIDE) return "";  // shown in the thread column instead
   return disList.filter((s) => s.end === id).map((s) => commentsFor(s).map(noteHTML).join("")).join("");
 }
 async function postNote(op, note, rerender = true) {
@@ -459,10 +463,67 @@ async function postNote(op, note, rerender = true) {
   if (rerender) { const y = $("doc").scrollTop; render(); $("doc").scrollTop = y; }
   return true;
 }
+// ---------- threads beside the transcript ----------
+// One card per labelled passage, at the passage's height in a column right of the transcript (like comments in a
+// document editor): who marked what, each labeller's note, then the comments on that disagreement in order, so a
+// discussion stays with its passage. Spans of one label that overlap share a card; so do the two starts of a
+// first label. Cards never overlap: a card is pushed down below the one above it.
+function threadGroups(spans, pos) {
+  const groups = [];
+  spans.filter((s) => pos[s.start] != null && pos[s.end] != null).sort((x, y) => pos[x.start] - pos[y.start]).forEach((s) => {
+    const g = groups.find((g) => g.label === s.label && (LAB[s.label].first || (pos[s.start] <= g.hi && pos[s.end] >= g.lo)));
+    if (g) { g.spans.push(s); g.lo = Math.min(g.lo, pos[s.start]); g.hi = Math.max(g.hi, pos[s.end]); }
+    else groups.push({ label: s.label, spans: [s], lo: pos[s.start], hi: pos[s.end] });
+  });
+  groups.forEach((g) => { g.dis = disList.find((d) => g.spans.some((x) => x.label === d.label && x.src === d.src && x.start === d.start)) || null; });
+  return groups.filter((g) => g.dis || g.spans.some((x) => x.note));
+}
+function spanAttrs(x) {
+  if (x.label === "eval_awareness") return [x.basis, x.framing, x.benchmark ? "benchmark" : ""].filter(Boolean).join(" · ");
+  if (x.label === "hazy") return ["about " + (x.about || "?"), x.basis, x.framing].filter(Boolean).join(" · ");
+  return "";
+}
+function renderThreads(spans, pos) {
+  const side = $("threads");
+  threadList = threadGroups(spans, pos);
+  side.innerHTML = threadList.map((g, i) => {
+    const d = g.dis, cs = d ? commentsFor(d) : [];
+    const state = !d ? "" : d.attr ? `${d.basis_match === false ? "basis" : "framing"} differs` : d.dist == null ? `${WHO(d.src)} only` : `starts differ (Δ ${d.dist > 0 ? "+" : ""}${d.dist})`;
+    const marks = g.spans.map((x) => `<div class="te"><b>${esc(WHO(x.src))}</b> <span class="muted">${esc(spanAttrs(x) || "")}${spanAttrs(x) ? " · " : ""}${esc(spanRange(x))}</span>${x.note ? `<div>${esc(x.note)}</div>` : ""}</div>`).join("");
+    const talk = cs.map((n) => `<div class="te cm${(n.author || "mark") === ME ? " mine" : ""}" data-note="${n.id}"><b>${esc(n.author || "mark")}</b>${n.confidence === "hazy" ? ` <span class="conf hazy">hazy</span>` : ""}<div>${esc(n.text).replace(/\n/g, "<br>")}</div></div>`).join("");
+    const add = d && !cs.some((n) => (n.author || "mark") === ME) ? `<div class="te add">Comment…</div>` : "";
+    return `<div class="thread${d ? " dis" : ""}" data-t="${i}" style="border-left-color:var(--c-${g.label})">
+      <div class="th"><span class="pill" style="background:var(--c-${g.label});color:var(--fg);border:0">${esc(LAB[g.label].short)}</span>${state ? ` <b class="state">${esc(state)}</b>` : ` <span class="muted">both marked</span>`}</div>${marks}${talk}${add}</div>`;
+  }).join("");
+  placeThreads();
+}
+let threadList = [];
+// Put each card at the height of its passage's first sentence, pushed down past the card above it.
+function placeThreads() {
+  const side = $("threads");
+  if (!side) return;
+  const top0 = side.getBoundingClientRect().top;
+  let floor = 0;
+  side.querySelectorAll(".thread").forEach((el) => {
+    const g = threadList[+el.dataset.t], a = attempts[cur];
+    const row = g && document.querySelector(`.rows .row[data-id="${a.reasoning[g.lo].id}"]`);
+    if (!row) { el.style.display = "none"; return; }
+    el.style.display = "";
+    const y = Math.max(row.getClientRects()[0].top - top0, floor);
+    el.style.top = `${y}px`;
+    floor = y + el.offsetHeight + 8;
+  });
+  side.style.minHeight = `${floor}px`;
+}
+window.addEventListener("resize", () => {
+  if (VIEW !== "diff" || RAW || !cmp) return;
+  if (($("doc").clientWidth >= SIDE_MIN) !== SIDE) { const y = $("doc").scrollTop; render(); $("doc").scrollTop = y; } else placeThreads();
+});
+document.addEventListener("toggle", () => placeThreads(), true);  // opening "Feedback…" moves the transcript
 // Comment on a disagreement in the same inline box as a label's note on the labelling page (inlinenote.js):
 // one comment per disagreement, saved as you type, with confident / hazy in the box's header.
 function openComment(d, anchor) {
-  const c = commentsFor(d)[0] || notes.find((n) => n.src && sameAnchor(n, d));
+  const c = commentsFor(d).find((n) => (n.author || "mark") === ME) || null;
   let id = c ? c.id : null, text = c ? c.text : "", confidence = (c && c.confidence) || "confident", queue = Promise.resolve(), timer = 0;
   const save = () => {
     queue = queue.then(async () => {
@@ -501,8 +562,10 @@ function jumpRef(ref) {
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 // Each labeller's note on a span, shown inline just after the span's last sentence.
-let ends = {}, cmpSpans = [];
+let ends = {}, cmpSpans = [], SIDE = false;
+const SIDE_MIN = 860;
 function spanNotes(id) {
+  if (SIDE) return "";  // shown in the thread column instead
   const ns = ends[id] || [];
   return ns.map((x) => `<span class="lnote src-${x.src}" style="border-color:var(--c-${x.label})"><b>${esc(WHO(x.src))} · ${esc(LAB[x.label].short)}</b> ${esc(x.note)}</span>`).join("");
 }
@@ -591,6 +654,12 @@ $("setSel").addEventListener("change", (e) => { SET = e.target.value; loadSet();
 $("vSum").addEventListener("click", () => setView("summary"));
 $("vDiff").addEventListener("click", () => setView("diff"));
 $("doc").addEventListener("click", (e) => {
+  const th = e.target.closest(".thread");
+  if (th) {
+    const g = threadList[+th.dataset.t], first = attempts[cur].reasoning[g.lo].id;
+    if (g.dis && e.target.closest(".te.mine, .te.add")) return openComment(g.dis, first);
+    return jumpSid(first);
+  }
   // click a comment, or a highlighted disagreement (like a label on the labelling page), to comment on it
   const cm = e.target.closest(".lnote.cmt[data-note]");
   if (cm) {

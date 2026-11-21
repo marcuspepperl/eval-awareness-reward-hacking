@@ -95,3 +95,14 @@ header label.muted{display:inline-flex;gap:4px;align-items:center}
 .conf{font-size:11px;font-weight:600;padding:0 6px;border-radius:8px;border:1px solid var(--line)}
 .conf.hazy{background:var(--c-hazy);color:var(--fg)}
 .lnote.cmt{border-left-color:var(--accent);cursor:pointer}
+
+/* threads beside the transcript (labellers' notes and comments, at the passage's height) */
+#doc>.docGrid{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:16px;max-width:1140px;align-items:start}
+.docMain{min-width:0} .docSide{position:relative}
+.thread{position:absolute;left:0;right:0;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;cursor:pointer}
+.thread:hover{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.thread .th{margin-bottom:2px} .thread .state{color:#c0392b}
+.thread .te{margin-top:5px;padding-top:5px;border-top:1px solid var(--line)} .thread .te:first-of-type{border-top:0;padding-top:0}
+.thread .te.cm{border-top:1px solid var(--line);border-left:2px solid var(--accent);padding-left:6px}
+.thread .te.add{color:var(--muted);font-style:italic}
+.thread .te.add:hover,.thread .te.mine:hover{background:color-mix(in srgb,var(--fg) 7%,transparent);border-radius:4px}
