@@ -117,11 +117,16 @@ def attempt_section(n: int, it: dict, att: dict, r: dict) -> str:
         fs = {s["src"]: s for s in sp if s["label"] == lab and s["status"] == "first"}
         if not f["a"] and not f["b"]:
             same.append(f"no {nm}")
-        elif f["a"] and f["b"] and abs(f["dist"]) <= CLOSE:
-            same.append(nm + (f" (Δ {f['dist']:+d})" if f["dist"] else ""))
+        elif f["a"] and f["b"] and f["dist"] == 0:
+            same.append(nm)
         elif f["a"] and f["b"]:
+            gap = (
+                f"within {CLOSE}"
+                if abs(f["dist"]) <= CLOSE
+                else f"more than {CLOSE} apart"
+            )
             diff.append(
-                f"{nm} more than {CLOSE} apart: Mark {rng_link(n, fs['a'])} · Opus {rng_link(n, fs['b'])} (Δ {f['dist']:+d})"
+                f"{nm} starts differ (Δ {f['dist']:+d}, {gap}): Mark {rng_link(n, fs['a'])} · Opus {rng_link(n, fs['b'])}"
             )
         else:
             w = "a" if f["a"] else "b"
@@ -277,7 +282,7 @@ Sentence links open the compare page at that sentence.</p>
 <table><tr><th>Label</th><th>Mark spans matched by Opus</th><th>Opus spans matched by Mark</th></tr>{"".join(tot)}</table>
 <p>EA, on matched Mark spans: basis agrees {frac(sum(bm), len(bm))}; framing agrees {frac(sum(fm), len(fm))} (where both give one).</p>
 <h2>Per attempt</h2>
-<p class=muted>Same: EA and grader show Mark/Opus span counts (unmatched spans are listed under Different), first labels within {CLOSE} sentences, same verdict. Links open the compare page at the sentence; notes show inline there.</p>
+<p class=muted>Same: EA and grader show Mark/Opus span counts (unmatched spans are listed under Different), first labels on the same sentence (any other start is listed under Different, even when it is within {CLOSE} and counts as agreeing in the totals), same verdict. Links open the compare page at the sentence; notes show inline there.</p>
 {"".join(sections)}</div>
 <script>
 document.querySelectorAll("input[data-k]").forEach((b) => {{

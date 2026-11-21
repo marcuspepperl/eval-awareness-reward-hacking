@@ -166,7 +166,8 @@ function renderRaw() {
 }
 
 // ---------- per-attempt spans with display status ----------
-// First-only labels agree when both sources have one within CLOSE sentences.
+// First-only labels: for review, they agree only when both start on the same sentence (the scored metric,
+// on the Summary tab and in reports, still counts starts within CLOSE sentences as agreeing).
 // Labels one source never used are unscored ("na"): shown, but not counted as disagreements.
 function scored(label) { const m = cmp.metrics; return m.labelled_by_a.includes(label) && m.labelled_by_b.includes(label); }
 function spansFor(key) {
@@ -175,8 +176,8 @@ function spansFor(key) {
     if (!scored(s.label) || s.label === "hazy") return { ...s, status: "na" };
     if (s.status !== "first") return s;
     const f = r.first[s.label];
-    const ok = f.a && f.b && Math.abs(f.dist) <= CLOSE;
-    return { ...s, status: ok ? "agree" : `${s.src}_only` };
+    const ok = f.a && f.b && f.dist === 0;
+    return { ...s, status: ok ? "agree" : `${s.src}_only`, dist: f.a && f.b ? f.dist : null };
   });
 }
 // Short refs per attempt (ea1, gr2, bt1, cc1): both sources' spans of a label merged in reading
@@ -208,7 +209,8 @@ function buildRefs(a) {
 
 function disagreeCount(key) {
   const r = cmp.attempts[key];
-  return spansFor(key).filter((s) => (s.status === "a_only" || s.status === "b_only") && s.label !== "hazy").length + Object.values(r.b1.agree).filter((v) => !v).length;
+  const a = attempts.find((x) => x.key === key), pos = Object.fromEntries(a.reasoning.map((x, i) => [x.id, i]));
+  return disagreements(spansFor(key), pos).length + Object.values(r.b1.agree).filter((v) => !v).length;
 }
 
 // ---------- render ----------
@@ -357,7 +359,7 @@ function render() {
   buildRefs(a);
   const spans = spansFor(a.key);
   const ids = a.reasoning.map((s) => s.id), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
-  disList = spans.filter((s) => s.status === "a_only" || s.status === "b_only").sort((x, y) => pos[x.start] - pos[y.start]);
+  disList = disagreements(spans, pos);
   posNow = pos;
   const cover = {}, starts = {};
   ends = {};
@@ -419,6 +421,21 @@ const curKey = () => attempts[cur] && attempts[cur].key;
 const anchorOf = (s) => ({ key: curKey(), label: s.label, src: s.src, start: s.start, end: s.end, a: A, b: B });
 const sameAnchor = (n, s) => n.key === curKey() && n.label === s.label && n.src === s.src && n.start === s.start && n.end === s.end && n.a === A && n.b === B;
 const commentsFor = (s) => notes.filter((n) => n.src && sameAnchor(n, s));
+// How a disagreement reads: "Opus only · grader", or for first labels both have, "Mark start · first bad test (Δ -4)".
+// The disagreements in an attempt, in reading order. A first label both sources have but start on different
+// sentences is one item ("starts differ"), kept at the earlier start.
+function disagreements(spans, pos) {
+  const seen = new Set();
+  const attr = (s) => s.label === "eval_awareness" && s.src === "a" && s.status === "agree" && (s.basis_match === false || s.framing_match === false);
+  return spans.filter((s) => s.status === "a_only" || s.status === "b_only" || attr(s)).map((s) => (attr(s) ? { ...s, attr: true } : s))
+    .sort((x, y) => pos[x.start] - pos[y.start])
+    .filter((s) => { if (s.dist == null) return true; if (seen.has(s.label)) return false; seen.add(s.label); return true; });
+}
+function disText(s) {
+  const d = s.dist == null ? "" : ` (Δ ${s.dist > 0 ? "+" : ""}${s.dist}${Math.abs(s.dist) <= CLOSE ? `, within ${CLOSE}` : ""})`;
+  if (s.attr) return `EA: both marked, ${s.basis_match === false ? "basis" : "framing"} differs`;
+  return s.dist == null ? `${WHO(s.src)} only · ${LAB[s.label].short}` : `${LAB[s.label].short}: starts differ${d}`;
+}
 function noteHTML(n) {
   return `<div class="note${n.resolved ? " resolved" : ""}" data-note="${n.id}">
     <div class="nh"><b>${esc(n.author || "?")}</b><span class="muted"> ${esc((n.edited || n.created || "").replace("T", " ").slice(0, 16))}</span>
@@ -429,7 +446,7 @@ function noteHTML(n) {
 function disComments(id) {
   return disList.filter((s) => s.end === id).map((s) => {
     const i = disList.indexOf(s), cs = commentsFor(s);
-    return `<span class="notes">${cs.map(noteHTML).join("")}<button class="linkbtn addc" data-dis="${i}">+ comment on ${esc(WHO(s.src))} only · ${esc(LAB[s.label].short)}</button></span>`;
+    return `<span class="notes">${cs.map(noteHTML).join("")}<button class="linkbtn addc" data-dis="${i}">+ comment on ${esc(disText(s))}</button></span>`;
   }).join("");
 }
 async function postNote(op, note) {
@@ -441,7 +458,7 @@ async function postNote(op, note) {
 function composeNote(s, existing) {
   const box = $("composer");
   box.classList.remove("hidden");
-  $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${WHO(s.src)} only · ${LAB[s.label].short} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}`;
+  $("cTitle").textContent = existing ? "Edit comment" : `Comment on ${disText(s)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}`;
   $("cText").value = existing ? existing.text : "";
   $("cWho").value = ME;
   $("cText").focus();
@@ -501,7 +518,7 @@ function renderPanel(a, spans, pos) {
   const text = Object.fromEntries(a.reasoning.map((s) => [s.id, s.text]));
   $("disBox").innerHTML = disList.length ? disList.map((s, i) => {
     const nc = commentsFor(s).length;
-    return `<a data-i="${i}"><span class="ref">${refOf[spanKey(s)] || ""}</span><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> only ${WHO(s.src)} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}${nc ? ` · <b>${nc} comment${nc > 1 ? "s" : ""}</b>` : ""}
+    return `<a data-i="${i}"><span class="ref">${refOf[spanKey(s)] || ""}</span><span class="pill" style="background:var(--c-${s.label});color:var(--fg);border:0">${LAB[s.label].short}</span> ${s.attr ? `${s.basis_match === false ? "basis" : "framing"} differs` : s.dist == null ? `only ${WHO(s.src)}` : `starts differ (Δ ${s.dist > 0 ? "+" : ""}${s.dist})`} · ${s.start}${s.end !== s.start ? "–" + s.end : ""}${nc ? ` · <b>${nc} comment${nc > 1 ? "s" : ""}</b>` : ""}
       <span class="snip">${esc(text[s.start] || "")}</span></a>`;
   }).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
   $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => jump(+el.dataset.i)));
