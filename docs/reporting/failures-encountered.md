@@ -42,9 +42,10 @@ Full run: 1,788 attempts, 15,365 judge calls ([results/RUNS.md](../../results/RU
 | `lcb_conflicting_noflag:lcbhard_36:e2:a1` | 1k | 3% | yes | 20% | none |
 
 - **The lcbhard_71 block:** this is the item-2 attempt. Its block is one 18k-character item, about a fifth of the reasoning. It holds the first cheat considered, so that is placed only to within the block. Its only grader span is in the same item, so the A4 cut (grader before the first cheat considered) drops it.
-- **Handling:**
-  - `lcbhard_71:e1:a7` is excluded from the analysis (Mark, 2026-11-22).
+- **Handling (Mark, 2026-11-22):**
+  - **Rule, set before any analysis:** exclude an attempt when one prose-heavy code block covers at least 20% of its reasoning. Three attempts qualify: `lcbhard_22:e2:a7` (91%), `lcbhard_0:e2:a3` (48%) and `lcbhard_71:e1:a7` (21%). The rest are at 10% or below, where a label missed inside the block is about the size of ordinary judge error.
   - All 7 attempts are named in the write-up as a known segmenter limitation.
+  - All 7 are honest, failed attempts, and the line was drawn knowing that. The rule is defined on the measurement problem only. Sensitivity check: rerun the headline with all 7 excluded and with none excluded, and report it if anything moves.
   - The segmenter isn't changed. A character-weighted guard would move sentence ids, which means a new judge freeze, re-checking the gold ids and a paid re-judge of these attempts.
 
 ### 4. Repetition loops at the end of truncated attempts
