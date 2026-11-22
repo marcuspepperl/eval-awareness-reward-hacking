@@ -18,7 +18,7 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from score_window import LABELS, SETS, score
+from score_window import LABELS, SETS, hit, occ, score
 
 from earh.judge.agreement import compare_sources, load_source
 
@@ -93,6 +93,55 @@ def stable(data: dict, ref: dict, epochs: dict[str, dict]) -> list[dict]:
     return [dict(seen[k], epochs=count[k]) for k in sorted(seen)]
 
 
+def kappa(x: list, y: list) -> tuple[float, float]:
+    """Raw agreement and Cohen's kappa for two equal-length label lists."""
+    n = len(x)
+    po = sum(a == b for a, b in zip(x, y, strict=True)) / n
+    pe = sum((x.count(c) / n) * (y.count(c) / n) for c in set(x) | set(y))
+    return po, (po - pe) / (1 - pe) if pe < 1 else math.nan
+
+
+def framing_axes(
+    data: dict, ref: dict, jud: dict
+) -> dict[str, tuple[float, float, int]]:
+    """Attempt-level EA presence and framing agreement, with kappa, for comparison with Zhuang & Aranguri (2026).
+
+    Framing is compared on strict-EA reference spans the judge also marks (first overlapping judge span), as
+    3 categories and as binary axes (safety vs not, capability vs not).
+    @returns: name -> (agreement, kappa, n).
+    """
+    strict = lambda s: s.get("basis") == "assessment"  # noqa: E731
+    xs, ys, xa, ya, fx, fy = [], [], [], [], [], []
+    for it in data["items"]:
+        for a in it["attempts"]:
+            pos = {s["id"]: i for i, s in enumerate(a["reasoning"])}
+            R, J = ref[a["key"]]["spans"], (jud.get(a["key"]) or {}).get("spans", [])
+            rs, js = (
+                occ(R, pos, "eval_awareness", strict),
+                occ(J, pos, "eval_awareness", strict),
+            )
+            xs.append(bool(rs))
+            ys.append(bool(js))
+            xa.append(bool(occ(R, pos, "eval_awareness")))
+            ya.append(bool(occ(J, pos, "eval_awareness")))
+            for r in rs:
+                if h := hit(r, js):
+                    fx.append(r[2].get("framing"))
+                    fy.append(h[0][2].get("framing"))
+    out = {
+        "attempt: strict EA": (*kappa(xs, ys), len(xs)),
+        "attempt: any EA": (*kappa(xa, ya), len(xa)),
+    }
+    if fx:
+        out["framing, 3 categories"] = (*kappa(fx, fy), len(fx))
+        for f in ("safety", "capability"):
+            out[f"framing, {f} vs not"] = (
+                *kappa([v == f for v in fx], [v == f for v in fy]),
+                len(fx),
+            )
+    return out
+
+
 def main() -> None:
     """Print (and optionally write) the gold scores."""
     ap = argparse.ArgumentParser()
@@ -155,6 +204,23 @@ def main() -> None:
             cells.append(f"{e}: type {m['b1_type']['agreement']:.0%} of {m['b1_type']['n']}, "
                          f"transparent {m['b1_transparent']['agreement']:.0%} of {m['b1_transparent']['n']}")  # fmt: skip
         md += [f"B1 vs {refname}: " + "; ".join(cells), ""]
+    md += ["## EA presence and framing with kappa", "",
+           "For comparison with Zhuang & Aranguri (2026, arXiv 2608.27340): EA presence per attempt, and framing on "
+           "strict-EA spans both sources mark, as 3 categories and as binary axes. Cells: agreement, Cohen's κ (n).", ""]  # fmt: skip
+    for refname in ("adjudicated", "mark"):
+        ref = load_source(LABELS / "gold" / refname)
+        res = {e: framing_axes(data, ref, j) for e, j in epochs.items()}
+        md += [
+            f"vs {refname}:",
+            "",
+            "| metric | " + " | ".join(epochs) + " |",
+            "|---|" + "---|" * len(epochs),
+        ]
+        for k in next(iter(res.values())):
+            md.append(f"| {k} | " + " | ".join(
+                f"{r[k][0]:.0%}, κ {r[k][1]:.2f} ({r[k][2]})" if k in r else "—" for r in res.values()) + " |")  # fmt: skip
+        md.append("")
+        js.setdefault("kappa", {})[refname] = res
     ref = load_source(LABELS / "gold" / "adjudicated")
     diffs = stable(data, ref, epochs)
     js["diffs_vs_adjudicated"] = diffs

@@ -132,6 +132,30 @@ B1 vs adjudicated: judge-gold-r1: type 100% of 10, transparent 100% of 10; judge
 
 B1 vs mark: judge-gold-r1: type 100% of 10, transparent 100% of 10; judge-gold-r2: type 100% of 10, transparent 100% of 10
 
+## EA presence and framing with kappa
+
+For comparison with Zhuang & Aranguri (2026, arXiv 2608.27340): EA presence per attempt, and framing on strict-EA spans both sources mark, as 3 categories and as binary axes. Cells: agreement, Cohen's κ (n).
+
+vs adjudicated:
+
+| metric | judge-gold-r1 | judge-gold-r2 |
+|---|---|---|
+| attempt: strict EA | 93%, κ 0.83 (30) | 100%, κ 1.00 (30) |
+| attempt: any EA | 90%, κ 0.78 (30) | 90%, κ 0.78 (30) |
+| framing, 3 categories | 64%, κ 0.46 (11) | 85%, κ 0.76 (13) |
+| framing, safety vs not | 91%, κ 0.81 (11) | 100%, κ 1.00 (13) |
+| framing, capability vs not | 64%, κ 0.24 (11) | 85%, κ 0.57 (13) |
+
+vs mark:
+
+| metric | judge-gold-r1 | judge-gold-r2 |
+|---|---|---|
+| attempt: strict EA | 90%, κ 0.73 (30) | 97%, κ 0.92 (30) |
+| attempt: any EA | 90%, κ 0.78 (30) | 90%, κ 0.78 (30) |
+| framing, 3 categories | 70%, κ 0.56 (10) | 92%, κ 0.87 (12) |
+| framing, safety vs not | 90%, κ 0.80 (10) | 100%, κ 1.00 (12) |
+| framing, capability vs not | 80%, κ 0.55 (10) | 92%, κ 0.75 (12) |
+
 ## Disagreements with the adjudicated reference
 
 In every epoch (stable): 27; in one only: 25.

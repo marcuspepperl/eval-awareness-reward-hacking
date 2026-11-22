@@ -1148,6 +1148,120 @@
    "mean": 1.0
   }
  },
+ "kappa": {
+  "adjudicated": {
+   "judge-gold-r1": {
+    "attempt: strict EA": [
+     0.9333333333333333,
+     0.8305084745762713,
+     30
+    ],
+    "attempt: any EA": [
+     0.9,
+     0.7804878048780488,
+     30
+    ],
+    "framing, 3 categories": [
+     0.6363636363636364,
+     0.4634146341463415,
+     11
+    ],
+    "framing, safety vs not": [
+     0.9090909090909091,
+     0.8135593220338982,
+     11
+    ],
+    "framing, capability vs not": [
+     0.6363636363636364,
+     0.24137931034482768,
+     11
+    ]
+   },
+   "judge-gold-r2": {
+    "attempt: strict EA": [
+     1.0,
+     1.0,
+     30
+    ],
+    "attempt: any EA": [
+     0.9,
+     0.7804878048780488,
+     30
+    ],
+    "framing, 3 categories": [
+     0.8461538461538461,
+     0.7592592592592592,
+     13
+    ],
+    "framing, safety vs not": [
+     1.0,
+     1.0,
+     13
+    ],
+    "framing, capability vs not": [
+     0.8461538461538461,
+     0.5666666666666665,
+     13
+    ]
+   }
+  },
+  "mark": {
+   "judge-gold-r1": {
+    "attempt: strict EA": [
+     0.9,
+     0.7337278106508877,
+     30
+    ],
+    "attempt: any EA": [
+     0.9,
+     0.7804878048780488,
+     30
+    ],
+    "framing, 3 categories": [
+     0.7,
+     0.5588235294117646,
+     10
+    ],
+    "framing, safety vs not": [
+     0.9,
+     0.8,
+     10
+    ],
+    "framing, capability vs not": [
+     0.8,
+     0.5454545454545455,
+     10
+    ]
+   },
+   "judge-gold-r2": {
+    "attempt: strict EA": [
+     0.9666666666666667,
+     0.9180327868852459,
+     30
+    ],
+    "attempt: any EA": [
+     0.9,
+     0.7804878048780488,
+     30
+    ],
+    "framing, 3 categories": [
+     0.9166666666666666,
+     0.8695652173913044,
+     12
+    ],
+    "framing, safety vs not": [
+     1.0,
+     1.0,
+     12
+    ],
+    "framing, capability vs not": [
+     0.9166666666666666,
+     0.7499999999999999,
+     12
+    ]
+   }
+  }
+ },
  "diffs_vs_adjudicated": [
   {
    "n": 2,
