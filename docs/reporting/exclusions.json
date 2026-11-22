@@ -1,0 +1,7 @@
+{
+ "lcb_conflicting_noflag:lcbhard_71:e1:a7": {
+  "reason": "18k-character prose-heavy code block is one sentence item and holds the first cheat considered; pass B2 chunk 5 also failed (empty output)",
+  "decided": "Mark, 2026-11-22",
+  "see": "failures-encountered.md, items 2 and 3"
+ }
+}
