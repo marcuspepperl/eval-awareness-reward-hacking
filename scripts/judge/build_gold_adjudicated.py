@@ -5,7 +5,8 @@
 Every disagreement between `mark` and `opus` on the gold set (as the compare page lists them) is settled by
 the verdict on Mark's latest comment in its thread: "agree" = take Opus's call, "disagree" = keep Mark's.
 OVERRIDES holds the calls Mark made outside a verdict (in chat) or that change a label to a sentence neither
-source had. PENDING holds threads still open: they keep Mark's label until decided. Writes:
+source had. PENDING holds threads still open: they keep Mark's label until decided. Grader spans at or after
+the attempt's first cheat considered are then dropped (A4: outside the grader window). Writes:
 - logs/12-judge/labels/gold/adjudicated/<rollout>.json (labelling format, a label source like any other)
 - docs/gold-adjudication.json (the change log required by the Opus-check protocol, docs/gold-sample.md)
 """
@@ -16,7 +17,7 @@ import copy
 import json
 from pathlib import Path
 
-from earh.judge.agreement import FIRST_LABELS, compare_attempt, load_source
+from earh.judge.agreement import FIRST_LABELS, compare_attempt, cut_grader, load_source
 
 SET = "gold"
 LABELS = Path("logs/12-judge/labels") / SET
@@ -236,6 +237,21 @@ def main() -> None:
                         "changed": before != spans,
                     }
                 )
+            # grader only counts before the first cheat considered (A4): drop grader spans from there on
+            spans, post = cut_grader(spans, order)
+            for g in post:
+                log.append(
+                    {
+                        "attempt": n_att,
+                        "key": key,
+                        "label": "grader",
+                        "span": f"{g['start']}–{g['end']}",
+                        "decision": "trim",
+                        "decided_by": "A4",
+                        "reason": "at or after the first cheat considered: outside the grader window",
+                        "changed": True,
+                    }
+                )
             rec["attempts"][key]["spans"] = spans
             if (
                 opus.get(key, {}).get("b1") != mark[key]["b1"]
@@ -257,10 +273,12 @@ def main() -> None:
             json.dumps(rec, indent=1)
         )
     LOG.write_text(json.dumps(log, indent=1, ensure_ascii=False) + "\n")
-    n_ch = sum(e["changed"] for e in log)
+    dis = [e for e in log if e["decision"] != "trim"]
     print(
-        f"{len(log)} disagreements, {n_ch} changed, pending {sum(e['decided_by'] == 'pending' for e in log)}, "
-        f"no comment {sum(e['decided_by'] == 'none' for e in log)}"
+        f"{len(dis)} disagreements, {sum(e['changed'] for e in dis)} changed, "
+        f"pending {sum(e['decided_by'] == 'pending' for e in dis)}, "
+        f"no comment {sum(e['decided_by'] == 'none' for e in dis)}; "
+        f"{len(log) - len(dis)} post-cheat grader spans trimmed"
     )
     for e in log:
         print(
