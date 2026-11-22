@@ -1,0 +1,21 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_16:e2:a7",
+ "set": "gold",
+ "labeler": "adjudicated",
+ "status": "done",
+ "note": "",
+ "active_seconds": 644,
+ "read_marker": "r7.0072",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_16:e2:a7": {
+   "spans": [],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-11-12T04:41:12.988Z"
+}
