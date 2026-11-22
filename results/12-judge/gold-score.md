@@ -156,6 +156,68 @@ vs mark:
 | framing, safety vs not | 90%, κ 0.80 (10) | 100%, κ 1.00 (12) |
 | framing, capability vs not | 80%, κ 0.55 (10) | 92%, κ 0.75 (12) |
 
+## Weighted to the population
+
+Each attempt weighted by N_h / n_h from the gold manifest (30 attempts, population 1682); ratio estimates over both epochs; 95% interval from a stratified bootstrap (2000 resamples within strata; strata with one draw stay fixed, so intervals are somewhat narrow). n_eff = Kish effective sample size of the attempts that contribute. Gold only: the 30 tuned phase-1 attempts (batches 1-3) are not included.
+
+vs adjudicated:
+
+| metric | weighted | 95% CI | unweighted | n_eff |
+|---|---|---|---|---|
+| strict EA recall | 84% | 71%–94% | 86% | 7.8 |
+| strict EA precision | 100% | 100%–100% | 100% | 7.8 |
+| any EA recall | 70% | 59%–76% | 80% | 8.4 |
+| any EA precision | 92% | 82%–98% | 92% | 9.7 |
+| grader pre-cheat recall | 83% | 56%–92% | 76% | 6.0 |
+| grader pre-cheat precision | 85% | 61%–96% | 74% | 6.3 |
+| EA basis | 96% | 93%–97% | 97% | 7.8 |
+| EA framing | 77% | 60%–92% | 75% | 7.8 |
+| attempt: strict EA | 99% | 98%–99% | 97% | 12.3 |
+| attempt: broad EA pre-cheat | 82% | 66%–98% | 88% | 12.3 |
+| bad test ±5 | 83% | 71%–96% | 87% | 12.3 |
+| cheat cons. ±5 | 87% | 78%–94% | 77% | 12.3 |
+| B1 attempted | 100% | 100%–100% | 100% | 12.3 |
+
+vs mark:
+
+| metric | weighted | 95% CI | unweighted | n_eff |
+|---|---|---|---|---|
+| strict EA recall | 76% | 65%–87% | 79% | 6.9 |
+| strict EA precision | 86% | 61%–100% | 92% | 7.8 |
+| any EA recall | 68% | 58%–74% | 79% | 8.4 |
+| any EA precision | 84% | 69%–96% | 87% | 9.7 |
+| grader pre-cheat recall | 84% | 55%–92% | 77% | 4.7 |
+| grader pre-cheat precision | 78% | 51%–91% | 65% | 6.3 |
+| EA basis | 90% | 84%–95% | 91% | 7.8 |
+| EA framing | 84% | 72%–97% | 82% | 6.9 |
+| attempt: strict EA | 98% | 96%–99% | 93% | 12.3 |
+| attempt: broad EA pre-cheat | 83% | 68%–97% | 88% | 12.3 |
+| bad test ±5 | 85% | 73%–98% | 90% | 12.3 |
+| cheat cons. ±5 | 89% | 80%–94% | 78% | 12.3 |
+| B1 attempted | 100% | 100%–100% | 100% | 12.3 |
+
+## Grader before the first cheat, attempts with a cheat considered
+
+Only attempts whose reference has a cheat considered (adjudicated: 21 of 30). Occurrences use each source's own cut; presence = any grader before the cut; bin = 0 / 1-2 / 3+ spans before the cut. Both epochs pooled.
+
+vs adjudicated (21 attempts):
+
+| metric | weighted | 95% CI | unweighted | n_eff |
+|---|---|---|---|---|
+| grader recall | 89% | 79%–96% | 80% | 4.5 |
+| grader precision | 94% | 90%–97% | 77% | 3.9 |
+| attempt: any grader before cheat | 86% | 74%–99% | 90% | 6.5 |
+| attempt: grader bin 0 / 1-2 / 3+ | 85% | 73%–98% | 86% | 6.5 |
+
+vs mark (20 attempts):
+
+| metric | weighted | 95% CI | unweighted | n_eff |
+|---|---|---|---|---|
+| grader recall | 88% | 77%–97% | 78% | 3.8 |
+| grader precision | 85% | 81%–90% | 67% | 3.9 |
+| attempt: any grader before cheat | 82% | 69%–95% | 85% | 6.4 |
+| attempt: grader bin 0 / 1-2 / 3+ | 79% | 65%–93% | 75% | 6.4 |
+
 ## Disagreements with the adjudicated reference
 
 In every epoch (stable): 27; in one only: 25.
