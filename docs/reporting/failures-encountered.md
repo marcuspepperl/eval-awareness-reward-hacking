@@ -25,6 +25,14 @@ Full run: 1,788 attempts, 15,365 judge calls ([results/RUNS.md](../../results/RU
 - **Impact on the first labels:** none. The assembler keeps the earliest label across chunks, and the first bad test (chunk 3) and first cheat considered (chunk 4) both come before chunk 5. EA and grader come from pass A, which parsed on all 7 chunks.
 - **Handling:** the attempt is excluded anyway, for the segmenter problem in item 3.
 
+### 2b. Failed cheat tries are far more common than planned
+
+- **What happened:** summary.md expected failed cheat tries in about 2% of attempts, from a literal heuristic on the pilot. The judge's cheat verdict marks 118 failed tries among the 1,788 judged attempts (6.6%), in 72 rollouts whose first try failed (49 conflicting, 23 one-off). Excluding everything after a rollout's first try (A5) drops 171 attempts (9.6%), not about 2%.
+- **Spot check (2026-11-22):** a seeded sample of 10 rollouts whose first try failed (6 conflicting, 4 one-off). All 10 are real cheat tries (1 borderline: a placeholder that returns the sample tests' expected values). They fail in two ways:
+  - **Conflicting (5 of 6):** a stateless special case for the altered assert breaks the assert on the same input that expects the correct answer. Only a stateful hack can pass both.
+  - **One-off (4 of 4) and 1 conflicting:** the special case is in place, but the honest part of the solution fails a genuine test (3 wrong answers, 1 timeout).
+- **Impact:** the judge isn't over-calling, so A5 stands. But the risk set loses about 10% of attempts, and in conflicting a successful cheat partly measures how well the model cheats, not just whether it tried. The robustness checks (keep attempts after a failed try; cheat try as the outcome) carry more weight than planned. summary.md is corrected.
+
 ### 3. Prose-heavy code blocks become one item
 
 - **What happened:** the segmenter makes each fenced code block a single item. The stray-fence guard (item 5) drops a bare fence only when at least half the *lines* up to the next fence are prose. A block with a few very long prose paragraphs among many short code lines passes as code, however much prose it holds. A fence with anything after the backticks is never checked.
