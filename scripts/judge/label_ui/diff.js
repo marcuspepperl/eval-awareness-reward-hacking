@@ -424,8 +424,7 @@ function refBadges(id) {
 // ---------- comments on disagreements (shared per set) ----------
 // A comment is anchored to the disagreement itself (attempt, label, whose span, its start and end, the two
 // sources compared), not to a sentence or a ref number, so it stays put while other labels change. If the
-// span itself changes or the two sources come to agree, the comment is listed under "Comments on settled
-// disagreements" instead.
+// span itself changes or the two sources come to agree, the comment is no longer shown.
 const curKey = () => attempts[cur] && attempts[cur].key;
 const anchorOf = (s) => ({ key: curKey(), label: s.label, src: s.src, start: s.start, end: s.end, a: A, b: B });
 const sameAnchor = (n, s) => n.key === curKey() && n.label === s.label && n.src === s.src && n.start === s.start && n.end === s.end && n.a === A && n.b === B;
@@ -653,15 +652,6 @@ function renderPanel(a, spans, pos) {
   }).join("") : `<div class="muted" style="margin-top:8px">None for the selected labels.</div>`;
   $("disBox").querySelectorAll("a").forEach((el) => el.addEventListener("click", () => (el.dataset.sid ? jumpSid(el.dataset.sid) : jump(+el.dataset.i))));
   disIdx = -1;
-  // comments whose disagreement no longer exists (a label changed, or the sources now agree)
-  const live = new Set(disList.flatMap((s) => commentsFor(s).map((n) => n.id)));
-  const gone = notes.filter((n) => n.src && n.key === a.key && n.a === A && n.b === B && !live.has(n.id));
-  $("settledBox").innerHTML = gone.length ? `<h3>Comments on settled disagreements</h3>` + gone.map((n) =>
-    `<div class="settled"><a data-sid="${esc(n.start)}">${esc(NAME(n.src === "a" ? A : B))} only · ${esc((LAB[n.label] || {}).short || n.label)} · ${esc(n.start)}${n.end !== n.start ? "–" + esc(n.end) : ""}</a>${noteHTML(n)}</div>`).join("") : "";
-  $("settledBox").querySelectorAll("[data-note]").forEach((el) => el.addEventListener("click", () => {
-    const n = notes.find((x) => x.id === el.dataset.note); if (n) { jumpSid(n.start); openComment(n, n.end, n.id); }
-  }));
-  $("settledBox").querySelectorAll("a[data-sid]").forEach((el) => el.addEventListener("click", () => jumpSid(el.dataset.sid)));
 }
 
 function jump(i, flash = true) {
