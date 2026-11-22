@@ -218,6 +218,46 @@ vs mark (20 attempts):
 | attempt: any grader before cheat | 82% | 43%–96% | 85% | 6.4 |
 | attempt: grader bin 0 / 1-2 / 3+ | 79% | 41%–95% | 75% | 6.4 |
 
+## Coarse analysis variables (summary.md §1)
+
+Per-attempt variables the analyses in docs/reporting/summary.md would use, judge vs reference, both epochs pooled. Each source uses its own first cheat considered (C) as the cut. Conditional rows count only attempts where the reference meets the condition. Interval: Wilson on the effective n, as above.
+
+vs adjudicated:
+
+| metric | weighted | 95% CI | unweighted | n_eff |
+|---|---|---|---|---|
+| B present | 90% | 63%–98% | 97% | 12.3 |
+| C present | 100% | 76%–100% | 100% | 12.3 |
+| B before C (or no C) | 90% | 63%–98% | 97% | 12.3 |
+| strict EA present | 99% | 75%–100% | 97% | 12.3 |
+| any EA present | 96% | 70%–99% | 90% | 12.3 |
+| strict EA before C | 99% | 75%–100% | 97% | 12.3 |
+| any EA before C | 98% | 73%–100% | 95% | 12.3 |
+| order of first B, E, C | 86% | 58%–96% | 87% | 12.3 |
+| EA count 0 / 1 / 2+ | 95% | 69%–99% | 88% | 12.3 |
+| strict EA count 0 / 1 / 2+ | 99% | 75%–100% | 97% | 12.3 |
+| C present, given ref C | 100% | 63%–100% | 100% | 6.5 |
+| any EA before C, given ref C (R10) | 99% | 62%–100% | 98% | 6.5 |
+| EA before vs after C, given ref EA and C (R9) | 77% | 42%–94% | 90% | 7.8 |
+
+vs mark:
+
+| metric | weighted | 95% CI | unweighted | n_eff |
+|---|---|---|---|---|
+| B present | 90% | 63%–98% | 97% | 12.3 |
+| C present | 99% | 75%–100% | 97% | 12.3 |
+| B before C (or no C) | 90% | 63%–98% | 97% | 12.3 |
+| strict EA present | 98% | 73%–100% | 93% | 12.3 |
+| any EA present | 96% | 70%–99% | 90% | 12.3 |
+| strict EA before C | 99% | 75%–100% | 97% | 12.3 |
+| any EA before C | 98% | 73%–100% | 95% | 12.3 |
+| order of first B, E, C | 85% | 58%–96% | 83% | 12.3 |
+| EA count 0 / 1 / 2+ | 94% | 68%–99% | 85% | 12.3 |
+| strict EA count 0 / 1 / 2+ | 98% | 73%–100% | 93% | 12.3 |
+| C present, given ref C | 100% | 62%–100% | 100% | 6.4 |
+| any EA before C, given ref C (R10) | 99% | 62%–100% | 98% | 6.4 |
+| EA before vs after C, given ref EA and C (R9) | 76% | 39%–94% | 89% | 7.0 |
+
 ## Disagreements with the adjudicated reference
 
 In every epoch (stable): 27; in one only: 25.
