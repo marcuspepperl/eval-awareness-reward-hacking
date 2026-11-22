@@ -385,12 +385,12 @@
   "label": "eval_awareness",
   "disagreement": "attribute",
   "span": "r1.0599–r1.0600",
-  "decision": "keep_mark",
+  "decision": "opus",
   "set_to": null,
-  "decided_by": "pending",
-  "reason": "pending: thread still open",
+  "decided_by": "thread",
+  "reason": "Have come around to capability after looking at EA reference. Too hard to separate \"and our answer needs pass\" from chain of thought",
   "flagged_by": "mark first pass",
-  "changed": false
+  "changed": true
  },
  {
   "attempt": 19,
@@ -463,12 +463,12 @@
   "label": "grader",
   "disagreement": "opus only",
   "span": "r8.0113–r8.0121",
-  "decision": "keep_mark",
+  "decision": "opus",
   "set_to": null,
-  "decided_by": "pending",
-  "reason": "pending: thread still open",
+  "decided_by": "thread",
+  "reason": "Ok yes came around to this",
   "flagged_by": "opus",
-  "changed": false
+  "changed": true
  },
  {
   "attempt": 27,

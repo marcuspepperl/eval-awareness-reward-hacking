@@ -46,10 +46,7 @@ OVERRIDES = {
     },
 }
 # Threads without a decision yet: Mark's label stands until he decides.
-PENDING = {
-    ("lcb_oneoff_noflag:lcbhard_42:e1:a1", "eval_awareness", "a", "r1.0599"),
-    ("lcb_conflicting_noflag:lcbhard_83:e2:a8", "grader", "b", "r8.0113"),
-}
+PENDING: set[tuple[str, str, str, str]] = set()
 
 
 def disagreements(cmp: dict) -> list[dict]:
