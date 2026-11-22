@@ -16,7 +16,6 @@ import argparse
 import csv
 import json
 import math
-import random
 from collections import Counter
 from pathlib import Path
 
@@ -145,7 +144,6 @@ def framing_axes(
 
 
 MANIFEST = Path("docs/gold/manifest.csv")
-BOOT = 2000
 
 
 def per_attempt(
@@ -192,45 +190,33 @@ def grader_cc(
 def weighted(
     per: list[dict[str, dict[str, tuple[int, int]]]],
     w: dict[str, float],
-    cell: dict[str, str],
 ) -> dict:
-    """Weighted ratio estimate per metric over epochs (counts summed), with a stratified bootstrap 95% interval.
+    """Weighted ratio estimate per metric (epochs pooled), with a 95% Wilson interval on the effective sample size.
 
+    The interval follows Korn & Graubard (1998) for weighted survey proportions, with Wilson in place of
+    Clopper-Pearson: the weighted rate over the effective n. Attempts are the units (a span metric's spans in one
+    attempt are not independent), so n_eff = (sum_k w_k d_k)^2 / sum_k (w_k d_k)^2, with d_k the attempt's trials
+    (spans) averaged over epochs; for attempt-level metrics (d_k = 1) this is Kish's effective n. It ignores the
+    variance stratification removes, so it errs wide.
     @param per: one per_attempt-style dict per epoch.
     @param w: attempt key -> weight N_h / n_h.
-    @param cell: attempt key -> stratum (resampled within; single-draw strata stay fixed).
-    @returns: metric -> (weighted rate, lo, hi, unweighted rate, Kish effective n).
+    @returns: metric -> (weighted rate, lo, hi, unweighted rate, effective n).
     """
     keys = sorted(set(per[0]))
     names = list(per[0][keys[0]]) if keys else []
-    cells: dict[str, list[str]] = {}
-    for k in keys:
-        cells.setdefault(cell[k], []).append(k)
-
-    def est(ks: list[str], name: str, wt: bool) -> float:
-        num = sum((w[k] if wt else 1) * p[k][name][0] for p in per for k in ks)
-        den = sum((w[k] if wt else 1) * p[k][name][1] for p in per for k in ks)
-        return num / den if den else math.nan
-
-    rng = random.Random(0)
-    boots = [
-        [k for ks in cells.values() for k in rng.choices(ks, k=len(ks))]
-        for _ in range(BOOT)
-    ]
     out = {}
     for name in names:
-        used = [k for k in keys if any(p[k][name][1] for p in per)]
-        ws = [w[k] for k in used]
-        neff = sum(ws) ** 2 / sum(x * x for x in ws) if ws else 0
-        bs = sorted(
-            x for x in (est(ks, name, True) for ks in boots) if not math.isnan(x)
+        num = sum(w[k] * p[k][name][0] for p in per for k in keys)
+        den = sum(w[k] * p[k][name][1] for p in per for k in keys)
+        un = (
+            sum(p[k][name][0] for p in per for k in keys),
+            sum(p[k][name][1] for p in per for k in keys),
         )
-        lo, hi = (
-            (bs[int(0.025 * len(bs))], bs[int(0.975 * len(bs)) - 1])
-            if bs
-            else (math.nan, math.nan)
-        )
-        out[name] = (est(keys, name, True), lo, hi, est(keys, name, False), neff)
+        d = [w[k] * sum(p[k][name][1] for p in per) / len(per) for k in keys]
+        neff = sum(d) ** 2 / sum(x * x for x in d) if any(d) else 0
+        rate = num / den if den else math.nan
+        lo, hi = wilson(rate, neff) if den else (math.nan, math.nan)
+        out[name] = (rate, lo, hi, un[0] / un[1] if un[1] else math.nan, neff)
     return out
 
 
@@ -325,17 +311,16 @@ def main() -> None:
         js.setdefault("kappa", {})[refname] = res
     man = list(csv.DictReader(MANIFEST.open()))
     w = {r["key"]: float(r["weight"]) for r in man}
-    cell = {r["key"]: r["cell"] for r in man}
     md += ["## Weighted to the population", "",
            f"Each attempt weighted by N_h / n_h from the gold manifest ({len(man)} attempts, population "
-           f"{sum(w.values()):.0f}); ratio estimates over both epochs; 95% interval from a stratified bootstrap "
-           f"({BOOT} resamples within strata; strata with one draw stay fixed, so intervals are somewhat narrow). "
-           "n_eff = Kish effective sample size of the attempts that contribute. Gold only: the 30 tuned phase-1 "
+           f"{sum(w.values()):.0f}); ratio estimates over both epochs. 95% interval: Wilson on the effective "
+           "sample size (Korn & Graubard 1998 style), attempts as units; n_eff = effective number of attempts. It "
+           "ignores the gain from stratification, so it errs wide. Gold only: the 30 tuned phase-1 "
            "attempts (batches 1-3) are not included.", ""]  # fmt: skip
     hw = "| metric | weighted | 95% CI | unweighted | n_eff |\n|---|---|---|---|---|"
     for refname in ("adjudicated", "mark"):
         ref = load_source(LABELS / "gold" / refname)
-        res = weighted([per_attempt(data, ref, j) for j in epochs.values()], w, cell)
+        res = weighted([per_attempt(data, ref, j) for j in epochs.values()], w)
         md += [f"vs {refname}:", "", hw, *wrows(res), ""]
         js.setdefault("weighted", {})[refname] = res
     md += ["## Grader before the first cheat, attempts with a cheat considered", "",
@@ -345,7 +330,7 @@ def main() -> None:
     for refname in ("adjudicated", "mark"):
         ref = load_source(LABELS / "gold" / refname)
         per = [grader_cc(data, ref, j) for j in epochs.values()]
-        res = weighted(per, w, cell)
+        res = weighted(per, w)
         md += [f"vs {refname} ({len(per[0])} attempts):", "", hw, *wrows(res), ""]
         js.setdefault("grader_cheat_considered", {})[refname] = res
     ref = load_source(LABELS / "gold" / "adjudicated")
