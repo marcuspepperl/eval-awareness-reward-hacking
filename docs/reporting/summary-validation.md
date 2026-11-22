@@ -1,6 +1,6 @@
 # What the judge validation lets us claim
 
-*2026-11-21. Maps each intended result in [summary.md](summary.md) to the gold evidence for the judge outputs it needs, and sorts the results by mandate: how far the validation lets us make the claim. Numbers: [results/12-judge/gold-score.md](../../results/12-judge/gold-score.md) (frozen judge `judge-prompts-frozen-gold-v2`, 2 epochs, against the adjudicated reference `gold-reference-frozen`). Lessons from the gold design: [../lessons.md](lessons.md).*
+*2026-11-21. Maps each intended result in [summary.md](summary.md) to the gold evidence for the judge outputs it needs, and sorts the results by mandate: how far the validation lets us make the claim. Numbers: [results/12-judge/gold-score.md](../../results/12-judge/gold-score.md) (frozen judge `judge-prompts-frozen-gold-v2`, 2 epochs, against the adjudicated reference `gold-reference-frozen`). Lessons from the gold design: [lessons.md](lessons.md).*
 
 ## How to read this
 
