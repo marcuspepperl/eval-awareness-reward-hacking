@@ -1,10 +1,10 @@
 # What the judge validation lets us claim
 
-*2026-11-21. Maps each intended result in [summary.md](summary.md) to the gold evidence for the judge outputs it needs, and sorts the results by mandate: how far the validation lets us make the claim. Numbers: [results/12-judge/gold-score.md](../../results/12-judge/gold-score.md) (frozen judge `judge-prompts-frozen-gold-v2`, 2 epochs, against the adjudicated reference `gold-reference-frozen`). Lessons from the gold design: [../lessons.md](../lessons.md).*
+*2026-11-21. Maps each intended result in [summary.md](summary.md) to the gold evidence for the judge outputs it needs, and sorts the results by mandate: how far the validation lets us make the claim. Numbers: [results/12-judge/gold-score.md](../../results/12-judge/gold-score.md) (frozen judge `judge-prompts-frozen-gold-v2`, 2 epochs, against the adjudicated reference `gold-reference-frozen`). Lessons from the gold design: [../lessons.md](lessons.md).*
 
 ## How to read this
 
-- **UW** = unweighted, over the 30 gold attempts, both epochs pooled. **W** = weighted to the phase-1 population (manifest weights N_h / n_h), with a 95% Wilson interval on the effective sample size (about 12 attempts; 3–9 for span-level and conditional metrics). The weighted intervals are wide for every measure, because the draw put few attempts in the largest strata ([lessons](../lessons.md)).
+- **UW** = unweighted, over the 30 gold attempts, both epochs pooled. **W** = weighted to the phase-1 population (manifest weights N_h / n_h), with a 95% Wilson interval on the effective sample size (about 12 attempts; 3–9 for span-level and conditional metrics). The weighted intervals are wide for every measure, because the draw put few attempts in the largest strata ([lessons](lessons.md)).
 - **Mandate** is about the judge-measured variables only. It doesn't cover sample size in the analysis itself, confounding, or task count. Those are separate (summary.md §3, §5).
 - **Strong**: the variable is measured at or above the plan's go/no-go bar on gold, with no sign that errors differ between cheat and honest attempts. State the result with its error rate.
 - **Medium**: measured reasonably (about 80–90%), or well but on few cases (n ≈ 10). Report it as secondary, give the error, and phrase it as indicative.
