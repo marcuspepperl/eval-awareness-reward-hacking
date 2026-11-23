@@ -181,7 +181,7 @@ export function lines({ series, x, y, dots = false, height = 260, labelWidth = 1
     series.map((s) =>
       s.band
         ? h("polygon", {
-            points: [...s.band.map((b) => `${sx(b[0])},${sy(b[2])}`), ...s.band.toReversed().map((b) => `${sx(b[0])},${sy(b[1])}`)].join(" "),
+            points: [...s.band.map((b) => `${sx(b[0])},${sy(b[2])}`), ...s.band.slice().reverse().map((b) => `${sx(b[0])},${sy(b[1])}`)].join(" "),
             fill: s.color,
             "fill-opacity": 0.12,
           })
