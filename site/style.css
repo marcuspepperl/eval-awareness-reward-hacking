@@ -129,108 +129,126 @@ d-article > h2:first-of-type {
   }
 }
 
-/* ---------- Contents: left margin on wide screens, floating button otherwise ---------- */
-nav.toc {
-  position: fixed;
-  z-index: 20;
-  font: 13px/1.4 var(--sans);
+/* ---------- Contents: inline in the article grid beside section 1; floating button after it ---------- */
+d-contents {
+  display: none;
 }
-nav.toc ol {
+d-contents h3,
+.toc-float-menu h3 {
+  font: 600 14px var(--sans);
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+d-contents ol,
+.toc-float-menu ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-nav.toc a {
-  display: block;
-  padding: 3px 0 3px 12px;
-  border-left: 2px solid transparent;
-  color: var(--muted);
+d-contents li,
+.toc-float-menu li {
+  margin: 0;
+}
+d-contents a,
+.toc-float-menu a {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0;
+  font: 500 14px/1.35 var(--sans);
+  color: var(--ink-2);
   text-decoration: none;
+  border-bottom: none;
 }
-nav.toc a:hover {
+d-contents a:hover,
+.toc-float-menu a:hover {
   color: var(--ink);
 }
-nav.toc a.active {
+d-contents a.active,
+.toc-float-menu a.active {
   color: var(--ink);
-  font-weight: 600;
-  border-left-color: var(--accent);
+  font-weight: 650;
 }
-.toc-btn {
+.toc-num {
+  flex: 0 0 26px;
+  color: var(--faint);
+  font-weight: 500;
+}
+@media (min-width: 1000px) {
+  d-contents {
+    display: block;
+    grid-column: 1 / 4 !important;
+    align-self: start;
+    justify-self: end;
+    width: 250px;
+    padding: 4px 26px 4px 16px;
+    margin-top: 2.2rem;
+    border-right: 1px solid var(--rule);
+    box-sizing: border-box;
+  }
+}
+h2 .secnum {
+  color: var(--faint);
+  font-weight: 400;
+  margin-right: 0.45em;
+}
+.toc-float {
+  position: fixed;
+  z-index: 20;
+  top: 14px;
+  left: 14px;
+  display: none;
+  font-family: var(--sans);
+}
+.toc-float.shown {
+  display: block;
+}
+.toc-float-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font: 500 13px var(--sans);
   color: var(--ink);
   background: #fff;
   border: 1px solid var(--rule);
   border-radius: 8px;
   padding: 6px 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
   cursor: pointer;
+  max-width: calc(100vw - 28px);
 }
-.toc-btn::before {
-  content: "≡";
-  margin-right: 8px;
+.toc-current {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-@media (min-width: 1180px) {
-  nav.toc {
-    top: var(--toc-top, 24px);
-    left: max(16px, calc(50% - 352px - 230px));
-    width: 196px;
-  }
-  .toc-btn {
-    display: none;
-  }
-  /* beside a wide figure the list would overlap it: collapse to the button until the figure passes */
-  nav.toc.compact {
-    top: 16px;
-    left: 16px;
-  }
-  nav.toc.compact .toc-btn {
-    display: inline-block;
-  }
-  nav.toc.compact ol {
-    display: none;
-  }
-  nav.toc.compact.open ol {
-    display: block;
-    margin-top: 6px;
-    background: #fff;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    padding: 8px 12px 8px 0;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
-  }
-  nav.toc:not(.compact)::before {
-    content: "Contents";
-    display: block;
-    font-weight: 600;
-    color: var(--ink);
-    padding: 0 0 6px 14px;
-  }
+.toc-float-menu {
+  display: none;
+  margin-top: 6px;
+  width: 280px;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
 }
-@media (max-width: 1179px) {
-  nav.toc {
-    top: 12px;
-    left: 12px;
-  }
-  nav.toc ol {
-    display: none;
-    margin-top: 6px;
-    background: #fff;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    padding: 8px 12px 8px 0;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
-    max-width: min(320px, calc(100vw - 24px));
-  }
-  nav.toc.open ol {
+.toc-float.open .toc-float-menu {
+  display: block;
+}
+@media (max-width: 999px) {
+  /* no inline block on narrow screens: keep a slot for the button above the site bar */
+  .toc-float {
     display: block;
   }
   .sitebar {
-    padding-left: 150px;
+    padding-top: 60px;
   }
 }
 @media (max-width: 600px) {
   .sitebar {
-    padding: 56px 16px 0;
+    padding: 60px 16px 0;
     flex-direction: column;
     gap: 4px;
   }

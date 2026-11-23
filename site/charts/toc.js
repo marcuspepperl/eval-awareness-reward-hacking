@@ -1,44 +1,76 @@
-// Contents nav shared by both pages: built from the article's h2[id]s. On wide screens it sits in the left
-// margin beside the summary and follows the reader; on narrow screens it is a floating button with a dropdown.
-// The current section is highlighted (and named on the button) as you scroll.
+// Contents for both pages, built from the article's h2[id]s ("1 Summary" -> number + title).
+// Wide screens: a static block in the left column of the article grid, beside the first section (d-contents).
+// Once it scrolls out of view (or on narrow screens, where it is hidden), a floating button names the
+// current section and opens the same list.
 
-const nav = document.querySelector("nav.toc");
-const heads = [...document.querySelectorAll("d-article h2[id]")];
-const list = nav.querySelector(".toc-list");
-const current = nav.querySelector(".toc-current");
-const btn = nav.querySelector(".toc-btn");
-const anchor = document.querySelector(nav.dataset.anchor ?? "d-article");
+const article = document.querySelector("d-article");
+const heads = [...article.querySelectorAll("h2[id]")];
+const split = (hd) => {
+  const m = hd.textContent.trim().match(/^(\S+)\s+(.*)$/);
+  return m && /^[\dA-Z.]+$/.test(m[1]) ? { num: m[1], title: m[2] } : { num: "", title: hd.textContent.trim() };
+};
+const items = heads.map((hd) => ({ hd, ...split(hd) }));
 
-const links = heads.map((hd) => {
-  const a = document.createElement("a");
-  a.href = `#${hd.id}`;
-  a.textContent = hd.textContent;
-  a.addEventListener("click", () => nav.classList.remove("open"));
-  const li = document.createElement("li");
-  li.append(a);
-  list.append(li);
-  return a;
-});
+// Section numbers in grey, as a separate span (headings keep their text for anchors and search).
+for (const { hd, num, title } of items) {
+  if (!num) continue;
+  hd.innerHTML = `<span class="secnum">${num}</span>${title}`;
+}
 
-btn.addEventListener("click", () => nav.classList.toggle("open"));
-document.addEventListener("click", (e) => !nav.contains(e.target) && nav.classList.remove("open"));
+/** An <ol> of section links; `onPick` runs after a click (closes the dropdown). */
+function list(onPick) {
+  const ol = document.createElement("ol");
+  for (const { hd, num, title } of items) {
+    const a = document.createElement("a");
+    a.href = `#${hd.id}`;
+    a.innerHTML = `<span class="toc-num">${num}</span><span>${title}</span>`;
+    if (onPick) a.addEventListener("click", onPick);
+    const li = document.createElement("li");
+    li.append(a);
+    ol.append(li);
+  }
+  return ol;
+}
 
-/** Highlight the last heading above the top third of the viewport; keep the wide nav level with the article top. */
+// Inline block: before the first h2, spanning the rows up to the first figure wider than the text column.
+const inline = document.createElement("d-contents");
+inline.innerHTML = "<nav><h3>Contents</h3></nav>";
+inline.firstChild.append(list());
+heads[0].before(inline);
+let span = 0;
+for (let el = inline.nextElementSibling; el && span < 30; el = el.nextElementSibling, span++) {
+  if ([...el.classList].some((c) => /^l-(page|screen|gutter|middle)/.test(c))) break;
+}
+inline.style.gridRowEnd = `span ${Math.max(span, 1)}`;
+
+// Floating button + dropdown.
+const float = document.createElement("div");
+float.className = "toc-float";
+float.innerHTML = '<button type="button" class="toc-float-btn"><span class="toc-icon">☰</span><span class="toc-current">Contents</span></button>';
+const menu = document.createElement("div");
+menu.className = "toc-float-menu";
+menu.innerHTML = "<h3>Contents</h3>";
+menu.append(list(() => float.classList.remove("open")));
+float.append(menu);
+document.body.append(float);
+float.querySelector("button").addEventListener("click", () => float.classList.toggle("open"));
+document.addEventListener("click", (e) => !float.contains(e.target) && float.classList.remove("open"));
+
+const current = float.querySelector(".toc-current");
+const links = [...inline.querySelectorAll("a"), ...menu.querySelectorAll("a")];
+
+/** Show the button once the inline block is out of view; mark the section under the top third. */
 function update() {
+  const r = inline.getBoundingClientRect();
+  const visible = r.height > 0 && r.bottom > 0;
+  float.classList.toggle("shown", !visible);
+  if (visible) float.classList.remove("open");
   let i = -1;
   heads.forEach((hd, j) => hd.getBoundingClientRect().top < innerHeight / 3 && (i = j));
-  links.forEach((a, j) => a.classList.toggle("active", j === i));
-  current.textContent = i >= 0 ? heads[i].textContent.replace(/^(\d+)\s+/, "§ $1 ") : "Contents";
-  nav.style.setProperty("--toc-top", `${Math.max(24, anchor.getBoundingClientRect().top + 8)}px`);
-  // collapse to the button while a figure wider than the text column passes beside the list
-  if (!nav.classList.contains("compact")) full = nav.getBoundingClientRect();
-  const hit = [...document.querySelectorAll("d-article figure")].some((f) => {
-    const r = f.getBoundingClientRect();
-    return r.left < full.right && r.top < full.bottom && r.bottom > full.top;
-  });
-  nav.classList.toggle("compact", hit);
+  const id = i >= 0 ? heads[i].id : null;
+  for (const a of links) a.classList.toggle("active", a.hash === `#${id}`);
+  current.textContent = i >= 0 ? `${items[i].num ? `§ ${items[i].num} ` : ""}${items[i].title}` : "Contents";
 }
-let full = nav.getBoundingClientRect();
 addEventListener("scroll", update, { passive: true });
 addEventListener("resize", update);
 update();
