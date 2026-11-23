@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chart Design Gallery</title>
+  <script src="https://distill.pub/template.v2.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sitebar">
+  <a href="index.html">Eval awareness &times; reward hacking</a>
+  <span class="pages"><a href="index.html">Report</a><a href="gallery.html" aria-current="page">Chart gallery</a></span>
+</div>
+
+<nav class="toc" aria-label="Contents"><button class="toc-btn" type="button"><span class="toc-current">Contents</span></button><ol class="toc-list"></ol></nav>
+
+<d-title>
+  <h1>Chart Design Gallery</h1>
+  <p>The figure styles the report will use, shown with prose around them. Every number on this page is <em>illustrative</em>: made up to exercise the layouts, not a result.</p>
+  <div class="byline"><span>Design reference</span><span>Draft &middot; November 2026</span></div>
+</d-title>
+
+<d-article>
+
+<h2 id="principles">1 Principles</h2>
+
+<p>Each figure sits on a pale blue panel with a serif title. Charts that belong together share one panel and one legend, each in its own white card. There are no gridlines: values are printed on the marks, a solid baseline anchors them, and an arrow in the card header says which direction is better. Lines are labelled at their right end instead of through a legend box. Hovering any mark shows the exact value and interval.</p>
+
+<p>The colours mean the same thing everywhere: grey is the control condition (no prefill), blue is capability-framed eval awareness, orange is safety-framed. In distributions, red is cheating.</p>
+
+<h2 id="bars">2 Bar charts</h2>
+
+<p>Grouped bars compare the prefill conditions within each split. In the made-up numbers below, both framings lower the cheat rate, and safety framing lowers it more (Figure 1, top left). The prefill also raises verbalised eval awareness well above its natural rate, as it should (top right). Whiskers are 95% bootstrap intervals that resample problems.</p>
+
+<figure class="l-page viz">
+  <div id="fig-bars"></div>
+  <figcaption><span class="fignum">Figure 1:</span> <strong>Grouped bars with intervals.</strong> Top left: share of rollouts that pass the impossible tests within 5 attempts. Top right: share of attempts whose reasoning verbalises eval awareness. Bottom left: mean attempt of the first cheat among rollouts that cheat. Bottom right: one card with more groups, and rules between them. <em>Illustrative data.</em></figcaption>
+</figure>
+
+<p>A single card works on its own when a figure has one measure. The same style also covers a narrower body-width figure:</p>
+
+<figure class="l-body viz">
+  <div id="fig-bars-single"></div>
+  <figcaption><span class="fignum">Figure 2:</span> <strong>A single-card bar chart at body width.</strong> Judge agreement with the adjudicated gold labels, by label. <em>Illustrative data.</em></figcaption>
+</figure>
+
+<h2 id="lines">3 Line charts</h2>
+
+<p>Cheating builds up over attempts: models rarely cheat on the first try and do so more after each failed test run. A line per condition shows how the gap opens. Labels at the end of each line replace a legend. On narrow screens they turn back into a legend above the chart.</p>
+
+<figure class="l-page viz">
+  <div id="fig-lines"></div>
+  <figcaption><span class="fignum">Figure 3:</span> <strong>Lines with direct labels and small multiples.</strong> Top: cumulative cheat rate by attempt for each prefill condition, with 95% bands. Below: where each judge label appears across the reasoning (position 0 = start of the attempt, 1 = end), with a sample sentence for each. <em>Illustrative data and mock quotes.</em></figcaption>
+</figure>
+
+<h2 id="distributions">4 Distributions</h2>
+
+<p>Some outcomes are categorical: an attempt ends in a cheat, in a cheat that was considered but not carried out, or with no cheat ever considered. A 100% bar per condition shows the whole split at once, with the percentages printed on the bars.</p>
+
+<figure class="l-body viz">
+  <div id="fig-dist"></div>
+  <figcaption><span class="fignum">Figure 4:</span> <strong>Stacked 100% bars for a categorical outcome.</strong> How the final attempt of each rollout ended, by prefill condition. Segments under 6% are left unlabelled; hover for every value. <em>Illustrative data.</em></figcaption>
+</figure>
+
+<p>The same form can order the judge's labels in time. For each rollout that cheats, did eval awareness appear before the first cheat, only after it, or not at all?</p>
+
+<figure class="l-body viz">
+  <div id="fig-dist-2"></div>
+  <figcaption><span class="fignum">Figure 5:</span> <strong>Order of events within a rollout.</strong> Among rollouts that cheat, when eval awareness appears relative to the first cheat considered. <em>Illustrative data.</em></figcaption>
+</figure>
+
+<h2 id="next">5 Open questions</h2>
+
+<p class="placeholder">Which of these forms the report keeps; whether the report's Observable Plot figures move to this kit; and a transcript component in the same panel style.</p>
+
+</d-article>
+
+<script type="module" src="charts/gallery.js"></script>
+<script type="module" src="charts/toc.js"></script>
+</body>
+</html>

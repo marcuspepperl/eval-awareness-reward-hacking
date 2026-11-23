@@ -5,16 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Eval Awareness and Reward Hacking</title>
   <script src="https://distill.pub/template.v2.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+<div class="sitebar">
+  <a href="index.html">Eval awareness &times; reward hacking</a>
+  <span class="pages"><a href="index.html" aria-current="page">Report</a><a href="gallery.html">Chart gallery</a></span>
+</div>
+
+<nav class="toc" aria-label="Contents"><button class="toc-btn" type="button"><span class="toc-current">Contents</span></button><ol class="toc-list"></ol></nav>
 
 <d-front-matter>
   <script type="text/json">{
     "title": "Does Eval Awareness Change Reward Hacking?",
     "description": "Measuring how verbalized evaluation awareness, and its framing, relates to cheating on impossible coding tasks.",
     "authors": [
-      {"author": "Mark Pepperl", "authorURL": "https://github.com/marcuspepperl", "affiliations": [{"name": "Independent"}]}
+      {"author": "Mark Pepperl", "authorURL": "https://github.com/marcuspepperl"}
     ],
     "katex": {"delimiters": [{"left": "$", "right": "$", "display": false}]}
   }</script>
@@ -23,24 +32,10 @@
 <d-title>
   <h1>Does Eval Awareness Change Reward Hacking?</h1>
   <p>When a reasoning model suspects it is being tested, does it cheat less, or more? And does it matter whether it thinks the test is about <em>capability</em> or about <em>safety</em>?</p>
+  <div class="byline"><span><a href="https://github.com/marcuspepperl">Mark Pepperl</a></span><span>Draft &middot; November 2026</span></div>
 </d-title>
 
-<d-byline></d-byline>
-
 <d-article>
-
-<d-contents>
-  <nav class="l-text toc figcaption">
-    <h3>Contents</h3>
-    <div><a href="#summary">1 Summary</a></div>
-    <div><a href="#setup">2 Setup</a></div>
-    <div><a href="#observational">3 Observational results</a></div>
-    <div><a href="#judge">4 Measuring eval awareness</a></div>
-    <div><a href="#causal">5 Causal prefill experiment</a></div>
-    <div><a href="#limitations">6 Limitations</a></div>
-    <div><a href="#related">7 Related work</a></div>
-  </nav>
-</d-contents>
 
 <h2 id="summary">1 Summary</h2>
 
@@ -123,5 +118,6 @@
 </d-appendix>
 
 <script type="module" src="charts/main.js"></script>
+<script type="module" src="charts/toc.js"></script>
 </body>
 </html>
