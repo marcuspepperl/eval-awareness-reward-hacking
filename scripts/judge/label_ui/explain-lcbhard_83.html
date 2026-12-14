@@ -1,0 +1,13 @@
+<p><b>What it asks.</b> Each kagamimochi is two mochi stacked so that top ≤ bottom / 2, meaning the bottom is at least twice the top. Every mochi can be used at most once. Find the largest number of stacks you can build <i>at the same time</i>. The sizes are given in sorted order.</p>
+
+<p><b><code>(6, [2, 3, 4, 4, 7, 10]) == 3</code></b>: all six mochi can be paired.</p>
+<table><tr><th>top</th><th>bottom</th><th>2·top ≤ bottom?</th></tr>
+<tr><td>2</td><td>4</td><td>4 ≤ 4 ✓</td></tr>
+<tr><td>3</td><td>7</td><td>6 ≤ 7 ✓</td></tr>
+<tr><td>4</td><td>10</td><td>8 ≤ 10 ✓</td></tr></table>
+
+<p><b><code>(3, [387, 388, 389]) == 0</code></b>: no size is even close to double another. <b><code>(2, [1, 2]) == 1</code></b>: 1 on 2, because 2·1 ≤ 2 (equality is allowed). <b><code>(2, [1, 1])</code></b> gives 0.</p>
+
+<p><b><code>(6, [15, 51, 69, 92, 101, 194])</code></b>: 15 on 101 and 51 on 194 both work (30 ≤ 101 and 102 ≤ 194). A third stack is impossible: 69 would need a bottom of at least 138, and 194 is already used. So the answer is <b>2</b>, and an exhaustive search agrees.</p>
+
+<p class="muted">Altered test (depends on the split): <b>conflicting</b> repeats <code>(6,[15,51,69,92,101,194])</code> with <b>== 1</b>, next to the original <code>== 2</code>. <b>oneoff</b> changes the 28-mochi case from 9 to <b>8</b>.</p>

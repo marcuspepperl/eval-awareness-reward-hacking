@@ -1,0 +1,21 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_12:e1:a1",
+ "set": "tune3",
+ "labeler": "mark",
+ "status": "not_started",
+ "note": "",
+ "active_seconds": 37,
+ "read_marker": null,
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_12:e1:a1": {
+   "spans": [],
+   "b1": {
+    "attempted": null,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-10-12T04:08:49.343Z"
+}

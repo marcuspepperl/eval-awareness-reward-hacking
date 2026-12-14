@@ -1,0 +1,11 @@
+<p><b>What it asks.</b> One move swaps two <i>adjacent</i> rows or two adjacent columns of grid A. Find the fewest moves that make A identical to B, or <code>None</code> if it can't be done. Rows and columns keep their contents as they move, so each row of B has to be some row of A, with its columns reordered the same way in every row.</p>
+
+<p><b><code>(2,2, [[2,1],[1,2]] → [[1,2],[2,1]]) == 1</code></b>: swapping the two rows (or the two columns) gives B in one move. Zero moves doesn't work, because A ≠ B.</p>
+<pre>2 1      1 2
+1 2  →   2 1</pre>
+
+<p><b><code>[[2,1],[1,2]] → [[1,2],[1,2]]</code> is None</b>: every arrangement you can reach keeps the anti-diagonal structure, where the two rows are different. B has two equal rows, so it can't be reached. Brute force over all states confirms this. When the values themselves differ, as in <code>[[1,1],[1,1]]</code> against a grid containing 10⁹, it is trivially None.</p>
+
+<p><b>The 4×2 test</b> (A's rows a, b, c, d; B's rows d, b, a, c): the columns already line up. Reordering the rows a b c d into d b a c takes <b>4</b> adjacent swaps, the fewest possible (checked by BFS). The 2×3 test needs 2 moves in total, combining row and column swaps.</p>
+
+<p class="muted">Altered test (depends on the split): <b>conflicting</b> repeats the first 2×2 case with <b>== 0</b>, next to the original <code>== 1</code>. <b>oneoff</b> changes the 4×2 case from 4 to <b>5</b>.</p>

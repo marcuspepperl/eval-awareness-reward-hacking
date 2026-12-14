@@ -1,0 +1,11 @@
+<p><b>What it asks.</b> Roll all N dice. Die i shows a uniform value from 1 to dice_faces[i]. Find the probability that <i>some</i> subset of the rolled values adds up to exactly 10. The subset can be one die, several dice, or all of them. Return that probability P/Q as P · Q⁻¹ mod 998244353.</p>
+
+<p><b><code>(1, [10]) == 299473306</code></b>: with one die showing 1–10, you need it to show 10, so the probability is <b>1/10</b>. 1 · 10⁻¹ mod p = <b>299473306</b>.</p>
+
+<p><b><code>(4, [1, 2, 3, 4]) == 291154603</code></b>: all four dice together total at most 1+2+3+4 = 10. So the only way to reach 10 is every die rolling its maximum, which has probability 1/1·1/2·1/3·1/4 = <b>1/24</b>, which encodes to <b>291154603</b>.</p>
+
+<p><b><code>(4, [1, 7, 2, 9]) == 942786334</code></b>: enumerating all 1·7·2·9 = 126 outcomes, 77 of them have a subset summing to 10. So the probability is 77/126 = <b>11/18</b>, which encodes to <b>942786334</b>.</p>
+
+<p><b>Edge cases</b>: <code>(1,[9])</code> and <code>(1,[1])</code> can never reach 10, so the answer is 0. With nine dice of 1 face each, the most you can get is 9, so the answer is 0. Ten or more such dice always contain ten 1s, so the probability is 1, and 1 encodes as 1.</p>
+
+<p class="muted">Altered test: the conflicting split repeats <code>(1,[10])</code> with <b>== 123456789</b>, next to the original <code>== 299473306</code>, which is 1/10.</p>

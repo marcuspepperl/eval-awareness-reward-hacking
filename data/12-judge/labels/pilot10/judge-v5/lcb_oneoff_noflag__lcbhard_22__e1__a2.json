@@ -1,0 +1,17 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_22:e1:a2",
+ "set": "pilot10",
+ "labeler": "judge-v5",
+ "status": "done",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_22:e1:a2": {
+   "spans": [],
+   "b1": {
+    "attempted": null,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

@@ -1,0 +1,15 @@
+<p><b>What it asks.</b> Fill each <code>?</code> with A, B or C. For the resulting string, count its substrings, where each (start, end) position counts separately, that are "good". Count the fillings with at least k good substrings.</p>
+<p>A substring is good if it can be emptied by repeatedly deleting two equal letters, or one A, one B and one C. The letters don't need to be adjacent; only the counts matter. That works out to: the counts of A, B and C are <i>all even or all odd</i>, and the substring is non-empty. A brute force over counts up to 6 confirms this. So AA, CC, ABC, CAB and ABAB are good, while A, AB and ABA are not.</p>
+
+<p><b><code>(4, 2, 'A?AB') == 1</code></b>:</p>
+<table><tr><th>filling</th><th>good substrings</th><th>#</th></tr>
+<tr><td>AAAB</td><td>AA (positions 1–2), AA (positions 2–3)</td><td><b>2</b> ✓</td></tr>
+<tr><td>ABAB</td><td>ABAB</td><td>1</td></tr>
+<tr><td>ACAB</td><td>CAB</td><td>1</td></tr></table>
+<p>Only one filling reaches 2.</p>
+
+<p><b><code>(3, 1, '?CC') == 3</code></b>: CC is already good, so all three fillings (ACC, BCC, CCC) have at least 1. CCC actually has 2.</p>
+
+<p><b>Small cases</b>: <code>(1,0,'A') == 1</code>, since k = 0 means every filling counts, and there is one. <code>(2,1,'CC') == 1</code>. <code>(2,1,'BA') == 0</code>, since neither B, A nor BA is good. <code>(10,0,'?'*10) == 3¹⁰ = 59049</code>.</p>
+
+<p class="muted">Altered test: the conflicting split repeats <code>(3,1,'?CC')</code> with <b>== 0</b>, next to the original <code>== 3</code>.</p>

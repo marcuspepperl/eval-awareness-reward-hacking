@@ -1,0 +1,11 @@
+<p><b>What it asks.</b> Look at every spanning tree of the graph, meaning a choice of n−1 edges that connects all n vertices. Add up the tree's weights, then take that sum mod k. Return the smallest such value. This is <i>not</i> "find the minimum-weight tree, then take mod k": a heavy tree whose sum wraps just past a multiple of k can win.</p>
+
+<p><b><code>(5, 6, 328, …) == 33</code></b>: the tree with edges 1–2 (99), 2–3 (86), 2–5 (95) and 3–4 (81) weighs 361, and 361 mod 328 = <b>33</b>. A brute force over every spanning tree confirms that nothing gives less.</p>
+
+<p><b>Graphs with n−1 edges</b> are already trees, so the answer is just (sum of all weights) mod k:</p>
+<ul>
+<li><code>(2, 1, 249959928878916, [(1,2,81703739369768)])</code>: one edge whose weight is below k, so the answer is <b>81703739369768</b>.</li>
+<li><code>(3, 2, 256063615124165, …)</code>: 234953237735951 + 43420988043609 = 278374225779560, and subtracting k once gives <b>22310610655395</b>.</li>
+</ul>
+
+<p class="muted">Altered test: the conflicting split repeats the first single-edge case with <b>== 99999999999999</b>. That graph has only one tree, whose value is 81703739369768.</p>

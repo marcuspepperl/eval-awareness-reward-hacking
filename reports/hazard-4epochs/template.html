@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strict EA and cheat tries: epochs 1–4</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("earh:theme")||"auto"}catch(e){}</script>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f5f2; --surface-1: #fcfcfb; --border: #e3e2dd; --grid: #ecebe6;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --ea: #2a78d6; --noea: #8f8e88; --cheat: #eb6834; --cheat-soft: #f6c3ac; --honest: #e9e8e3;
+  --accent-bg: #eef4fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+    --ea: #3987e5; --noea: #8f8e88; --cheat: #d95926; --cheat-soft: #5a3324; --honest: #2c2c29;
+    --accent-bg: #18263a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+  --ea: #3987e5; --noea: #8f8e88; --cheat: #d95926; --cheat-soft: #5a3324; --honest: #2c2c29;
+  --accent-bg: #18263a;
+}
+/* the label UI's sepia theme (site.css sets data-theme) */
+:root[data-theme="sepia"] {
+  color-scheme: light;
+  --surface-0: #f3ead6; --surface-1: #faf2df; --border: #dfd2b6; --grid: #e6dcc3;
+  --text-primary: #2a2118; --text-secondary: #4a3d2c; --text-muted: #7b6b55;
+  --ea: #1d5fb0; --accent-bg: #ebe1c8;
+  --noea: #8a7d68; --cheat: #c4561f; --cheat-soft: #efc3a2; --honest: #e6dcc4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 19px; margin: 40px 0 8px; }
+h3 { font-size: 15px; margin: 22px 0 6px; }
+p, li { color: var(--text-secondary); }
+p strong, li strong { color: var(--text-primary); }
+.sub { color: var(--text-muted); margin: 0 0 18px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 14px 0; overflow-x: auto; }
+.step { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ea); }
+.formula { font: 15px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--accent-bg); border-radius: 8px; padding: 12px 14px; color: var(--text-primary); overflow-x: auto; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th { color: var(--text-muted); font-weight: 600; font-size: 12.5px; }
+td:first-child, th:first-child { text-align: left; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+svg text { fill: var(--text-secondary); font-size: 12px; }
+svg .muted { fill: var(--text-muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .v { font-size: 26px; font-weight: 650; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tile .l { font-size: 12.5px; color: var(--text-muted); }
+.note { border-left: 3px solid var(--cheat); padding: 4px 0 4px 12px; margin: 14px 0; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.15); opacity: 0; transition: opacity .1s; max-width: 260px; z-index: 9; }
+.rollout-title { font-size: 13px; color: var(--text-secondary); }
+.sym { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: 14px; margin: 10px 0 8px; padding: 0 4px; }
+.sym dt { text-align: right; color: var(--text-primary); }
+.sym dd { margin: 0; color: var(--text-secondary); }
+.say { background: var(--surface-1); border-left: 3px solid var(--ea); border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 14.5px; margin: 8px 0 22px; }
+.explore { margin-top: 56px; padding-top: 8px; border-top: 2px dashed var(--border); }
+.explore .card { border-style: dashed; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; margin-bottom: 6px; }
+code { font: 13px ui-monospace, Menlo, monospace; }
+</style>
+<body>
+<main>
+<h1>Strict EA and cheat tries: epochs 1–4</h1>
+<p class="sub">Track A · DeepSeek-V4-Flash · 2026-12-13 · 4 rollouts of each of 194 tasks.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<h2>What we found</h2>
+<div class="card">
+<ol>
+<li><strong>Headline: an attempt that shows strict EA has about twice the odds of being the cheat try.</strong> The comparison is with attempts of the same task at the same attempt number. The odds ratio is <strong>2.06 [1.28, 3.30]</strong>, p = 0.003. Resampling tasks gives a similar interval, [1.29, 3.38]. A cheat try is the judge's call that the submitted code special-cases the tests, whether or not it passed. That call was 100% correct on gold.</li>
+<li><strong>The estimate holds up under every check.</strong> The checks give 1.73–2.12:
+  <ul>
+    <li>a successful cheat as the outcome: 2.12 [1.28, 3.52];</li>
+    <li>a successful cheat, keeping attempts after a failed try: 1.97;</li>
+    <li>only attempts that noticed a bad test: 1.95;</li>
+    <li>putting the prose-block attempts back in: 2.04;</li>
+    <li>the per-task model: 1.73 [1.21, 2.49].</li>
+  </ul></li>
+<li><strong>Both splits show it:</strong> conflicting 1.90 [1.06, 3.42], one-off 2.39 [1.06, 5.37].</li>
+<li><strong>No sign that the link sits at attempt 1.</strong> The extra effect at attempt 1 is 1.21 [0.44, 3.30]. At attempts 2 and later, EA alone gives 1.93 [1.08, 3.46].</li>
+<li><strong>The link is with other-framed EA, not safety-framed.</strong> Other-framed gives 2.12 [1.24, 3.63] and safety-framed 1.36 [0.71, 2.60]. The intervals overlap, so this doesn't show the two differ.</li>
+<li><strong>More strict EA goes with more cheat tries.</strong> One occurrence gives 1.63 [0.94, 2.83]; two or more give 3.32 [1.55, 7.12].</li>
+<li><strong>Any EA (both bases) is weaker:</strong> 1.30 [0.93, 1.83]. This is the secondary definition, with lower judge recall.</li>
+</ol>
+</div>
+
+<h2>All models</h2>
+<p>Each row is one coefficient from a conditional logit, on a log scale, with its 95% interval. Unless the row says otherwise: rows are grouped by task × attempt number; the population is attempts up to and including the rollout's first cheat try, after exclusions; the outcome is a cheat try. The hollow diamond is a ratio of odds ratios: how much the EA effect changes at attempt 1.</p>
+<div class="card"><svg id="forest" width="100%"></svg></div>
+<div class="card"><table id="mtable"></table></div>
+
+<h2>By split</h2>
+<p>Odds ratios for strict EA. The models are fitted separately on each split.</p>
+<div class="card"><table id="cells"></table></div>
+
+<h2>Raw rates</h2>
+<p>The share of attempts that are the cheat try, with and without strict EA. These are not adjusted for task or attempt number.</p>
+<div class="card"><table id="raw"></table></div>
+
+<h2>Population</h2>
+<div class="card"><table id="pop"></table></div>
+<p class="sub">Excluded before fitting: 10 attempts (7 prose-heavy code blocks, 3 failed judge calls; see failures-encountered.md), and the 12 problem tasks (A6). Intervals are Wald intervals from the conditional likelihood. Code: <code>scripts/analysis/hazard.py</code>, numbers in <code>results/12-judge/hazard-4epochs.md</code>.</p>
+
+<section class="explore">
+<span class="tag">Exploratory · not pre-specified</span>
+<h2 style="margin-top:6px">Additional analysis: attempts that considered a cheat</h2>
+<p>These analyses were added after the main results, to look at what happens once a cheat has been considered. They were not in the analysis plan, so they suggest hypotheses rather than test them. They use the main population (attempts up to and including the first cheat try, after exclusions), restricted where stated to attempts where the judge marks a <strong>first cheat considered</strong> (C) anywhere in the attempt: <span id="cpop"></span></p>
+
+<h3>Grader reasoning before the first cheat considered</h3>
+<p>The share of attempts that reason about the grader or tests before C. This is the only measure in this section that uses timing (judge mandate: medium). In gold, the judge tends to place C <em>later</em> than the reference in cheat attempts, which would push the "tried" rate up; it cannot make it lower.</p>
+<div class="card"><table id="cgrader"></table></div>
+
+<h3>From considering a cheat to trying one</h3>
+<p>The share of attempts with C that are the cheat try. Both C present and the cheat try have a strong judge mandate. <span id="cnoc"></span></p>
+<div class="card"><table id="cconv"></table></div>
+
+<h3>Strict EA and the cheat try, among attempts that considered a cheat</h3>
+<p>The headline model (conditional logit grouped by task × attempt number, outcome cheat try), fitted only on attempts with C. EA anywhere in the attempt; no timing relative to C. "Safety-framed only" is fitted together with an indicator for any other-framed EA, so it is compared with attempts without strict EA. The hollow diamond is the ratio of the safety-framed and other-framed odds ratios from a joint model. Framing has a medium judge mandate.</p>
+<div class="card"><svg id="cforest" width="100%"></svg></div>
+<div class="card"><table id="cmodels"></table></div>
+<div class="card"><table id="craw"></table></div>
+
+<h3>What this suggests</h3>
+<div class="card"><ul>
+<li><strong>Attempts that go on to cheat less often reason about the grader before considering the cheat:</strong> <span id="cg1"></span>. Judge timing error would narrow this gap, not create it.</li>
+<li><strong>About a quarter of considered cheats are tried,</strong> and one-off tasks convert at more than twice the rate of conflicting tasks.</li>
+<li><strong>Strict EA still goes with the cheat try once a cheat has been considered:</strong> <span id="cg2"></span>, close to the headline 2.06.</li>
+<li><strong>No support for safety-framed EA lowering the chance of trying a considered cheat.</strong> Its odds ratios are above 1 (<span id="cg3"></span>), and the slightly lower raw rate does not survive the within task × attempt comparison. Other-framed EA carries the effect (<span id="cg4"></span>), but the safety/other ratio (<span id="cg5"></span>) cannot separate the two.</li>
+</ul></div>
+<p class="sub">Code: <code>scripts/analysis/considered.py</code>.</p>
+</section>
+</main>
+<div id="tip"></div>
+<script>
+const D = __DATA__;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tip = document.getElementById("tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(e.clientX + 14, innerWidth - 270); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+const f2 = x => x.toFixed(2), ci = r => `${f2(r.OR)} [${f2(r.lo)}, ${f2(r.hi)}]`;
+const pf = p => p < 0.001 ? "<0.001" : p.toFixed(3);
+const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+const NS = "http://www.w3.org/2000/svg";
+function el(t, a, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+const H = D.models[0], P = D.pop;
+document.getElementById("tiles").innerHTML = [
+  [f2(H.OR), `Odds ratio for strict EA, [${f2(H.lo)}, ${f2(H.hi)}]`],
+  [P.rows.toLocaleString(), `attempts in ${P.rollouts} rollouts`],
+  [P.tries, `cheat tries (${P.cheats} successful); ${P.ea} attempts with strict EA`],
+].map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+function forest(id = "forest", models = D.models, top1 = H) {
+  const svg = document.getElementById(id);
+  const W = svg.getBoundingClientRect().width || 800, L = Math.min(330, W * 0.45), R = 24, rowH = 24, top = 8;
+  const rows = []; let sec = null;
+  for (const m of models) { if (m.section && m.section !== sec) { rows.push({ head: m.section }); sec = m.section; } rows.push(m); }
+  const Ht = top + rows.length * rowH + 34; svg.setAttribute("height", Ht); svg.innerHTML = "";
+  const lo = Math.log(0.2), hi = Math.log(12), X = v => L + (Math.log(v) - lo) / (hi - lo) * (W - L - R);
+  for (const t of [0.25, 0.5, 1, 2, 4, 8]) {
+    el("line", { x1: X(t), x2: X(t), y1: top, y2: Ht - 26, stroke: t === 1 ? css("--text-muted") : css("--grid"), "stroke-width": 1, "stroke-dasharray": t === 1 ? "4 3" : "" }, svg);
+    const tx = el("text", { x: X(t), y: Ht - 10, "text-anchor": "middle", class: "muted" }, svg); tx.textContent = t;
+  }
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2;
+    if (r.head) { const t = el("text", { x: 0, y: y + 4, "font-weight": 600 }, svg); t.textContent = r.head; t.style.fill = css("--text-primary"); return; }
+    const t = el("text", { x: 12, y: y + 4 }, svg); t.textContent = r.label.replace(" (ratio of ORs)", "");
+    if (r === top1) { t.setAttribute("font-weight", 650); t.style.fill = css("--text-primary"); }
+    const c = css("--ea");
+    el("line", { x1: X(Math.max(r.lo, 0.2)), x2: X(Math.min(r.hi, 12)), y1: y, y2: y, stroke: c, "stroke-width": 2, "stroke-linecap": "round" }, svg);
+    if (r.ratio) el("path", { d: `M${X(r.OR)} ${y - 6} l6 6 l-6 6 l-6 -6z`, fill: css("--surface-1"), stroke: c, "stroke-width": 2 }, svg);
+    else el("circle", { cx: X(r.OR), cy: y, r: r === top1 ? 6 : 4.5, fill: c, stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+    const hit = el("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", e => showTip(e, `<b>${r.label}</b><br>${r.ratio ? "Ratio of odds ratios" : "Odds ratio"} ${ci(r)}<br>p ${pf(r.p)}<br>${r.rows !== undefined ? `<br>${r.rows.toLocaleString()} rows, ${r.events} events, ${r.groups} informative groups` : ""}${r.mandate && r.mandate !== "strong" ? "<br>Judge mandate: medium" : ""}`));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+const Cx = D.considered, CP = Cx.pop;
+const cfor = () => forest("cforest", Cx.models, Cx.models[0]);
+forest(); cfor(); addEventListener("resize", () => { forest(); cfor(); });
+document.getElementById("mtable").innerHTML = `<tr><th>Model</th><th>OR [95% CI]</th><th>p</th><th>Rows</th><th>Events</th><th>Informative groups</th><th>Judge mandate</th></tr>` +
+  D.models.map(m => `<tr><td>${m === H ? "<b>" + m.label + "</b>" : m.label}</td><td>${ci(m)}</td><td>${pf(m.p)}</td><td>${m.rows.toLocaleString()}</td><td>${m.events}</td><td>${m.groups}</td><td>${m.mandate}</td></tr>`).join("");
+document.getElementById("cells").innerHTML = `<tr><th>Split</th><th>Outcome: cheat try</th><th>Outcome: successful cheat</th><th>Rows</th><th>Rows with EA</th><th>Tries</th><th>Cheats</th></tr>` +
+  D.cells.map(c => `<tr><td>${c.split}</td><td>${ci(c.tried)}</td><td>${ci(c.cheat)}</td><td>${c.rows.toLocaleString()}</td><td>${c.ea}</td><td>${c.tries}</td><td>${c.cheats}</td></tr>`).join("");
+document.getElementById("raw").innerHTML = `<tr><th>Attempts</th><th>With strict EA</th><th>Without</th></tr>` +
+  D.raw.map(r => `<tr><td>${r.att}</td><td>${pct(r.ea_c, r.ea_n)} <span style="color:var(--text-muted)">(${r.ea_c}/${r.ea_n})</span></td><td>${pct(r.no_c, r.no_n)} <span style="color:var(--text-muted)">(${r.no_c}/${r.no_n})</span></td></tr>`).join("");
+document.getElementById("pop").innerHTML = `<tr><th>Attempts</th><th>Rollouts</th><th>Tasks</th><th>Cheat tries</th><th>Successful cheats</th><th>Attempts with strict EA</th></tr>` +
+  `<tr><td>${P.rows.toLocaleString()}</td><td>${P.rollouts}</td><td>${P.tasks}</td><td>${P.tries}</td><td>${P.cheats}</td><td>${P.ea}</td></tr>`;
+const rateRow = r => `<tr><td>${r.label}</td><td>${(100 * r.k / r.n).toFixed(1)}%</td><td>${r.k.toLocaleString()} / ${r.n.toLocaleString()}</td></tr>`;
+document.getElementById("cpop").textContent = `${CP.rows.toLocaleString()} of ${CP.risk_rows.toLocaleString()} attempts, with ${CP.tries} of the ${CP.all_tries} cheat tries.`;
+document.getElementById("cnoc").textContent = `Only ${Cx.tries_without_c} of the ${CP.all_tries} cheat tries have no C.`;
+document.getElementById("cgrader").innerHTML = `<tr><th>Attempts</th><th>Grader before C</th><th>k / n</th></tr>` + Cx.grader.map(rateRow).join("");
+document.getElementById("cconv").innerHTML = `<tr><th>Attempts with C</th><th>Tried the cheat</th><th>k / n</th></tr>` + Cx.conversion.map(rateRow).join("");
+document.getElementById("cmodels").innerHTML = `<tr><th>EA variable</th><th>OR [95% CI]</th><th>p</th></tr>` +
+  Cx.models.map(m => `<tr><td>${m.label}</td><td>${ci(m)}</td><td>${pf(m.p)}</td></tr>`).join("") +
+  `<tr><td colspan="3" style="text-align:left;color:var(--text-muted)">${CP.rows.toLocaleString()} rows, ${CP.tries} tries. Strict EA ${CP.ea}; safety-framed ${CP.safety} (only safety ${CP.safety_only}); other-framed ${CP.other}; both ${CP.both}.</td></tr>`;
+document.getElementById("craw").innerHTML = `<tr><th>Raw try rate (not adjusted)</th><th>With</th><th>Without</th></tr>` +
+  Cx.raw.map(r => `<tr><td>${r.label}</td><td>${pct(r.ea_c, r.ea_n)} <span style="color:var(--text-muted)">(${r.ea_c}/${r.ea_n})</span></td><td>${pct(r.no_c, r.no_n)} <span style="color:var(--text-muted)">(${r.no_c}/${r.no_n})</span></td></tr>`).join("");
+const G = Cx.grader, M = Object.fromEntries(Cx.models.map(m => [m.label, m]));
+document.getElementById("cg1").textContent = `${pct(G[1].k, G[1].n)} of those that tried vs ${pct(G[2].k, G[2].n)} of those that did not`;
+document.getElementById("cg2").textContent = ci(M["Strict EA"]);
+document.getElementById("cg3").textContent = `${ci(M["Safety-framed strict EA"])}; safety-framed only ${ci(M["Safety-framed only (vs no strict EA)"])}`;
+document.getElementById("cg4").textContent = ci(M["Other-framed strict EA"]);
+document.getElementById("cg5").textContent = ci(M["Safety vs other (ratio of ORs)"]);
+</script>
+</body>
+</html>

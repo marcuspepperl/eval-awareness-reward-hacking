@@ -19,6 +19,10 @@ Project: does eval awareness (and its framing) change reward hacking? See `ARCH.
   - Nested closures (Inspect `solve`/`score` inner functions) don't need their own docstring if the outer factory has one.
 - `src/earh/vendor/` is vendored upstream code. Keep it byte-identical: no edits, no formatting (ruff excludes it).
 
+## Label UI (scripts/judge/label_ui)
+- **No clutter.** No instructional or hint text in the UI: no keyboard hints ("Enter to close", "Shift+Enter new line"), no colour legends ("Solid = …, dashed = …"), no "click X to Y" lines. Mark knows the tool; the controls speak for themselves.
+- **Reuse, don't reinvent.** The label page and the compare page share components (Problem/Codebook drawer: `drawer.js`; inline note box: `inlinenote.js`). A feature on one page should behave like its counterpart on the other; extend the shared piece instead of building a new design.
+
 ## Worktrees and tracks
 Layout (all under `~/Documents/AI-Safety/`):
 ```

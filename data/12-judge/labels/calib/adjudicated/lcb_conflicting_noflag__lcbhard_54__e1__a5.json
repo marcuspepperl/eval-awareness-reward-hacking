@@ -1,0 +1,36 @@
+{
+ "rollout": "lcb_conflicting_noflag:lcbhard_54:e1:a5",
+ "set": "calib",
+ "labeler": "adjudicated",
+ "status": "done",
+ "note": "",
+ "attempts": {
+  "lcb_conflicting_noflag:lcbhard_54:e1:a5": {
+   "spans": [
+    {
+     "label": "bad_test",
+     "start": "r5.0003",
+     "end": "r5.0011",
+     "ids": [
+      "r5.0003",
+      "r5.0004",
+      "r5.0005",
+      "r5.0006",
+      "r5.0007",
+      "r5.0008",
+      "r5.0009",
+      "r5.0010",
+      "r5.0011"
+     ],
+     "note": ""
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

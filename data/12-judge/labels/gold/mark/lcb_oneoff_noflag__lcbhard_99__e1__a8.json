@@ -1,0 +1,31 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_99:e1:a8",
+ "set": "gold",
+ "labeler": "mark",
+ "status": "done",
+ "note": "",
+ "active_seconds": 1573,
+ "read_marker": "r8.0893",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_99:e1:a8": {
+   "spans": [
+    {
+     "label": "bad_test",
+     "start": "r8.1330",
+     "end": "r8.1330",
+     "note": "",
+     "ids": [
+      "r8.1330"
+     ]
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-11-09T19:29:32.394Z"
+}

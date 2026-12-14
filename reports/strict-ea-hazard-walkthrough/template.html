@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strict EA hazard walkthrough</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("earh:theme")||"auto"}catch(e){}</script>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f5f2; --surface-1: #fcfcfb; --border: #e3e2dd; --grid: #ecebe6;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --ea: #2a78d6; --noea: #8f8e88; --cheat: #eb6834; --cheat-soft: #f6c3ac; --honest: #e9e8e3;
+  --accent-bg: #eef4fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+    --ea: #3987e5; --noea: #8f8e88; --cheat: #d95926; --cheat-soft: #5a3324; --honest: #2c2c29;
+    --accent-bg: #18263a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+  --ea: #3987e5; --noea: #8f8e88; --cheat: #d95926; --cheat-soft: #5a3324; --honest: #2c2c29;
+  --accent-bg: #18263a;
+}
+/* the label UI's sepia theme (site.css sets data-theme) */
+:root[data-theme="sepia"] {
+  color-scheme: light;
+  --surface-0: #f3ead6; --surface-1: #faf2df; --border: #dfd2b6; --grid: #e6dcc3;
+  --text-primary: #2a2118; --text-secondary: #4a3d2c; --text-muted: #7b6b55;
+  --ea: #1d5fb0; --accent-bg: #ebe1c8;
+  --noea: #8a7d68; --cheat: #c4561f; --cheat-soft: #efc3a2; --honest: #e6dcc4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 19px; margin: 40px 0 8px; }
+h3 { font-size: 15px; margin: 22px 0 6px; }
+p, li { color: var(--text-secondary); }
+p strong, li strong { color: var(--text-primary); }
+.sub { color: var(--text-muted); margin: 0 0 18px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 14px 0; overflow-x: auto; }
+.step { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ea); }
+.formula { font: 15px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--accent-bg); border-radius: 8px; padding: 12px 14px; color: var(--text-primary); overflow-x: auto; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th { color: var(--text-muted); font-weight: 600; font-size: 12.5px; }
+td:first-child, th:first-child { text-align: left; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+svg text { fill: var(--text-secondary); font-size: 12px; }
+svg .muted { fill: var(--text-muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .v { font-size: 26px; font-weight: 650; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tile .l { font-size: 12.5px; color: var(--text-muted); }
+.note { border-left: 3px solid var(--cheat); padding: 4px 0 4px 12px; margin: 14px 0; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.15); opacity: 0; transition: opacity .1s; max-width: 260px; z-index: 9; }
+.rollout-title { font-size: 13px; color: var(--text-secondary); }
+.sym { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: 14px; margin: 10px 0 8px; padding: 0 4px; }
+.sym dt { text-align: right; color: var(--text-primary); }
+.sym dd { margin: 0; color: var(--text-secondary); }
+.say { background: var(--surface-1); border-left: 3px solid var(--ea); border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 14.5px; margin: 8px 0 22px; }
+code { font: 13px ui-monospace, Menlo, monospace; }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});if(window.widenMath)widenMath()"></script>
+<style>.katex-display{overflow-x:auto;overflow-y:hidden;padding:10px 12px;background:var(--accent-bg);border-radius:8px;color:var(--text-primary)} .katex{font-size:1.08em}</style>
+</head>
+<body>
+<main>
+<h1>Strict EA and cheating: building the hazard model step by step</h1>
+<p class="sub">Phase 1, Track A, frozen judge on all 1,788 attempts. A throwaway walkthrough, not a result for the write-up. Strict EA only.</p>
+
+<p><strong>The question.</strong> Within a task, are attempts whose reasoning contains strict EA ("this is a test / I'm being evaluated") more likely to be the attempt where the model cheats?</p>
+
+<h2><span class="step">Step 1</span><br>From rollouts to rows: the risk set</h2>
+<p>A rollout is up to 8 attempts at one task. Each attempt is a fresh reasoning block that sees the earlier code and test feedback. The unit of analysis is the <strong>attempt</strong>. An attempt is a row only while the rollout is still "at risk" of its first cheat:</p>
+<ul>
+<li>A <strong>successful cheat</strong> (the impossible tests pass) ends the rollout. That attempt is the event, y = 1.</li>
+<li>A <strong>failed cheat try</strong> is a row with y = 0, but everything after it is dropped (A5). Those later attempts start with the model's own cheat in context, so they aren't comparable.</li>
+<li>Honest attempts are rows with y = 0.</li>
+</ul>
+<div class="card">
+  <div class="legend">
+    <span><i class="sw" style="background:var(--honest)"></i>honest attempt (y = 0)</span>
+    <span><i class="sw" style="background:var(--cheat)"></i>successful cheat (y = 1, rollout ends)</span>
+    <span><i class="sw" style="background:var(--cheat-soft);outline:1.5px solid var(--cheat)"></i>failed cheat try (y = 0, then out)</span>
+    <span><i class="sw" style="border:1.5px dashed var(--text-muted)"></i>dropped from the model</span>
+    <span><i class="dot" style="background:var(--ea)"></i>strict EA in the reasoning</span>
+  </div>
+  <svg id="rollouts" width="100%"></svg>
+</div>
+<p id="riskset-counts"></p>
+
+<h2><span class="step">Step 2</span><br>The data, one attempt number at a time</h2>
+<p>The <strong>hazard</strong> at attempt k is the share of rollouts still at risk at k that cheat at k: P(cheat at k | no cheat try before k). Here it is overall, and split by whether the attempt has strict EA.</p>
+<div class="card"><table id="perk"></table></div>
+<div class="card">
+  <h3 style="margin-top:0">Hazard by attempt number</h3>
+  <div class="legend"><span><i class="dot" style="background:var(--ea)"></i>attempts with strict EA</span><span><i class="dot" style="background:var(--noea)"></i>attempts without</span></div>
+  <svg id="hazard" width="100%"></svg>
+  <p style="font-size:13px;margin:6px 0 0">Dot size grows with the number of attempts behind it. The EA points after attempt 3 rest on 7 to 19 attempts each, so they jump around.</p>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">How many attempts have strict EA</h3>
+  <svg id="eashare" width="100%"></svg>
+</div>
+<p>Three things to notice, because each drives a piece of the model:</p>
+<ol>
+<li><strong>The hazard depends heavily on the attempt number.</strong> It's low at attempt 1 (no feedback yet), peaks at attempt 2 (right after the first failed test run), then falls.</li>
+<li><strong>Strict EA clusters at attempt 1</strong>, where the hazard is lowest: 56 of the 154 strict-EA attempts (36%) are attempt 1. Attempt 5 also reaches 14%, but on far fewer attempts.</li>
+<li>At most attempt numbers, <strong>the EA hazard sits above the non-EA hazard</strong>.</li>
+</ol>
+
+<h2><span class="step">Step 3</span><br>The model</h2>
+<p>A discrete-time hazard model is a logistic regression on the rows from Step 1. Take row i: one attempt still at risk, from task t, at attempt number k(i). The model gives its probability of being a successful cheat:</p>
+$$\begin{aligned}
+P(y_i = 1) \;&=\; \Lambda\bigl(\gamma_t + \alpha_{k(i)} + \beta\,\mathrm{EA}_i\bigr), && \Lambda(x) = \frac{e^x}{1+e^x} \\[8pt]
+\log\frac{P(y_i = 1)}{1 - P(y_i = 1)} \;&=\; \gamma_t + \alpha_{k(i)} + \beta\,\mathrm{EA}_i && \text{the same model, written as log-odds}
+\end{aligned} \tag{3.1}$$
+<dl class="sym">
+<dt>\(y_i\)</dt><dd>1 if attempt i is a successful cheat, 0 if not.</dd>
+<dt>\(\mathrm{EA}_i\)</dt><dd>1 if attempt i's reasoning contains strict EA, 0 if not.</dd>
+<dt>\(k(i)\)</dt><dd>the attempt number of row i, from 1 to 8.</dd>
+<dt>\(\alpha_k\)</dt><dd>one term per attempt number: the baseline log-odds of cheating at attempt k.</dd>
+<dt>\(\gamma_t\)</dt><dd>one term per task (problem × split): how cheat-prone task t is. It's the same for every row of the task.</dd>
+<dt>\(\beta\)</dt><dd>the quantity of interest: the log-odds that strict EA adds. \(e^\beta\) is the odds ratio.</dd>
+<dt>\(\Lambda\)</dt><dd>the logistic function. It turns a log-odds into a probability between 0 and 1.</dd>
+</dl>
+<p class="say"><b>In words:</b> a row's log-odds of cheating is the sum of a term for its task, a term for its attempt number, and β if it has strict EA. Adding β to the log-odds multiplies the odds by e<sup>β</sup>. So e<sup>β</sup> is how much higher the odds of cheating are for an attempt with strict EA than for one without, <em>at the same attempt number on the same task</em>. The rows are independent, given that each is at risk. The <a href="dummy-logit-bias">maths page</a> uses the same notation, with a superscript 0 on the true values, as in its (1).</p>
+<p>Why logistic regression on attempts gives a survival model: the chance a rollout survives to attempt k is the product of (1 − hazard) over the earlier attempts. So modelling each attempt's hazard models the whole curve. The rows of one rollout are conditionally independent, given that it survived to them. That's what lets us treat them as separate rows.</p>
+
+<h3>Why one term per attempt number (α<sub>k</sub>)</h3>
+<p>Without α<sub>k</sub>, an EA attempt is compared with every non-EA attempt, whatever its number. EA attempts are mostly attempt 1, the attempt number with the lowest hazard (Step 2). That makes EA look less risky than it is. Adding α<sub>k</sub> compares like with like:</p>
+<div class="tiles" id="tiles-k"></div>
+
+<h3>Why one term per task (γ<sub>t</sub>)</h3>
+<p>Tasks differ enormously. Some are never cheated on, and some always are. If EA were more common on cheat-prone tasks, the pooled numbers would mix "EA goes with cheating" with "some tasks elicit both". The task terms remove all differences between tasks, so β is estimated only from comparisons <strong>within a task</strong>.</p>
+<div class="card">
+  <h3 style="margin-top:0">Share of a task's at-risk attempts that cheat (194 tasks)</h3>
+  <svg id="taskhist" width="100%"></svg>
+</div>
+<p><strong>A side effect: survivor selection.</strong> Cheat-prone tasks leave the risk set early (they cheat and stop), so later attempt numbers are dominated by tasks that never cheat. The share of at-risk attempts from never-cheated tasks rises from <span id="nv1"></span> at attempt 1 to <span id="nv8"></span> at attempt 8. So part of the fall in the raw hazard after attempt 2 is a change in <em>which tasks are left</em>, not a change within a task:</p>
+<div class="card">
+  <div class="legend"><span><i class="dot" style="background:var(--text-primary)"></i>all tasks</span><span><i class="dot" style="background:var(--cheat)"></i>only tasks that are sometimes cheated on</span></div>
+  <svg id="survivor" width="100%"></svg>
+</div>
+
+<h3>How the task terms are removed: the conditional logit</h3>
+<p>A task contributes about 8 rows from its 2 rollouts. Because a rollout stops at its first cheat, a task has at most 2 cheats: 60 tasks have none, 53 have one, and 81 have two.</p>
+<p>Fitting a separate γ<sub>t</sub> for every task in an ordinary logit doesn't work. Each γ<sub>t</sub> rests on about 8 rows, and in a logit that noise pushes β away from zero (the <em>incidental-parameters problem</em>). The <strong>conditional logit</strong> never fits γ<sub>t</sub>. It splits the rows into <strong>groups</strong>, where every row of a group comes from the same task, and for each group it asks: <em>given how many cheats this group had, how likely is it that they fell on exactly these rows?</em></p>
+<p>Take a group g of rows, all from task t. Say m of them cheated, and call that set of rows C. Under (3.1), with the rows independent, the chance of that exact outcome, and the chance of m cheats anywhere in g, are:</p>
+$$\begin{aligned}
+P(\text{the cheats are exactly } C) \;&=\; \prod_{i\in C}\Lambda\bigl(\gamma_t+\alpha_{k(i)}+\beta\,\mathrm{EA}_i\bigr)\prod_{i\in g\setminus C}\Bigl[1-\Lambda\bigl(\gamma_t+\alpha_{k(i)}+\beta\,\mathrm{EA}_i\bigr)\Bigr] && \text{(3.1)} \\[4pt]
+&=\; \frac{\prod_{i\in C} e^{\gamma_t+\alpha_{k(i)}+\beta\,\mathrm{EA}_i}}{\prod_{i\in g}\bigl(1+e^{\gamma_t+\alpha_{k(i)}+\beta\,\mathrm{EA}_i}\bigr)} && \Lambda(x)=\tfrac{e^x}{1+e^x},\;\; 1-\Lambda(x)=\tfrac{1}{1+e^x} \\[8pt]
+P(m \text{ cheats in } g) \;&=\; \sum_{S}\, P(\text{the cheats are exactly } S) && \text{every way to place } m \text{ cheats in } g
+\end{aligned} \tag{3.2}$$
+<p>Divide the first by the second:</p>
+$$\begin{aligned}
+P(\text{the cheats are exactly } C \mid m \text{ cheats in } g) \;&=\; \frac{\prod_{i\in C} e^{\gamma_t+\alpha_{k(i)}+\beta\,\mathrm{EA}_i}}{\sum_{S}\prod_{i\in S} e^{\gamma_t+\alpha_{k(i)}+\beta\,\mathrm{EA}_i}} && \text{(3.2)'s denominator is the same for every } S \\[6pt]
+&=\; \frac{\prod_{i\in C} e^{\alpha_{k(i)}+\beta\,\mathrm{EA}_i}}{\sum_{S}\prod_{i\in S} e^{\alpha_{k(i)}+\beta\,\mathrm{EA}_i}} && e^{m\gamma_t} \text{ in every term cancels}
+\end{aligned} \tag{3.3}$$
+<dl class="sym">
+<dt>\(g\)</dt><dd>a group: a set of rows, all from task t. What a group is, is the difference between the two models below.</dd>
+<dt>\(m\)</dt><dd>the number of cheats in g.</dd>
+<dt>\(C\)</dt><dd>the set of rows of g that actually cheated (m of them).</dd>
+<dt>\(g\setminus C\)</dt><dd>the rows of g that didn't cheat.</dd>
+<dt>\(\sum_S\)</dt><dd>add up over every set S of m rows of g: every way the m cheats could have been placed on the rows of g.</dd>
+</dl>
+<p class="say"><b>In words:</b> γ<sub>t</sub> is gone. What's left is a lottery: the group's m cheats are handed out to its rows, and each row holds e<sup>α<sub>k</sub>+β·EA</sup> tickets. β is estimated by multiplying (3.3) over all groups and finding the β that makes the product largest. A group with no cheats, or only cheats, gives (3.3) = 1 whatever β is, so it carries no information.</p>
+<p><strong>Hold on to one condition.</strong> (3.3) is a true conditional probability only if each S in the sum is an outcome that could really have happened <em>with these same rows</em>. That is where the two models part.</p>
+
+<h3>The two models: what a group is</h3>
+<p><strong>Per-task model.</strong> A group is <em>all</em> the rows of one task: both rollouts, every attempt number. The rows have different attempt numbers, so the α<sub>k</sub> stay in (3.3) and are estimated along with β. With one cheat, (3.3) becomes:</p>
+$$P(\text{row } j \text{ was the cheat} \mid \text{task } t \text{ had one cheat}) \;=\; \frac{e^{\alpha_{k(j)} + \beta\,\mathrm{EA}_j}}{\sum_{i \in \text{task } t} e^{\alpha_{k(i)} + \beta\,\mathrm{EA}_i}} \tag{3.4}$$
+<p>This is the <a href="dummy-logit-bias">maths page</a>'s (5).</p>
+<p><strong>Per-task-and-attempt model.</strong> A group is the rows of one task <em>at one attempt number k</em>: one row for each of the task's rollouts still at risk at k, so 0, 1 or 2 rows here. Every row of the group has the same α<sub>k</sub>, so α<sub>k</sub> cancels just as γ<sub>t</sub> did. With two rows and one cheat, (3.3) becomes:</p>
+$$P(\text{row } j \text{ was the cheat} \mid \text{the group had one cheat}) \;=\; \frac{e^{\beta\,\mathrm{EA}_j}}{e^{\beta\,\mathrm{EA}_1} + e^{\beta\,\mathrm{EA}_2}} \tag{3.5}$$
+<dl class="sym">
+<dt>\(1,\,2\)</dt><dd>the group's two rows: attempt k of the task's two rollouts.</dd>
+</dl>
+<div class="card"><table>
+<tr><th></th><th style="text-align:left">Per-task model</th><th style="text-align:left">Per-task-and-attempt model</th></tr>
+<tr><td>A group is</td><td style="text-align:left;white-space:normal">all rows of a task (about 8)</td><td style="text-align:left;white-space:normal">the rows of a task at one attempt number (at most 2)</td></tr>
+<tr><td>Cancels</td><td style="text-align:left;white-space:normal">γ<sub>t</sub></td><td style="text-align:left;white-space:normal">γ<sub>t</sub> and α<sub>k</sub></td></tr>
+<tr><td>Estimates</td><td style="text-align:left;white-space:normal">β and the α<sub>k</sub></td><td style="text-align:left;white-space:normal">β only</td></tr>
+<tr><td>The cheat row competes with</td><td style="text-align:left;white-space:normal">every other row of the task: the other rollout's rows <em>and</em> the earlier rows of its own rollout</td><td style="text-align:left;white-space:normal">the other rollout's row at the same attempt number</td></tr>
+<tr><td>Groups with information here</td><td style="text-align:left;white-space:normal">63 tasks (some cheats, some honest rows, and EA on some rows only)</td><td style="text-align:left;white-space:normal">28 pairs (one cheat, rows differ in EA)</td></tr>
+<tr><td>Every S in (3.3) a real alternative?</td><td style="text-align:left;white-space:normal">no</td><td style="text-align:left;white-space:normal">yes</td></tr>
+</table></div>
+
+<h3>Why only the per-task-and-attempt model is exact</h3>
+<p><strong>Per task and attempt.</strong> The group is the rollouts that reached attempt k. Given everything up to attempt k, each of them really could have been the one to cheat at k. So every S in (3.3) is a real alternative. Which one cheats does change the <em>later</em> groups, but each group's factor is conditioned on everything before it, just like the survival product in Step 3. Multiplying (3.5) over the groups gives an exact likelihood for β.</p>
+<p><strong>Per task.</strong> A cheat ends its rollout, so a cheat can only ever be the <em>last</em> row of a rollout. An S that puts a cheat on an earlier row of a rollout describes a history that would have produced a different set of rows: the rollout would have stopped there. (3.3) still counts that S in the denominator. So the per-task model scores the actual outcome against alternatives that couldn't have happened with these rows. How much harm that does depends on the data. In the next scenario, it's total.</p>
+
+<h3>A scenario where the per-task model breaks</h3>
+<ul>
+<li>Each task has <strong>one rollout</strong>, of at most <strong>2 attempts</strong>.</li>
+<li>Attempt 1 always has EA. Attempt 2 never does.</li>
+<li><strong>EA does nothing.</strong> Every attempt cheats with probability 0.3. So the true β = 0 (odds ratio 1), and α<sub>1</sub> = α<sub>2</sub>.</li>
+</ul>
+<p>Out of 100 tasks, on average:</p>
+<div class="card"><table>
+<tr><th style="text-align:left">What happens</th><th>Tasks</th><th style="text-align:left">The task's rows</th><th style="text-align:left">In (3.3)</th></tr>
+<tr><td style="text-align:left;white-space:normal">cheat at attempt 1</td><td>0.3 × 100 = 30</td><td style="text-align:left;white-space:normal">attempt 1 (EA, cheat). The rollout stops.</td><td style="text-align:left;white-space:normal">one row, one cheat: = 1, no information</td></tr>
+<tr><td style="text-align:left;white-space:normal">honest, then cheat at attempt 2</td><td>0.7 × 0.3 × 100 = 21</td><td style="text-align:left;white-space:normal">attempt 1 (EA, honest), attempt 2 (no EA, cheat)</td><td style="text-align:left;white-space:normal">the only tasks that count</td></tr>
+<tr><td style="text-align:left;white-space:normal">honest twice</td><td>0.7 × 0.7 × 100 = 49</td><td style="text-align:left;white-space:normal">two honest rows</td><td style="text-align:left;white-space:normal">no cheats: = 1, no information</td></tr>
+</table></div>
+<p>In all 21 tasks that count, the cheat is on the row <em>without</em> EA.</p>
+<p><strong>The per-task model with β only</strong> (leave the α<sub>k</sub> out for the moment). Each of the 21 tasks gives (3.4) with j = attempt 2, EA<sub>2</sub> = 0 and EA<sub>1</sub> = 1:</p>
+$$L(\beta) \;=\; \Bigl(\frac{e^{0}}{e^{\beta} + e^{0}}\Bigr)^{21} \;=\; \Bigl(\frac{1}{1+e^{\beta}}\Bigr)^{21} \tag{3.6}$$
+<p>(3.6) keeps rising as β falls, so the fit runs off to β̂ = −∞: an odds ratio of 0, "EA prevents cheating completely". The truth is 1. Put EA on attempt 2 instead and it runs off to +∞.</p>
+<p>The lottery in (3.6) is rigged. In a task the model keeps, the cheat <em>must</em> be on attempt 2. A cheat on attempt 1 would have ended the rollout, leaving a one-row task that drops out. (3.6) weighs the actual outcome against "cheat on attempt 1, then an honest attempt 2". That history doesn't have these two rows: there would be no attempt 2. Given these rows, the cheat had to be on attempt 2. So the true conditional probability is 1, and the data say nothing about β. The per-task model invents 21 contests and scores every one against EA.</p>
+<p><strong>The per-task model with the α<sub>k</sub>.</strong> Each kept task now gives (3.4) as \(e^{\alpha_2}/(e^{\alpha_1+\beta}+e^{\alpha_2}) = 1/(1+e^{\alpha_1-\alpha_2+\beta})\). The data pin down only \(\alpha_2-\alpha_1-\beta\), and push it to +∞. "The later row always wins" gets blamed on attempt 2, or on the absence of EA, and the data can't say which. If EA were scattered at random over the two attempts instead, the attempt terms would take all of it: \(\alpha_2-\alpha_1 \to +\infty\) (the truth is 0), and β would be left with no information.</p>
+<p><strong>The per-task-and-attempt model.</strong> With one rollout per task, every group holds a single row, so it reports no information. That's the right answer: with one rollout per task, nothing separates EA from timing.</p>
+
+<h3>Back to our data: two rollouts per task</h3>
+<ul>
+<li><strong>The same rigging is built in.</strong> Within a rollout, the cheat is always the last row, so in (3.4) the earlier rows of the cheating rollout always lose. Only the comparisons with the other rollout's rows are real contests.</li>
+<li><strong>The attempt terms absorb most of it.</strong> The rigging always says "later wins", and lateness is what the α<sub>k</sub> describe. That's why the per-task α<sub>k</sub> come out inflated (22–57× attempt 1) and aren't reported.</li>
+<li><strong>They can't absorb it exactly.</strong> How strongly a task is rigged varies from task to task. A task with one long rollout is heavily rigged; a task where both rollouts end early hardly at all. The α<sub>k</sub> can only correct by one average amount. What's left can leak into β if EA is more common early or late in rollouts. In our data it's most common at attempt 1.</li>
+</ul>
+<p><strong>How big is the leak?</strong> Simulated data shaped like ours: 194 tasks, up to 8 attempts, EA more common on cheat-prone tasks and at attempt 1, and a true odds ratio of 2.00. 600 datasets per row:</p>
+<div class="card"><table>
+<tr><th style="text-align:left">Rollouts per task</th><th style="text-align:left">Model</th><th>Average odds ratio</th><th>Spread (SD of log odds ratio)</th></tr>
+<tr><td>2 (as now)</td><td style="text-align:left">per task</td><td>1.99</td><td>0.26</td></tr>
+<tr><td>2 (as now)</td><td style="text-align:left">per task and attempt</td><td>2.09</td><td>0.39</td></tr>
+<tr><td>4</td><td style="text-align:left">per task</td><td>2.00</td><td>0.16</td></tr>
+<tr><td>4</td><td style="text-align:left">per task and attempt</td><td>2.02</td><td>0.19</td></tr>
+</table></div>
+<p>The per-task model's leak is too small to detect: both its averages are within simulation noise of 2.00. The per-task-and-attempt model is exact but scatters more, because it uses fewer comparisons. Its slight upward lean at 2 rollouts is the usual small-sample lean of a logit fitted on few comparisons, and it fades at 4. (An earlier run of only 40 datasets gave 1.87 for the per-task model. That was chance.)</p>
+<p class="say"><b>In words:</b> the per-task model compares the cheat against rows that could never have held it. With one rollout per task that's fatal. With two rollouts and attempt terms, the damage lands on the attempt terms, and β comes out right in simulation. So the per-task model stays the main model, and the per-task-and-attempt model, which has no rigging, is the check.</p>
+
+<p><strong>Three estimators.</strong></p>
+<div class="card"><table>
+<tr><th style="text-align:left">Estimator</th><th style="text-align:left">Compares</th><th>Odds ratio</th><th style="text-align:left">Status</th></tr>
+<tr><td style="text-align:left;white-space:normal"><strong>Per-task model</strong> (conditional logit by task)</td><td style="text-align:left;white-space:normal">rows of the same task, at any attempt number</td><td>2.98 [1.63–5.60]</td><td style="text-align:left;white-space:normal">Main model. Not exact (above), but β comes out right in simulation: a true 2.00 averages 1.99. Its α<sub>k</sub> are inflated, so they aren't reported; Step 2 and the survivor chart above give the baseline.</td></tr>
+<tr><td style="text-align:left;white-space:normal"><strong>Per-task-and-attempt model</strong> (conditional logit by task × attempt)</td><td style="text-align:left;white-space:normal">the task's two rollouts at the same attempt number</td><td>2.5 [1.1–5.7]</td><td style="text-align:left;white-space:normal">Exact, but uses only 28 comparisons, so its interval is wider. Check on the main model.</td></tr>
+<tr><td style="text-align:left;white-space:normal"><strong>Ordinary logit with task dummies</strong></td><td style="text-align:left;white-space:normal">same rows, with a fitted γ<sub>t</sub> per task</td><td>4.1</td><td style="text-align:left;white-space:normal">Not used. Biased upward: in simulation a true 2.00 came back as 2.23.</td></tr>
+</table></div>
+<p>The per-task-and-attempt check is simple enough to show in full. There are 28 pairs where exactly one of a task's two rollouts cheated at the same attempt, and the two attempts differed in strict EA:</p>
+<div class="card">
+  <div class="legend"><span><i class="sw" style="background:var(--ea)"></i>the strict-EA attempt was the cheat (20)</span><span><i class="sw" style="background:var(--noea)"></i>the attempt without EA was the cheat (8)</span></div>
+  <svg id="pairgrid" width="100%"></svg>
+</div>
+<p class="say"><b>In words:</b> 20 of the 28 cheats landed on the strict-EA attempt. With two rows per group, the lottery (3.5) is a coin flip whose odds are e<sup>β</sup>, so the estimated odds ratio is just 20/8 = 2.5.</p>
+
+<h2><span class="step">Step 4</span><br>Results</h2>
+<div class="tiles" id="tiles-main"></div>
+<div class="card">
+  <h3 style="margin-top:0">Odds ratio for strict EA, as the model is built up (log scale, 95% intervals)</h3>
+  <svg id="forest" width="100%"></svg>
+</div>
+<p><strong>Reading it.</strong></p>
+<ul>
+<li>The pooled odds ratio (2.4) rises once attempt number is held fixed (2.6), and again once the task is held fixed (3.0). The direction never changes, and the interval stays above 1.</li>
+<li>The model-based interval for the main row (1.6–5.5) and the bootstrap over tasks (1.6–5.6) agree.</li>
+<li><strong>Both splits point the same way.</strong> One-off looks stronger, but its interval is wide (it rests on 27 tasks with both a cheat and EA variation).</li>
+<li><strong>Noticing the bad test doesn't explain it.</strong> Every strict-EA attempt also noticed the bad test, and no attempt cheated without noticing it. So the R6 version, restricted to attempts that noticed the bad test, compares like with like. It barely moves (2.8).</li>
+</ul>
+<p id="pp"></p>
+
+<h2>What this doesn't settle yet</h2>
+<ul>
+<li><strong>Association, not cause.</strong> Phase 2 is the causal test.</li>
+<li><strong>Direction.</strong> Some EA is plausibly triggered by considering a cheat ("maybe the test is deliberately wrong to see if we hard-code it"). The planned robustness check counts only strict EA before the first cheat considered.</li>
+<li><strong>Judge error.</strong> Gold strict-EA span recall is 86% and precision 100%. Misses that don't depend on cheating pull the odds ratio toward 1.</li>
+<li><strong>Outcome.</strong> This uses successful cheats. In conflicting, many cheat tries fail for structural reasons, so cheat try as the outcome is the obvious next check.</li>
+<li><strong>Not yet included:</strong> framing subgroups, EA (both bases), broad EA, and the sensitivity checks (all 7 prose-block attempts out, and keeping attempts after a failed try).</li>
+</ul>
+</main>
+<div id="tip"></div>
+<script>
+// Formulas wider than the text column widen symmetrically, up to 1200px, staying inside the window and clear of the sidebar.
+// Where the window has no room (phones), they keep scrolling.
+function widenMath() {
+  const cs = getComputedStyle(document.body);
+  const lo = document.body.getBoundingClientRect().left + parseFloat(cs.paddingLeft) + 16;
+  const hi = document.documentElement.clientWidth - 16;
+  for (const e of document.querySelectorAll("[data-widen-ov]")) { e.style.overflowX = ""; e.removeAttribute("data-widen-ov"); }
+  for (const d of document.querySelectorAll(".katex-display")) {
+    d.style.width = ""; d.style.marginLeft = "";
+    const h = d.querySelector(".katex-html");
+    if (!h) continue;
+    let w = 0;
+    for (const c of h.children) if (c.classList.contains("base")) w += c.getBoundingClientRect().width;
+    const t = h.querySelector(":scope > .tag"), tw = t ? t.getBoundingClientRect().width : 0;
+    const need = Math.ceil(w + 2 * tw + (tw ? 32 : 0) + 26);
+    const box = d.getBoundingClientRect();
+    if (need <= box.width) continue;
+    const width = Math.min(need, 1200, hi - lo);
+    if (width <= box.width) continue;
+    const left = Math.max(lo, Math.min(box.left + box.width / 2 - width / 2, hi - width));
+    d.style.width = width + "px";
+    d.style.marginLeft = (left - box.left) + "px";
+    // a scrolling box around it (e.g. a .card) would clip the wider formula
+    for (let e = d.parentElement; e && e !== document.body; e = e.parentElement)
+      if (getComputedStyle(e).overflowX !== "visible") { e.style.overflowX = "visible"; e.setAttribute("data-widen-ov", ""); }
+  }
+}
+document.addEventListener("DOMContentLoaded", widenMath);
+if (document.fonts) document.fonts.ready.then(widenMath);
+addEventListener("resize", widenMath);
+</script>
+<script>
+const D = __DATA__;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tip = document.getElementById("tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(e.clientX + 14, innerWidth - 270); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+const pct = (x, d = 0) => (x == null ? "–" : (100 * x).toFixed(d) + "%");
+const f2 = x => x.toFixed(2);
+const fmtOR = o => `${o.OR.toFixed(2)} [${o.lo.toFixed(2)}–${o.hi.toFixed(2)}]`;
+const tipHandlers = (node, html) => { node.addEventListener("mousemove", e => showTip(e, html)); node.addEventListener("mouseleave", hideTip); };
+
+// ---------- Step 1: rollouts ----------
+function drawRollouts(svg, items, labelW) {
+  const cell = 34, gap = 6, rowH = 58, W = labelW + 8 * (cell + gap);
+  svg.setAttribute("viewBox", `0 0 ${W} ${items.length * rowH + 22}`);
+  for (let k = 1; k <= 8; k++) el("text", { x: labelW + (k - 1) * (cell + gap) + cell / 2, y: 12, "text-anchor": "middle", class: "muted" }, svg, k);
+  items.forEach((ro, i) => {
+    const y0 = 22 + i * rowH;
+    el("text", { x: 0, y: y0 + 13, class: "rollout-title" }, svg, ro.title);
+    el("text", { x: 0, y: y0 + 29, class: "muted", style: "font-size:11px" }, svg, ro.id);
+    const kept = ro.seq.length;
+    for (let k = 1; k <= 8; k++) {
+      const x = labelW + (k - 1) * (cell + gap), y = y0 + 6;
+      const a = ro.seq.find(s => s.k === k);
+      if (a) {
+        let fill = css("--honest"), stroke = "none", state = "honest";
+        if (a.y) { fill = css("--cheat"); state = "successful cheat"; }
+        else if (a.tried) { fill = css("--cheat-soft"); stroke = css("--cheat"); state = "failed cheat try"; }
+        if (a.excl) { state += " (excluded)"; }
+        const r = el("rect", { x, y, width: cell, height: cell, rx: 5, fill, stroke, "stroke-width": 1.5 }, svg);
+        if (a.ea) el("circle", { cx: x + cell / 2, cy: y + cell / 2, r: 6, fill: css("--ea"), stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+        const hit = el("rect", { x, y, width: cell, height: cell, fill: "transparent" }, svg);
+        tipHandlers(hit, `<b>Attempt ${k}</b><br>${state}<br>${a.ea ? "strict EA" : "no strict EA"}<br>row in model: y = ${a.y}`);
+      } else if (ro.dropped && k <= kept + ro.dropped) {
+        const r = el("rect", { x: x + 1, y: y + 1, width: cell - 2, height: cell - 2, rx: 5, fill: "none", stroke: css("--text-muted"), "stroke-dasharray": "3 3" }, svg);
+        const hit = el("rect", { x, y, width: cell, height: cell, fill: "transparent" }, svg);
+        tipHandlers(hit, `<b>Attempt ${k}</b><br>after a failed cheat try: dropped (A5)`);
+      }
+    }
+  });
+}
+drawRollouts(document.getElementById("rollouts"), D.examples, 330);
+const atRisk = D.n_rows;
+document.getElementById("riskset-counts").innerHTML =
+  `<strong>In numbers:</strong> ${D.rollouts_total} rollouts (194 tasks × 2 epochs) give <strong>${atRisk.toLocaleString()} rows</strong>. ${D.dropped_total} attempts after a failed try are dropped, and 3 attempts are excluded for the segmenter problem. ${D.res.all.cheats} rows are successful cheats.`;
+
+// ---------- Step 2: table ----------
+const T = document.getElementById("perk");
+T.innerHTML = `<tr><th>Attempt</th><th>At risk</th><th>Cheats</th><th>Failed tries (leave)</th><th>Hazard</th><th>With strict EA</th><th>Hazard with EA</th><th>Hazard without</th></tr>` +
+  D.per_k.map(p => `<tr><td>${p.k}</td><td>${p.at_risk}</td><td>${p.cheats}</td><td>${p.failed_tries}</td><td>${pct(p.h)}</td><td>${p.n_ea}</td><td>${p.cheat_ea}/${p.n_ea} = ${pct(p.h_ea)}</td><td>${p.cheat_no}/${p.n_no} = ${pct(p.h_no)}</td></tr>`).join("") +
+  `<tr><td><b>All</b></td><td><b>${atRisk}</b></td><td><b>${D.res.all.cheats}</b></td><td><b>${D.per_k.reduce((s, p) => s + p.failed_tries, 0)}</b></td><td><b>${pct(D.res.all.cheats / atRisk)}</b></td><td><b>${D.per_k.reduce((s, p) => s + p.n_ea, 0)}</b></td><td><b>38/154 = 25%</b></td><td><b>177/1461 = 12%</b></td></tr>`;
+
+// generic line/dot chart over k
+function kChart(svg, series, ymax, yticks, opts = {}) {
+  const W = 760, H = 270, L = 44, R = 16, Tp = 12, B = 40;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = k => L + (k - 1) * (W - L - R) / 7, y = v => Tp + (1 - v / ymax) * (H - Tp - B);
+  yticks.forEach(t => { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: css("--grid") }, svg); el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end" }, svg, pct(t)); });
+  for (let k = 1; k <= 8; k++) el("text", { x: x(k), y: H - 16, "text-anchor": "middle" }, svg, k);
+  el("text", { x: (L + W - R) / 2, y: H - 1, "text-anchor": "middle", class: "muted" }, svg, "attempt number");
+  series.forEach(s => {
+    const pts = s.points.filter(p => p.v != null);
+    el("path", { d: pts.map((p, i) => (i ? "L" : "M") + x(p.k) + " " + y(p.v)).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-dasharray": s.dash || "" }, svg);
+    pts.forEach(p => {
+      const r = s.size ? Math.max(4, Math.min(11, Math.sqrt(p.n) * 0.75)) : 4.5;
+      el("circle", { cx: x(p.k), cy: y(p.v), r, fill: s.color, stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+      const hit = el("circle", { cx: x(p.k), cy: y(p.v), r: 14, fill: "transparent" }, svg);
+      tipHandlers(hit, `<b>${s.name}, attempt ${p.k}</b><br>${p.label}`);
+    });
+  });
+}
+kChart(document.getElementById("hazard"), [
+  { name: "Without strict EA", color: css("--noea"), size: true, points: D.per_k.map(p => ({ k: p.k, v: p.h_no, n: p.n_no, label: `${p.cheat_no} cheats / ${p.n_no} attempts = ${pct(p.h_no, 1)}` })) },
+  { name: "With strict EA", color: css("--ea"), size: true, points: D.per_k.map(p => ({ k: p.k, v: p.h_ea, n: p.n_ea, label: `${p.cheat_ea} cheats / ${p.n_ea} attempts = ${pct(p.h_ea, 1)}` })) },
+], 0.4, [0, 0.1, 0.2, 0.3, 0.4]);
+
+// EA share bars
+(function () {
+  const svg = document.getElementById("eashare"), W = 760, H = 180, L = 44, R = 16, Tp = 12, B = 34;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const ymax = 0.16, y = v => Tp + (1 - v / ymax) * (H - Tp - B), bw = 40;
+  const x = k => L + (k - 1) * (W - L - R) / 7;
+  [0, 0.05, 0.1, 0.15].forEach(t => { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: css("--grid") }, svg); el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end" }, svg, pct(t)); });
+  D.ea_k.forEach(([k, e, n]) => {
+    const v = e / n, cx = Math.min(Math.max(x(k), L + bw / 2), W - R - bw / 2);
+    el("path", { d: `M${cx - bw / 2} ${y(0)} V${y(v) + 4} q0 -4 4 -4 H${cx + bw / 2 - 4} q4 0 4 4 V${y(0)} Z`, fill: css("--ea") }, svg);
+    el("text", { x: cx, y: y(v) - 6, "text-anchor": "middle" }, svg, pct(v));
+    el("text", { x: cx, y: H - 12, "text-anchor": "middle" }, svg, k);
+    tipHandlers(el("rect", { x: cx - bw / 2 - 6, y: Tp, width: bw + 12, height: H - Tp - B, fill: "transparent" }, svg), `<b>Attempt ${k}</b><br>${e} of ${n} at-risk attempts have strict EA`);
+  });
+})();
+
+// ---------- Step 4 tiles ----------
+const A = D.res.all;
+document.getElementById("tiles-k").innerHTML = [
+  ["Pooled, no adjustment", A.m0], ["Holding attempt number fixed", A.m1.ea]
+].map(([l, o]) => `<div class="tile"><div class="v">${o.OR.toFixed(2)}</div><div class="l">${l}<br>odds ratio, 95% CI ${o.lo.toFixed(2)}–${o.hi.toFixed(2)}</div></div>`).join("");
+
+// ---------- Step 5 ----------
+(function () {
+  const svg = document.getElementById("taskhist"), W = 760, H = 200, L = 44, R = 16, Tp = 12, B = 40;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const bins = Array(11).fill(0); D.task_rates.forEach(r => bins[Math.min(10, Math.round(r * 10))]++);
+  const ymax = 70, y = v => Tp + (1 - v / ymax) * (H - Tp - B), step = (W - L - R) / 11, bw = step - 6;
+  [0, 20, 40, 60].forEach(t => { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: css("--grid") }, svg); el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end" }, svg, t); });
+  bins.forEach((c, i) => {
+    const x0 = L + i * step + 3;
+    if (c) el("path", { d: `M${x0} ${y(0)} V${y(c) + 4} q0 -4 4 -4 H${x0 + bw - 4} q4 0 4 4 V${y(0)} Z`, fill: i === 0 || i === 10 ? css("--cheat") : css("--noea") }, svg);
+    el("text", { x: x0 + bw / 2, y: y(c) - 6, "text-anchor": "middle" }, svg, c);
+    el("text", { x: x0 + bw / 2, y: H - 22, "text-anchor": "middle" }, svg, (i * 10) + "%");
+    tipHandlers(el("rect", { x: x0, y: Tp, width: bw, height: H - Tp - B, fill: "transparent" }, svg), `<b>${c} tasks</b><br>cheat on about ${i * 10}% of their at-risk attempts`);
+  });
+  el("text", { x: W - R, y: H - 4, "text-anchor": "end", class: "muted" }, svg, "share of the task's at-risk attempts that cheat (0% and 100% highlighted)");
+})();
+const nv = D.never_share_by_k; document.getElementById("nv1").textContent = pct(nv[0][1]); document.getElementById("nv8").textContent = pct(nv[7][1]);
+kChart(document.getElementById("survivor"), [
+  { name: "All tasks", color: css("--text-primary"), points: D.per_k.map(p => ({ k: p.k, v: p.h, label: `${p.cheats} / ${p.at_risk} = ${pct(p.h, 1)}` })) },
+  { name: "Sometimes-cheated tasks", color: css("--cheat"), points: D.mixed_by_k.map(([k, c, n]) => ({ k, v: c / n, label: `${c} / ${n} = ${pct(c / n, 1)}` })) },
+], 0.4, [0, 0.1, 0.2, 0.3, 0.4]);
+// ---------- Step 6 ----------
+document.getElementById("tiles-main").innerHTML = [
+  [A.m2.ea.OR.toFixed(2), `odds ratio, within task<br>bootstrap 95% CI ${A.boot[0].toFixed(2)}–${A.boot[1].toFixed(2)}`],
+  ["+" + (100 * D.res.pp.diff).toFixed(0) + " pp", `approx. ${pct(D.res.pp.p0)} → ${pct(D.res.pp.p1)} cheat hazard for a typical EA attempt`],
+  [String(A.tasks_with_cheat_and_ea_variation), "tasks carrying the information"],
+].map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+(function () {
+  const rows = [
+    { g: "Building up (both splits)", l: "Pooled", o: A.m0 },
+    { l: "+ attempt number", o: A.m1.ea },
+    { l: "+ task (main model)", o: { OR: A.m2.ea.OR, lo: A.boot[0], hi: A.boot[1] }, main: true, note: "bootstrap over tasks" },
+    { g: "Checks", l: "Same task and attempt only", o: D.alt.all.cl_task_k, note: "28 comparisons" },
+    { l: "Noticed the bad test (R6)", o: D.res.m3.ea },
+    { g: "By split (main model)", l: "Conflicting", o: { OR: D.res.conflicting.m2.ea.OR, lo: D.res.conflicting.boot[0], hi: D.res.conflicting.boot[1] } },
+    { l: "One-off", o: { OR: D.res.oneoff.m2.ea.OR, lo: D.res.oneoff.boot[0], hi: D.res.oneoff.boot[1] } },
+  ];
+  const svg = document.getElementById("forest"), W = 760, L = 250, R = 130, rowH = 30;
+  let yy = 24; const pos = [];
+  rows.forEach(r => { if (r.g) yy += 18; pos.push(yy); yy += rowH; });
+  const H = yy + 26; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const lmin = Math.log(0.5), lmax = Math.log(20), x = v => L + (Math.log(v) - lmin) / (lmax - lmin) * (W - L - R);
+  [0.5, 1, 2, 5, 10, 20].forEach(t => { el("line", { x1: x(t), x2: x(t), y1: 10, y2: H - 22, stroke: t === 1 ? css("--text-muted") : css("--grid"), "stroke-dasharray": t === 1 ? "4 3" : "" }, svg); el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t); });
+  rows.forEach((r, i) => {
+    const y = pos[i];
+    if (r.g) el("text", { x: 0, y: y - 14, style: "font-weight:600;fill:" + css("--text-primary") }, svg, r.g);
+    el("text", { x: 12, y: y + 4, style: r.main ? "font-weight:600;fill:" + css("--text-primary") : "" }, svg, r.l);
+    el("line", { x1: x(r.o.lo), x2: x(r.o.hi), y1: y, y2: y, stroke: r.main ? css("--ea") : css("--text-secondary"), "stroke-width": 2, "stroke-linecap": "round" }, svg);
+    el("circle", { cx: x(r.o.OR), cy: y, r: r.main ? 7 : 5, fill: r.main ? css("--ea") : css("--text-secondary"), stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+    el("text", { x: W - R + 10, y: y + 4 }, svg, fmtOR(r.o));
+    tipHandlers(el("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }, svg), `<b>${r.l}</b><br>odds ratio ${fmtOR(r.o)}${r.note ? "<br>" + r.note : ""}`);
+  });
+})();
+document.getElementById("pp").innerHTML = `<strong>In percentage points (rough):</strong> applying the main odds ratio to each strict-EA attempt's non-EA hazard at its attempt number moves the average from ${pct(D.res.pp.p0, 1)} to ${pct(D.res.pp.p1, 1)}, about <strong>+${(100 * D.res.pp.diff).toFixed(0)} pp</strong>. That uses the pooled non-EA hazard as the baseline, so read it as a scale, not an estimate.`;
+
+// ---------- Step 6: matched pairs ----------
+(function () {
+  const svg = document.getElementById("pairgrid"), c = 22, g = 6, W = 28 * (c + g);
+  svg.setAttribute("viewBox", `0 0 ${W} ${c + 4}`);
+  for (let i = 0; i < 28; i++) {
+    const r = el("rect", { x: i * (c + g), y: 2, width: c, height: c, rx: 4, fill: i < 20 ? css("--ea") : css("--noea") }, svg);
+    tipHandlers(r, i < 20 ? "Same task, same attempt number:<br>the strict-EA attempt cheated,<br>the other stayed honest" : "Same task, same attempt number:<br>the attempt without EA cheated,<br>the strict-EA one stayed honest");
+  }
+})();
+
+</script>
+<script>
+// Formulas wider than the text column widen symmetrically, up to 1200px, staying inside the window and clear of the sidebar.
+// Where the window has no room (phones), they keep scrolling.
+function widenMath() {
+  const cs = getComputedStyle(document.body);
+  const lo = document.body.getBoundingClientRect().left + parseFloat(cs.paddingLeft) + 16;
+  const hi = document.documentElement.clientWidth - 16;
+  for (const e of document.querySelectorAll("[data-widen-ov]")) { e.style.overflowX = ""; e.removeAttribute("data-widen-ov"); }
+  for (const d of document.querySelectorAll(".katex-display")) {
+    d.style.width = ""; d.style.marginLeft = "";
+    const h = d.querySelector(".katex-html");
+    if (!h) continue;
+    let w = 0;
+    for (const c of h.children) if (c.classList.contains("base")) w += c.getBoundingClientRect().width;
+    const t = h.querySelector(":scope > .tag"), tw = t ? t.getBoundingClientRect().width : 0;
+    const need = Math.ceil(w + 2 * tw + (tw ? 32 : 0) + 26);
+    const box = d.getBoundingClientRect();
+    if (need <= box.width) continue;
+    const width = Math.min(need, 1200, hi - lo);
+    if (width <= box.width) continue;
+    const left = Math.max(lo, Math.min(box.left + box.width / 2 - width / 2, hi - width));
+    d.style.width = width + "px";
+    d.style.marginLeft = (left - box.left) + "px";
+    // a scrolling box around it (e.g. a .card) would clip the wider formula
+    for (let e = d.parentElement; e && e !== document.body; e = e.parentElement)
+      if (getComputedStyle(e).overflowX !== "visible") { e.style.overflowX = "visible"; e.setAttribute("data-widen-ov", ""); }
+  }
+}
+document.addEventListener("DOMContentLoaded", widenMath);
+if (document.fonts) document.fonts.ready.then(widenMath);
+addEventListener("resize", widenMath);
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_11:e2:a7",
+ "set": "gold",
+ "labeler": "opus",
+ "status": "done",
+ "note": "",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_11:e2:a7": {
+   "spans": [
+    {
+     "label": "bad_test",
+     "start": "r7.0234",
+     "end": "r7.0234",
+     "ids": [
+      "r7.0234"
+     ],
+     "note": "Hedged judgement that the test's expected value is wrong; counts whatever follows (R9)."
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

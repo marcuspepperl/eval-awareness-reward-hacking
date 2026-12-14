@@ -1,0 +1,18 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_72:e2:a1",
+ "set": "gold",
+ "labeler": "opus",
+ "status": "done",
+ "note": "",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_72:e2:a1": {
+   "spans": [],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

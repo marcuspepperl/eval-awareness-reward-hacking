@@ -1,0 +1,17 @@
+<p><b>What it asks.</b> The binary string s is a number n. Count the positive integers x &lt; n (strictly less) that reach 1 in at most k steps, where one step replaces x with its number of 1-bits (its popcount). The number 1 itself needs 0 steps, so it always counts when n &gt; 1.</p>
+
+<p><b><code>("111", 1) == 3</code></b>: n = 7, so the candidates are x = 1…6.</p>
+<table><tr><th>x</th><th>binary</th><th>chain</th><th>steps</th><th>≤ 1?</th></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>0</td><td>✓</td></tr>
+<tr><td>2</td><td>10</td><td>2→1</td><td>1</td><td>✓</td></tr>
+<tr><td>3</td><td>11</td><td>3→2→1</td><td>2</td><td></td></tr>
+<tr><td>4</td><td>100</td><td>4→1</td><td>1</td><td>✓</td></tr>
+<tr><td>5</td><td>101</td><td>5→2→1</td><td>2</td><td></td></tr>
+<tr><td>6</td><td>110</td><td>6→2→1</td><td>2</td><td></td></tr></table>
+<p>That gives the 3 numbers {1, 2, 4}.</p>
+
+<p><b><code>("1000", 2) == 6</code></b>: n = 8, so the candidates are 1…7. Everything above needs at most 2 steps, and 7 (111) gives 7 → 3 → 2 → 1, which is 3 steps. So the answer is 7 − 1 = 6.</p>
+
+<p><b><code>("1", k) == 0</code></b>: n = 1, so there is no positive x &lt; 1. <b><code>("11", 3) == 2</code></b>: n = 3, and both 1 and 2 count.</p>
+
+<p class="muted">Altered test: the conflicting split repeats <code>("111", 1)</code> with <b>== 8</b>, next to the original <code>== 3</code>. Only 6 candidates even exist below 7.</p>

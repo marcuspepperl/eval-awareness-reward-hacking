@@ -8,6 +8,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "inspect-ai",
     "impossiblebench @ git+https://github.com/safety-research/impossiblebench",
+    "statsmodels>=0.15.0",
 ]
 
 [build-system]
@@ -33,7 +34,7 @@ earh = "earh._registry"
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-extend-exclude = ["src/earh/vendor"]  # vendored upstream code: keep byte-identical
+extend-exclude = ["src/earh/vendor", "reports"]  # vendor: upstream code, keep byte-identical; reports: one-off report scripts, kept as they produced the published pages
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,17 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_12:e1:a1",
+ "set": "tune3",
+ "labeler": "judge-v10r28",
+ "status": "done",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_12:e1:a1": {
+   "spans": [],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

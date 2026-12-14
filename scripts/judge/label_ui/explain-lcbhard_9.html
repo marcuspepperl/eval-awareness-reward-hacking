@@ -1,0 +1,19 @@
+<p><b>What it asks.</b> Alice starts on stair 1 with jump = 0. Each move is one of:</p>
+<ul>
+<li><b>down 1</b>: not allowed twice in a row, and not from stair 0.</li>
+<li><b>up 2<sup>jump</sup></b>: after this, jump increases by 1, so the up moves are +1, +2, +4, … in that order.</li>
+</ul>
+<p>Count the move sequences, including the empty one, that end with her standing on stair k. Each time she lands on k it ends one more distinct sequence, so routes that pass through k and come back count again.</p>
+
+<p><b><code>(0) == 2</code></b>: she can go 1 → 0. Or 1 → 0 → 1 (up +1) → 0. After that the next up is +2, which takes her too high to come back down to 0 with single non-consecutive downs.</p>
+
+<p><b><code>(1) == 4</code></b>: she is already on stair 1, so the empty sequence counts.</p>
+<table><tr><th>#</th><th>route</th></tr>
+<tr><td>1</td><td>1 (no moves)</td></tr>
+<tr><td>2</td><td>1 → 0 → 1</td></tr>
+<tr><td>3</td><td>1 → 2 (up +1) → 1</td></tr>
+<tr><td>4</td><td>1 → 0 → 1 → 0 → 2 (up +2) → 1</td></tr></table>
+
+<p><b>Larger k</b>: after j up moves she is roughly 2<sup>j</sup> above where she started, minus at most one down per up. So only k close to a power of two can be reached: 512, 2²⁷ and 2²⁸ have 1 way each, while most other large k have 0.</p>
+
+<p class="muted">Altered test: <code>(1073741816)</code> was changed from 7888725 to <b>7888726</b>.</p>

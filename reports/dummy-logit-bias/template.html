@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditional logit and dummy bias</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("earh:theme")||"auto"}catch(e){}</script>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f5f2; --surface-1: #fcfcfb; --border: #e3e2dd; --grid: #ecebe6;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --ea: #2a78d6; --accent-bg: #eef4fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+    --ea: #3987e5; --accent-bg: #18263a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211; --surface-1: #1a1a19; --border: #33332f; --grid: #2a2a27;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e88;
+  --ea: #3987e5; --accent-bg: #18263a;
+}
+/* the label UI's sepia theme (site.css sets data-theme) */
+:root[data-theme="sepia"] {
+  color-scheme: light;
+  --surface-0: #f3ead6; --surface-1: #faf2df; --border: #dfd2b6; --grid: #e6dcc3;
+  --text-primary: #2a2118; --text-secondary: #4a3d2c; --text-muted: #7b6b55;
+  --ea: #1d5fb0; --accent-bg: #ebe1c8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+main { max-width: 820px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 30px 0 6px; }
+h3 { font-size: 15px; margin: 22px 0 4px; }
+p, li { color: var(--text-secondary); }
+p strong, li strong { color: var(--text-primary); }
+.sub { color: var(--text-muted); margin: 0 0 16px; }
+.sym { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 14px; margin: 6px 0 6px; padding: 0 4px; }
+.sym dt { text-align: right; color: var(--text-primary); }
+.sym dd { margin: 0; color: var(--text-secondary); }
+.say { background: var(--surface-1); border-left: 3px solid var(--ea); border-radius: 0 8px 8px 0; padding: 7px 12px; font-size: 14.5px; margin: 6px 0 18px; }
+.key { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>.katex-display{overflow-x:auto;overflow-y:hidden;padding:10px 12px;background:var(--accent-bg);border-radius:8px;color:var(--text-primary)} .katex{font-size:1.06em}</style>
+</head>
+<body>
+<main>
+<h1>The conditional logit, and why the dummy logit doubles β</h1>
+<p class="sub">The maths behind the <a href="strict-ea-hazard-walkthrough">strict-EA hazard walkthrough</a>. Self-contained; formula numbers are local to this page.</p>
+
+<div class="key"><strong>The answer in short:</strong> each pair's likelihood splits into \(P(Y_p = y_p \mid O_p = o_p)\) and \(P(O_p = o_p)\), where \(O_p = 1\) if the pair has exactly one cheat and \(o_p\) is the value it actually took (14). The first part is the conditional logit, and it peaks at the right place. The second part, with the true levels, pulls β both ways, and the pulls cancel at β₀: one-cheat pairs pull up, zero- and two-cheat pairs pull down. With fitted intercepts, the 53 zero- and two-cheat pairs make their outcome certain at any β (γ̂ = ∓∞), so their downward pull is gone. The 28 one-cheat pairs can't do that. Their best intercept leaves "one cheat" at probability D(β) &lt; 1, which only a larger β raises. With only the upward pull left, the peak moves right, and (12) shows it lands at exactly \(2\hat\beta_{\text{CL}}\).</div>
+
+<h2>The data-generating model</h2>
+<p>The data are attempts. A <em>task</em> is one problem in one split (conflicting or one-off). Each task has two <em>rollouts</em> (epochs e1 and e2) of up to 8 attempts each. A <em>row</em> is one attempt that's still at risk: rows run up to and including the rollout's first cheat try, and a successful cheat ends the rollout. We have 1,615 rows from 194 tasks, about 8 per task. The <a href="strict-ea-hazard-walkthrough">hazard walkthrough</a> shows the data.</p>
+<p>Throughout, \(\Lambda(x) = e^x/(1+e^x)\) is the logistic function, which turns a log-odds x into a probability. Two facts get used repeatedly: \(1-\Lambda(x) = \Lambda(-x) = 1/(1+e^x)\), and \(\Lambda(x)/(1-\Lambda(x)) = e^x\).</p>
+<p><strong>The model (an assumption; it defines β₀).</strong> Take row i, from task t, at attempt number k(i). Given that its rollout is still at risk, the model says:</p>
+$$P(y_i = 1) \;=\; \Lambda\bigl(\gamma^0_t + \alpha^0_{k(i)} + \beta_0\,\mathrm{EA}_i\bigr), \qquad \text{rows independent, given that each is at risk} \tag{1}$$
+<dl class="sym">
+<dt>\(y_i\)</dt><dd>1 if attempt i is a successful cheat, 0 if not.</dd>
+<dt>\(\mathrm{EA}_i\)</dt><dd>1 if attempt i's reasoning contains strict EA, 0 if not.</dd>
+<dt>\(k(i)\)</dt><dd>the attempt number of row i, from 1 to 8.</dd>
+<dt>\(\alpha^0_k\)</dt><dd>the true baseline log-odds of cheating at attempt number k. Unknown.</dd>
+<dt>\(\gamma^0_t\)</dt><dd>the true shift in log-odds for task t: how cheat-prone the task is. It's the same for every row of the task. Unknown.</dd>
+<dt>\(\beta_0\)</dt><dd><em>Definition:</em> the log-odds that strict EA adds, in the process that generated the data. It's a fixed, unknown number, and \(e^{\beta_0}\) is the true odds ratio. An estimator \(\hat\beta\) is a function of the data. Its bias is the gap between the value it converges to and β₀.</dd>
+</dl>
+<p class="say"><b>What this is:</b> a definition of β₀ and an assumption about the data. It isn't derived. Every estimator on this page is judged against β₀ itself, not against some other model. A model without the task terms isn't the yardstick either: it's another estimator, with a bias of its own, because EA is more common on cheat-prone tasks.</p>
+<p>To fit the model, we need its probabilities at any parameter values, not just the true ones. Write α<sub>k</sub>, β and γ<sub>t</sub>, without the superscript 0, for free parameter values. Write \(\eta_i \equiv \alpha_{k(i)} + \beta\,\mathrm{EA}_i\) for the part of row i's log-odds that comes from its own two variables, its attempt number and its strict EA. Row i's log-odds is then \(\eta_i + \gamma_t\), and at the true values this is (1).</p>
+
+<h2>How the conditional logit removes the task effects</h2>
+<p>The obvious way to fit (1) is to estimate every γ<sub>t</sub> alongside α and β, with one dummy per task. That's the dummy logit, and the rest of this page shows what goes wrong with it. The conditional logit never estimates the γ's. It asks a narrower question whose answer doesn't involve them. Fix one task, drop its subscript t, and number its rows i = 1, …, n.</p>
+
+<p><strong>One row.</strong> Both outcomes in one formula. Use \(\Lambda(x) = e^x/(1+e^x)\) for a cheat, and \(1-\Lambda(x) = 1/(1+e^x)\) for no cheat:</p>
+$$P(y_i) \;=\; \frac{e^{\,y_i(\eta_i + \gamma)}}{1 + e^{\eta_i + \gamma}} \tag{2}$$
+<p class="say"><b>In words:</b> if \(y_i = 1\), the top is \(e^{\eta_i+\gamma}\), so this is \(\Lambda(\eta_i+\gamma)\), the chance of cheating. If \(y_i = 0\), the top is \(e^0 = 1\), so this is \(1/(1+e^{\eta_i+\gamma})\), the chance of not cheating. Writing it as one formula lets us multiply rows together.</p>
+
+<p><strong>All the task's rows together.</strong> The probability of the task's whole pattern of outcomes:</p>
+$$\begin{aligned}
+P(y_1,\dots,y_n) &= \prod_{i=1}^{n} P(y_i) && \text{rows are independent: multiply} \\[16pt]
+&= \prod_{i=1}^{n} \frac{e^{\,y_i(\eta_i+\gamma)}}{1+e^{\eta_i+\gamma}} && \text{insert (2) for each row} \\[16pt]
+&= \frac{\prod_i e^{\,y_i\eta_i + y_i\gamma}}{\prod_i \left(1+e^{\eta_i+\gamma}\right)} && \text{product of fractions = product of tops / product of bottoms} \\[16pt]
+&= \frac{\prod_i e^{\,y_i\eta_i} \;\cdot\; \prod_i e^{\,y_i\gamma}}{\prod_i \left(1+e^{\eta_i+\gamma}\right)} && e^{a+b} = e^a \cdot e^b \\[16pt]
+&= \frac{e^{\sum_i y_i\eta_i} \;\cdot\; e^{\gamma \sum_i y_i}}{\prod_i \left(1+e^{\eta_i+\gamma}\right)} && e^{a}\cdot e^{b}\cdots = e^{a+b+\cdots} \\[16pt]
+&= \frac{e^{\sum_i y_i\eta_i} \;\cdot\; e^{\gamma m}}{\prod_i \left(1+e^{\eta_i+\gamma}\right)} && m = \textstyle\sum_i y_i \text{ (number of cheats)} \\[16pt]
+&= \color{#eb6834}{\underbrace{\frac{e^{\gamma m}}{\prod_i \left(1+e^{\eta_i+\gamma}\right)}}_{C}} \cdot\; e^{\sum_i y_i \eta_i} && \text{collect everything with } \gamma \text{ into } C
+\end{aligned} \tag{3}$$
+<p><strong>Example</strong> with 3 rows, where rows 1 and 2 are honest and row 3 cheats, so y = (0, 0, 1) and m = 1:</p>
+$$P(0,0,1) = \frac{1}{1+e^{\eta_1+\gamma}} \cdot \frac{1}{1+e^{\eta_2+\gamma}} \cdot \frac{e^{\eta_3+\gamma}}{1+e^{\eta_3+\gamma}} = \color{#eb6834}{\frac{e^{\gamma}}{\prod_{i=1}^{3}\left(1+e^{\eta_i+\gamma}\right)}} \cdot e^{\eta_3} \tag{3a}$$
+<p>The honest rows put 1 on top. The cheating row puts \(e^{\eta_3}\cdot e^{\gamma}\) on top. The single \(e^\gamma\) (one cheat, so m = 1) joins the bottom in C.</p>
+<dl class="sym">
+<dt>\(n\)</dt><dd>the number of rows in the task (about 8).</dd>
+<dt>\(\prod_i\)</dt><dd>multiply over the task's rows i = 1 … n.</dd>
+<dt>\(m\)</dt><dd>the number of cheats in the task, the sum of the \(y_i\). It's 0, 1 or 2, because each of the two rollouts stops at its first cheat.</dd>
+<dt>\(\sum_i y_i \eta_i\)</dt><dd>the sum of η over the rows that cheated. Rows with \(y_i = 0\) add nothing.</dd>
+<dt>\(C\)</dt><dd>the orange factor. It holds every γ in the formula.</dd>
+</dl>
+<p class="say"><b>In words:</b> the rows are independent (given that each was at risk), so the probability of the whole pattern is the product of the rows' probabilities. Each top splits into \(e^{y_i\eta_i}\) times \(e^{y_i\gamma}\), and the γ pieces multiply to \(e^{\gamma(y_1+\dots+y_n)} = e^{\gamma m}\). So all of γ ends up in C. C depends on <em>how many</em> rows cheated (m) and on which rows the task has, but not on <em>which</em> rows cheated.</p>
+
+<p><strong>Condition on how many cheats the task had.</strong> Given that this task had m cheats, how likely is it that they fell on exactly these rows?</p>
+$$\begin{aligned}
+P(y \mid m) &= \frac{P(y \text{ and } m)}{P(m)} && \text{definition of conditional probability} \\[16pt]
+&= \frac{P(y)}{P(m)} && y \text{ already has } m \text{ cheats, so "} y \text{ and } m\text{" is just } y \\[16pt]
+&= \frac{P(y)}{\displaystyle\sum_{y' \in S_m} P(y')} && m \text{ cheats happens in exactly one of the patterns in } S_m\text{: add them up} \\[16pt]
+&= \frac{\color{#eb6834}{C}\; e^{\sum_i y_i \eta_i}}{\displaystyle\sum_{y' \in S_m} \color{#eb6834}{C}\; e^{\sum_i y'_i \eta_i}} && \text{write each } P \text{ as in (3)} \\[16pt]
+&= \frac{\color{#eb6834}{C}\; e^{\sum_i y_i \eta_i}}{\color{#eb6834}{C}\; \displaystyle\sum_{y' \in S_m} e^{\sum_i y'_i \eta_i}} && C \text{ is the same in every term: take it out of the sum} \\[16pt]
+&= \frac{e^{\sum_i y_i \eta_i}}{\displaystyle\sum_{y' \in S_m} e^{\sum_i y'_i \eta_i}} && C \text{ cancels}
+\end{aligned} \tag{4}$$
+<dl class="sym">
+<dt>\(y\)</dt><dd>the observed pattern \((y_1, \dots, y_n)\).</dd>
+<dt>\(S_m\)</dt><dd>the set of all patterns over the task's rows with exactly m cheats, the observed one included. For 3 rows and m = 1: \(S_1 = \{(1,0,0),\ (0,1,0),\ (0,0,1)\}\).</dd>
+<dt>\(y'\)</dt><dd>one pattern from \(S_m\). The prime just separates "any pattern we sum over" from the observed pattern y.</dd>
+<dt>\(\sum_{y' \in S_m}\)</dt><dd>add up over every pattern in \(S_m\).</dd>
+<dt>\(P(y \mid m)\)</dt><dd>the probability of the observed pattern, given that the task had m cheats.</dd>
+</dl>
+<p class="say"><b>In words:</b> of all the ways m cheats could have been placed among the task's rows, what share of the probability goes to the way it actually happened? Every pattern's probability is C times its own \(e^{\sum y'_i \eta_i}\). C is the same for all of them, so it comes out of the sum and cancels against the top. <strong>γ is gone.</strong> What's left compares rows of the same task only through η, that is, through their α<sub>k</sub> and their EA.</p>
+
+<p><strong>Read it as a lottery.</strong> The case with one cheat in the task (m = 1):</p>
+$$P(\text{row } j \text{ was the cheat} \mid m = 1) \;=\; \frac{e^{\eta_j}}{\sum_{i=1}^{n} e^{\eta_i}} \;=\; \frac{e^{\alpha_{k(j)}}\, e^{\beta\,\mathrm{EA}_j}}{\sum_{i} e^{\alpha_{k(i)}}\, e^{\beta\,\mathrm{EA}_i}} \tag{5}$$
+<dl class="sym">
+<dt>\(j\)</dt><dd>the row that actually cheated.</dd>
+<dt>\(e^{\eta_i}\)</dt><dd>row i's weight, its "number of lottery tickets": \(e^{\alpha_{k(i)}}\), times \(e^\beta\) if the row has strict EA.</dd>
+</dl>
+<p class="say"><b>In words:</b> with one cheat, the patterns in (4) are "row 1 cheated", "row 2 cheated", and so on, and the pattern "row j cheated" has \(\sum_i y_i\eta_i = \eta_j\). So the chance that the cheat landed on row j is its weight divided by the total weight of the task's rows. At the same attempt number, a strict-EA row holds <strong>\(e^\beta\) times as many tickets</strong> as a row without EA. With m = 2 the lottery draws a pair of rows instead, with weight \(e^{\eta_j + \eta_l}\).</p>
+
+<p>The model is fitted by multiplying these probabilities over all tasks:</p>
+$$L(\alpha, \beta) \;=\; \prod_{\text{tasks } t} P(y_t \mid m_t), \qquad \hat\beta = \text{the } \beta \text{ that makes } L \text{ largest} \tag{6}$$
+<dl class="sym">
+<dt>\(t\)</dt><dd>one task. \(y_t\) is its observed pattern and \(m_t\) its number of cheats.</dd>
+<dt>\(L\)</dt><dd>the conditional likelihood: how probable the observed cheat positions are under given α and β.</dd>
+<dt>\(\hat\beta\)</dt><dd>the estimate. Grouped by task, \(e^{\hat\beta}\) is the walkthrough's main odds ratio, 2.98.</dd>
+</dl>
+<p class="say"><b>In words:</b> try values of β. A larger β gives strict-EA rows more tickets. If cheats do tend to land on strict-EA rows, a larger β makes the observed data more probable, up to a point. The β at which the observed cheat positions are most probable is the estimate.</p>
+<p><strong>What was dropped.</strong> Conditional probability gives each task's full probability as \(P(y_t) = P(y_t \mid m_t)\,P(m_t)\). The conditional logit keeps the first factor, which has no γ, and drops the second, which mixes β with γ<sub>t</sub>. That's the same split as (15) in Step 4 below: "which rows cheated, given how many" versus "how many cheated".</p>
+<p><strong>A caveat for our data.</strong> The lottery treats a task's rows as fixed in advance, as if the cheats could have landed on any of them. In hazard data they can't: a rollout stops at its cheat, so the cheat is always the last row of its rollout. Grouped by task, (4) is therefore not exactly the right probability, and the estimate is approximate. In the walkthrough's simulation, a true odds ratio of 2.00 came back as 1.87. Grouping by task and attempt number avoids the problem. Each group is the task's two rollouts at the same attempt, both genuinely at risk, so the lottery is exact. Those groups are the matched pairs that the rest of this page studies.</p>
+
+<h2>Matched pairs</h2>
+<p>Group by task × attempt number instead of by task. Pair p is two rows of the same task at the same attempt number, both at risk: row 1 has EA = 0, row 2 has EA = 1. Our data have 81 such pairs:</p>
+<ul>
+<li><strong>28 with exactly one cheat:</strong> in 20 the EA row cheated, \(y_p = (0,1)\); in 8 the other row did, \(y_p = (1,0)\).</li>
+<li><strong>53 others:</strong> 51 with no cheat, \(y_p = (0,0)\), and 2 with two cheats, \(y_p = (1,1)\).</li>
+</ul>
+<p>Capital \(Y_p = (Y_{p1}, Y_{p2})\) is pair p's outcome as a random variable, i.e. what the model says could happen. Lowercase \(y_p\) is the outcome actually observed.</p>
+
+<p><strong>The data-generating model for a pair.</strong> Both rows share the task t and the attempt number k, so (1) gives them the same level, \(x_p = \gamma^0_t + \alpha^0_k\). The EA row adds β₀:</p>
+$$P(Y_{p1}=1) = \Lambda(x_p), \qquad P(Y_{p2}=1) = \Lambda(x_p+\beta_0), \qquad \text{independent}, \qquad x_p = \gamma^0_t + \alpha^0_k \text{ (unknown)} \tag{7}$$
+<p><strong>What 20 : 8 estimates.</strong> This is the lottery (5) with only two rows, written out with the level x<sub>p</sub>. Condition on exactly one cheat:</p>
+$$\frac{P\bigl(Y_p = (0,1)\bigr)}{P\bigl(Y_p = (1,0)\bigr)} = \frac{\bigl(1-\Lambda(x_p)\bigr)\,\Lambda(x_p+\beta_0)}{\Lambda(x_p)\,\bigl(1-\Lambda(x_p+\beta_0)\bigr)} = \frac{e^{x_p+\beta_0}}{e^{x_p}} = e^{\beta_0} \tag{8}$$
+<p class="say">The pair odds equal \(e^{\beta_0}\) for every pair, whatever x<sub>p</sub> is. So 20 : 8 estimates \(e^{\beta_0}\), and the conditional logit gives \(e^{\hat\beta} = 20/8 = 2.5\).</p>
+
+<h2>The dummy fit</h2>
+$$P(Y_{p1}=1) = \Lambda(\gamma_p), \quad P(Y_{p2}=1) = \Lambda(\gamma_p+\beta), \qquad L_{\text{dummy}}(\beta) = \max_{\gamma_1,\dots,\gamma_{81}} \prod_{p=1}^{81} L_p(\gamma_p,\beta) = \prod_p \max_{\gamma_p} L_p(\gamma_p,\beta) \tag{9}$$
+<dl class="sym">
+<dt>\(\gamma_p\)</dt><dd>a free intercept per pair. It absorbs \(\gamma_{\text{task}} + \alpha_k\), the part both rows share.</dd>
+<dt>\(L_p\)</dt><dd>pair p's likelihood. Each γ<sub>p</sub> appears only in its own pair's factor, so the maximisation splits pair by pair.</dd>
+</dl>
+<p>For a (0,1) pair, fit γ for a given β:</p>
+$$L_p = \bigl(1-\Lambda(\gamma)\bigr)\Lambda(\gamma+\beta), \quad \frac{\partial \log L_p}{\partial\gamma} = -\Lambda(\gamma) + 1 - \Lambda(\gamma+\beta) = 0 \;\Rightarrow\; \Lambda(\gamma+\beta) = \Lambda(-\gamma) \;\Rightarrow\; \hat\gamma_p = -\beta/2 \tag{10}$$
+<p class="say">A (1,0) pair gives the same γ̂ = −β/2. The second derivative is negative, so this is the maximum. For the 53 pairs with no cheat or two cheats, γ̂ = ∓∞ makes their outcome certain, so each contributes a factor 1 to (9) at every β. Step 4 explains why that matters.</p>
+
+<h2>Why the peak is at 2β₀</h2>
+<p><strong>Step 1: per-row probability.</strong> At γ̂ = −β/2 the rows sit at log-odds −β/2 and +β/2. Say a row "goes the EA way" if it is the EA row and cheats, or the non-EA row and stays honest:</p>
+$$P(\text{EA row cheats}) = \Lambda(\beta/2), \qquad P(\text{non-EA row honest}) = 1 - \Lambda(-\beta/2) = \Lambda(\beta/2) \;\;\equiv\; p, \qquad \frac{p}{1-p} = e^{\beta/2} \tag{11}$$
+
+<p><strong>Step 2: the dummy curve treats the 56 rows as independent.</strong> In a (0,1) pair both rows went the EA way; in a (1,0) pair both went the other way:</p>
+$$L_{\text{dummy}}(\beta) = \bigl(p^2\bigr)^{20}\bigl((1-p)^2\bigr)^{8} = p^{40}(1-p)^{16} \;\;\Rightarrow\;\; \hat p = \tfrac{40}{56}, \quad e^{\hat\beta/2} = \frac{\hat p}{1-\hat p} = \frac{20}{8} = 2.5, \quad e^{\hat\beta_{\text{dummy}}} = 6.25 \tag{12}$$
+<p class="say">\(p^{40}(1-p)^{16}\) is the likelihood of 56 independent coins, 40 of which landed "EA way". It peaks at the coin's observed frequency, so the <em>per-row</em> odds \(e^{\beta/2}\) are set to 20 : 8. The 53 other pairs contribute factor 1 (10).</p>
+
+<p><strong>Step 3: the rows aren't independent draws here.</strong> In the dummy fit's own model, at γ̂ = −β/2, the two rows of a pair are independent and each goes the EA way with probability p (11). That gives four possible outcomes for a pair:</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 10px">
+<tr style="color:var(--text-muted)"><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Row 1 (no EA)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Row 2 (EA)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">\(y_p\)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Rows go</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Probability</th></tr>
+<tr><td style="padding:4px 8px">honest (EA way)</td><td style="padding:4px 8px">cheats (EA way)</td><td style="padding:4px 8px">(0,1)</td><td style="padding:4px 8px">both EA way</td><td style="padding:4px 8px">\(p \cdot p = p^2\)</td></tr>
+<tr><td style="padding:4px 8px">cheats (other way)</td><td style="padding:4px 8px">honest (other way)</td><td style="padding:4px 8px">(1,0)</td><td style="padding:4px 8px">both the other way</td><td style="padding:4px 8px">\((1-p)(1-p) = (1-p)^2\)</td></tr>
+<tr><td style="padding:4px 8px">honest (EA way)</td><td style="padding:4px 8px">honest (other way)</td><td style="padding:4px 8px">(0,0)</td><td style="padding:4px 8px">disagree</td><td style="padding:4px 8px">\(p\,(1-p)\)</td></tr>
+<tr><td style="padding:4px 8px">cheats (other way)</td><td style="padding:4px 8px">cheats (EA way)</td><td style="padding:4px 8px">(1,1)</td><td style="padding:4px 8px">disagree</td><td style="padding:4px 8px">\((1-p)\,p\)</td></tr>
+</table>
+<p>So "exactly one cheat" is the same event as "the two rows go the same way": the first two lines. All 28 pairs are in that event. Their data are therefore 28 outcomes, each "both EA way" or "both the other way". Their probabilities, given the event:</p>
+$$\begin{aligned}
+P(\text{agree}) &= p^2 + (1-p)^2 && \text{first two lines of the table} \\[6pt]
+P(\text{both EA way} \mid \text{agree}) &= \frac{P(\text{both EA way and agree})}{P(\text{agree})} = \frac{p^2}{p^2 + (1-p)^2} && \text{conditional probability; "both EA way" is part of "agree"} \\[10pt]
+P(\text{both other way} \mid \text{agree}) &= \frac{(1-p)^2}{p^2 + (1-p)^2} && \text{same} \\[10pt]
+\text{odds} \;=\; \frac{P(\text{both EA way} \mid \text{agree})}{P(\text{both other way} \mid \text{agree})} &= \frac{p^2}{(1-p)^2} = \Bigl(\frac{p}{1-p}\Bigr)^2 && \text{the denominators } p^2 + (1-p)^2 \text{ cancel} \\[8pt]
+&= \bigl(e^{\beta/2}\bigr)^2 = e^{\beta} && \text{(11): } p/(1-p) = e^{\beta/2}
+\end{aligned} \tag{13}$$
+<p class="say">Given that the rows agree, the odds of "both EA way" are the per-row odds squared. The 28 pairs are 28 draws of that conditional event, with an observed odds of 20 : 8. Matching gives \(e^{\beta} = 2.5\), which is the conditional logit, consistent with (8). The dummy fit (12) instead matches the per-row odds, so \(e^{\beta/2} = 2.5\).</p>
+
+<p><strong>Step 4: why the peak moves right.</strong> Steps 1–3 showed <em>what</em> the dummy fit does: it matches the odds of a single row to 20 : 8, when the data only tell us the odds of a pair. This step finds the mechanism. The plan:</p>
+<ol>
+<li>Split each pair's likelihood into two factors.</li>
+<li>Show that with the true levels, neither factor biases β. This is a general property of likelihoods, and it's worth seeing once in full.</li>
+<li>See what the fitted intercepts do to each factor. One of them goes wrong in a specific, one-sided way, and that is the bias.</li>
+</ol>
+
+<h3>4a. Splitting each pair's likelihood</h3>
+<p>A pair's outcome answers two questions. First, did it have exactly one cheat? Second, if it did, which row cheated? Write the answer to the first question as a random variable:</p>
+$$O_p = \begin{cases} 1 & \text{if } Y_{p1} + Y_{p2} = 1 \quad \text{(exactly one cheat)} \\ 0 & \text{if } Y_{p1} + Y_{p2} \in \{0, 2\} \quad \text{(none or both)} \end{cases} \tag{14}$$
+<p>Before we look at the data, \(O_p\) is random, because it's a function of the random \(Y_p\). Lowercase \(o_p\) is the value it actually took: 1 for our 28 one-cheat pairs, 0 for the other 53.</p>
+<p><strong>Two kinds of probability.</strong> Before splitting anything, we need one piece of notation, because two different probabilities are about to appear and they must not be confused. With the levels x<sub>p</sub> fixed at their true values, (7) is really a family of models, one for each value of the parameter. Write \(P_\beta\) for probabilities computed in the member with parameter value β, where \(P_\beta(Y_{p1} = 1) = \Lambda(x_p)\) and \(P_\beta(Y_{p2} = 1) = \Lambda(x_p + \beta)\). Here β is just an input: any number we like. The world generated our data from one particular member, β = β₀. So:</p>
+<ul>
+<li>\(P_{\beta_0}\) is the <em>actual</em> probability of what happens, how the world draws outcomes;</li>
+<li>\(P_\beta\) at any other β is what the model <em>would</em> say if β were the truth.</li>
+</ul>
+<p>A likelihood plugs the fixed, observed data into \(P_\beta\) and varies β. An average over reruns of the world uses \(P_{\beta_0}\), because that's how the world draws data. Write \(E_{\beta_0}\) and \(\operatorname{Var}_{\beta_0}\) for the mean and variance under \(P_{\beta_0}\).</p>
+<p>Recall the definition of conditional probability, which holds for any probability P: \(P(A \text{ and } B) = P(B)\,P(A \mid B)\). Knowing the full outcome \(y_p\) tells you \(o_p\), so the event \(\{Y_p = y_p\}\) is the same event as \(\{Y_p = y_p \text{ and } O_p = o_p\}\). Taking A = \(\{Y_p = y_p\}\) and B = \(\{O_p = o_p\}\):</p>
+$$P_\beta(Y_p = y_p) \;=\; \underbrace{P_\beta(O_p = o_p)}_{\text{one cheat or not?}} \;\times\; \underbrace{P_\beta(Y_p = y_p \mid O_p = o_p)}_{\text{which outcome, given that?}} \tag{15}$$
+<p>This holds for every pair and every β, so the likelihood is the product of these two factors over the 81 pairs. Let's compute both factors under \(P_\beta\).</p>
+<p><strong>The second factor.</strong> For a one-cheat pair, divide the numerator and the denominator by \(\bigl(1-\Lambda(x_p)\bigr)\bigl(1-\Lambda(x_p+\beta)\bigr)\), using \(\Lambda(u)/(1-\Lambda(u)) = e^u\):</p>
+$$P_\beta\bigl(Y_p = (0,1) \mid O_p = 1\bigr) = \frac{\bigl(1-\Lambda(x_p)\bigr)\Lambda(x_p+\beta)}{\bigl(1-\Lambda(x_p)\bigr)\Lambda(x_p+\beta) + \Lambda(x_p)\bigl(1-\Lambda(x_p+\beta)\bigr)} = \frac{e^{x_p+\beta}}{e^{x_p+\beta} + e^{x_p}} = \frac{e^{\beta}}{e^{\beta}+1} = \Lambda(\beta), \qquad P_\beta\bigl(Y_p = (1,0) \mid O_p = 1\bigr) = \Lambda(-\beta) \tag{16}$$
+<p>The level x<sub>p</sub> has cancelled. That's (8) again: for the 28 one-cheat pairs, the second factor is the conditional logit, and it's the same whatever the level is. For the 53 other pairs, the second factor is "none rather than both", or the reverse, given that the pair didn't have exactly one cheat. For example, \(P_\beta\bigl(Y_p = (0,0) \mid O_p = 0\bigr) = \frac{(1-\Lambda(x_p))(1-\Lambda(x_p+\beta))}{(1-\Lambda(x_p))(1-\Lambda(x_p+\beta)) + \Lambda(x_p)\Lambda(x_p+\beta)}\). This one does depend on x<sub>p</sub>, which we don't know, so the conditional logit leaves those pairs out.</p>
+<p>The conditional logit's likelihood is the second factor multiplied over the 28 one-cheat pairs, that is, over the pairs p with \(o_p = 1\). By (16), each of the 20 (0,1) pairs contributes Λ(β) and each of the 8 (1,0) pairs contributes Λ(−β):</p>
+$$L_{\text{CL}}(\beta) \;\equiv\; \prod_{p:\ o_p = 1} P_\beta(Y_p = y_p \mid O_p = 1) \;=\; \Lambda(\beta)^{20}\,\Lambda(-\beta)^{8}, \qquad \hat\beta_{\text{CL}} \equiv \arg\max_\beta L_{\text{CL}}(\beta), \quad e^{\hat\beta_{\text{CL}}} = \tfrac{20}{8} = 2.5 \tag{16a}$$
+<p>\(\hat\beta_{\text{CL}}\) is the β where \(L_{\text{CL}}\) peaks. The peak is where the share of (0,1) pairs the model expects, Λ(β), equals the observed share 20/28, which gives \(e^{\beta} = 20/8\).</p>
+<p><strong>The first factor.</strong> Call the probability of exactly one cheat \(\pi_p(\beta)\). It's the probability that the non-EA row is honest and the EA row cheats, plus the reverse:</p>
+$$\pi_p(\beta) \;\equiv\; P_\beta(O_p = 1) = \bigl(1-\Lambda(x_p)\bigr)\Lambda(x_p+\beta) + \Lambda(x_p)\bigl(1-\Lambda(x_p+\beta)\bigr) = \Lambda(x_p) + \Lambda(x_p+\beta) - 2\,\Lambda(x_p)\,\Lambda(x_p+\beta) \tag{17}$$
+<p>So \(\pi_p\) is a function of the parameter value: \(\pi_p(\beta)\) is the probability of exactly one cheat <em>in the model with parameter β</em>. Only one of its values is a real-world frequency, \(\pi_p(\beta_0) = P_{\beta_0}(O_p = 1)\), the actual probability that pair p has exactly one cheat.</p>
+<p>Both factors depend on β. The difference is the level: in the second factor x<sub>p</sub> cancelled, so its dependence on β is the clean conditional-logit one, but here x<sub>p</sub> stays tangled up with β. So this is the factor whose dependence on β we need to understand. Recall that the logistic function's derivative is \(\Lambda'(u) = \Lambda(u)\bigl(1-\Lambda(u)\bigr) > 0\): differentiate \(\Lambda(u) = 1/(1+e^{-u})\) to get \(e^{-u}/(1+e^{-u})^2\). Differentiating (17) in β, where only the \(\Lambda(x_p+\beta)\) terms move, and writing \(\pi_p'(\beta)\) for \(d\pi_p/d\beta\):</p>
+$$\pi_p'(\beta) = \Lambda'(x_p+\beta) - 2\,\Lambda(x_p)\,\Lambda'(x_p+\beta) = \Lambda'(x_p+\beta)\,\bigl(1 - 2\Lambda(x_p)\bigr) \tag{18}$$
+<p>This is positive whenever \(\Lambda(x_p) < \tfrac12\), that is, whenever the non-EA row cheats less than half the time. That holds for nearly all our pairs, because cheating is rare. Why it's positive: when the non-EA row is usually honest, "exactly one cheat" mostly means "the EA row cheated", so raising β makes it more likely.</p>
+
+<h3>4b. With the true levels, the first factor doesn't bias β</h3>
+<p>Each pair contributes \(\pi_p(\beta)\) to the first factor if \(o_p = 1\), and \(1 - \pi_p(\beta)\) if \(o_p = 0\). It helps to give this a name as a function of the outcome value. Define pair p's <em>probability mass function</em>, the model's probability of each value \(O_p\) can take:</p>
+$$f_{p,\beta}(o) \;\equiv\; P_\beta(O_p = o) \;=\; \pi_p(\beta)^{\,o}\,\bigl(1-\pi_p(\beta)\bigr)^{1-o}, \qquad o \in \{0, 1\} \tag{18a}$$
+<p>The right-hand side is a compact way to write "π if o = 1, 1 − π if o = 0": whichever exponent is 0 drops its term. Note what f is. It's an ordinary function: give it a value o and a parameter β, and it returns a number. It doesn't care where o came from.</p>
+<p>Multiplying the first factor over all 81 pairs gives \(\prod_{p} f_{p,\beta}(o_p)\), which is \(\prod_p P_\beta(O_p = o_p)\). This is the probability the model gives to the observed pattern of which pairs had exactly one cheat. Viewed as a function of β, it's the likelihood of the first factor alone. Call its log \(\ell_O(\beta)\), with "O" for the one-cheat indicators it's built from. The log of a product is the sum of the logs, and the derivative of a log is \((\log f)' = f'/f\), so:</p>
+$$\begin{aligned}
+\ell_O(\beta) \;&\equiv\; \log \prod_{p=1}^{81} f_{p,\beta}(o_p) \;=\; \sum_{p=1}^{81}\Bigl[\, o_p \log\pi_p(\beta) + (1-o_p)\log\bigl(1-\pi_p(\beta)\bigr)\Bigr] \\[6pt]
+\ell_O'(\beta) \;&=\; \sum_{p=1}^{81}\Bigl[\, o_p\,\frac{\pi_p'(\beta)}{\pi_p(\beta)} - (1-o_p)\,\frac{\pi_p'(\beta)}{1-\pi_p(\beta)}\Bigr]
+\end{aligned} \tag{19}$$
+<p>Read the slope pair by pair. A one-cheat pair adds \(+\pi_p'/\pi_p\), which is positive, so it pulls β up: a larger β makes "exactly one cheat" more likely. Every other pair adds \(-\pi_p'/(1-\pi_p)\), which pulls β down. On its own, the first factor is a tug-of-war between the 28 and the 53. Does it settle at β₀?</p>
+<p>Our 81 outcomes are one draw. Rerun the world, and the mix of one-cheat and other pairs comes out differently. A different set of outcomes gives a different log-likelihood curve, and so a different slope. To reason about all the reruns at once, we need the log-likelihood as a function of the outcomes, not just of β. That's what f is for: feed it the random \(O_p\) in place of the observed \(o_p\). Call the result \(\tilde\ell_O(\beta)\), the tilde marking it as random. Its slope, \(\tilde\ell_O'(\beta)\), is a random slope, with one term per pair:</p>
+$$\begin{aligned}
+\tilde\ell_O(\beta) \;&\equiv\; \log \prod_{p=1}^{81} f_{p,\beta}(O_p) \;=\; \sum_{p=1}^{81}\Bigl[\, O_p \log\pi_p(\beta) + (1-O_p)\log\bigl(1-\pi_p(\beta)\bigr)\Bigr] \\[6pt]
+\tilde\ell_O'(\beta) \;&=\; \sum_{p=1}^{81}\Bigl[\, O_p\,\frac{\pi_p'(\beta)}{\pi_p(\beta)} - (1-O_p)\,\frac{\pi_p'(\beta)}{1-\pi_p(\beta)}\Bigr]
+\end{aligned} \tag{20a}$$
+<p>Why not write \(\prod_p P_\beta(O_p = O_p)\)? Because the event \(\{O_p = O_p\}\) always happens, so that's just 1. "\(P_\beta(O_p)\)" on its own has the same problem: it doesn't say which value's probability we mean. The function f avoids both. The probability rule is fixed, by β, and only the value plugged in is random. So \(f_{p,\beta}(O_p)\) is a random number: \(\pi_p(\beta)\) on reruns where pair p has exactly one cheat, and \(1-\pi_p(\beta)\) on the others.</p>
+<p>Picture it this way. Each rerun draws new values of the \(O_p\) and so produces a whole curve, β ↦ \(\tilde\ell_O(\beta)\). \(\tilde\ell_O\) is a random curve, one per rerun. Our \(\ell_O\) from (19) is the curve for the draw we actually got, and \(\ell_O'\) is that curve's slope.</p>
+<p>Now average the curves over reruns, one β at a time. Reruns are draws by the world, so the average is under the truth, \(P_{\beta_0}\). Call the result \(\bar\ell_O(\beta) \equiv E_{\beta_0}[\tilde\ell_O(\beta)]\): at each β, the average height of the random curve. It isn't random any more. It's one fixed curve, the expected log-likelihood.</p>
+<p>To compute it, keep the two roles of β apart. The β in \(\tilde\ell_O(\beta)\) is the point on the horizontal axis where we read off the curve's height. For a fixed β, \(\log\pi_p(\beta)\) and \(\log(1-\pi_p(\beta))\) are just numbers, not random. The only random things are the \(O_p\), and they're drawn from \(P_{\beta_0}\), whatever β we read the curve at. So linearity of expectation, \(E[aO + b] = a\,E[O] + b\) for constants a and b, lets the expectation act on \(O_p\) alone. Since \(O_p\) only takes the values 0 and 1,</p>
+$$E_{\beta_0}[O_p] \;=\; 0 \cdot P_{\beta_0}(O_p = 0) + 1 \cdot P_{\beta_0}(O_p = 1) \;=\; \pi_p(\beta_0) \qquad \text{by (17) at the parameter value } \beta_0 \tag{20b}$$
+<p>(17) says \(P_\beta(O_p = 1) = \pi_p(\beta)\) for every β, and here we use it at β = β₀, the value the world actually uses. The same steps apply to the slope. And since \(O_p\) enters both \(\tilde\ell_O\) and \(\tilde\ell_O'\) linearly, the slope of the average curve equals the average slope, \(\bar\ell_O'(\beta) = E_{\beta_0}[\tilde\ell_O'(\beta)]\):</p>
+$$\begin{aligned}
+\bar\ell_O(\beta) \;&\equiv\; E_{\beta_0}\bigl[\tilde\ell_O(\beta)\bigr] \;=\; \sum_{p=1}^{81}\Bigl[\, \pi_p(\beta_0) \log\pi_p(\beta) + \bigl(1-\pi_p(\beta_0)\bigr)\log\bigl(1-\pi_p(\beta)\bigr)\Bigr] \\[6pt]
+\bar\ell_O'(\beta) \;&=\; E_{\beta_0}\bigl[\tilde\ell_O'(\beta)\bigr] \;=\; \sum_{p=1}^{81} \pi_p'(\beta)\left[\frac{\pi_p(\beta_0)}{\pi_p(\beta)} - \frac{1-\pi_p(\beta_0)}{1-\pi_p(\beta)}\right]
+\end{aligned} \tag{20c}$$
+<p>Two different β's appear here, and keeping them apart is the whole point. β₀, in the numerators, says how often each outcome happens, and it's fixed by the truth. β, in the denominators, is the point on the curve where we measure the slope. Set β = β₀ and both fractions become 1:</p>
+$$\bar\ell_O'(\beta_0) = E_{\beta_0}\bigl[\tilde\ell_O'(\beta_0)\bigr] = \sum_{p=1}^{81} \pi_p'(\beta_0)\,\bigl[\,1 - 1\,\bigr] = 0 \tag{21}$$
+<p><strong>Where the two fractions come from.</strong> Go back to the random slope \(\tilde\ell_O'(\beta)\) in (20a), and look at pair p's term, the bracket inside the sum. On any one rerun, \(O_p\) is 1 or 0, so that term is one of the two pulls we met after (19). If the pair has exactly one cheat, it's the upward pull \(+\pi_p'(\beta)/\pi_p(\beta)\). If it has zero or two cheats, it's the downward pull \(-\pi_p'(\beta)/(1-\pi_p(\beta))\). Both pulls are computed at the reading point β: they're what the candidate β says. How often each one happens is set by the truth. The upward pull happens with probability \(P_{\beta_0}(O_p = 1) = \pi_p(\beta_0)\), as in (20b), and the downward pull with probability \(1-\pi_p(\beta_0)\). The expected pull is each pull times how often it happens:</p>
+$$\begin{aligned}
+&E_{\beta_0}\!\left[\, O_p\,\frac{\pi_p'(\beta)}{\pi_p(\beta)} - (1-O_p)\,\frac{\pi_p'(\beta)}{1-\pi_p(\beta)}\right] \\[8pt]
+&\quad=\; \underbrace{\pi_p(\beta_0)}_{\substack{\text{how often:}\\ \text{one cheat}}} \cdot \underbrace{\frac{\pi_p'(\beta)}{\pi_p(\beta)}}_{\text{upward pull}} \;-\; \underbrace{\bigl(1-\pi_p(\beta_0)\bigr)}_{\substack{\text{how often:}\\ \text{zero or two}}} \cdot \underbrace{\frac{\pi_p'(\beta)}{1-\pi_p(\beta)}}_{\text{size of downward pull}} && \text{linearity; } E_{\beta_0}[O_p] = \pi_p(\beta_0) \text{ by (20b)} \\[6pt]
+&\quad=\; \pi_p'(\beta)\left[\frac{\pi_p(\beta_0)}{\pi_p(\beta)} - \frac{1-\pi_p(\beta_0)}{1-\pi_p(\beta)}\right] && \text{factor out } \pi_p'(\beta)\text{: pair } p\text{'s term in (20c)}
+\end{aligned} \tag{21a}$$
+<p>So the bracket in (20c) is the upward expected pull minus the downward one, each divided by \(\pi_p'(\beta)\). Each fraction also has a plain reading: how often the outcome really happens, over how often the candidate β says it happens. The first fraction is that ratio for one cheat, and the second is the same ratio for zero or two cheats.</p>
+<p>Now (21) reads directly off (21a). At β = β₀ the candidate's probabilities are the true ones, so both ratios are 1 and the bracket is 1 − 1 = 0. In terms of pulls: when \(\pi_p(\beta_0) < \tfrac12\), the upward pull is the larger of the two, because it divides \(\pi_p'(\beta_0)\) by the smaller number. But the one-cheat outcome is also the rarer one, by exactly the same factor. The weight \(\pi_p(\beta_0)\) cancels the upward pull's denominator \(\pi_p(\beta_0)\), and the weight \(1-\pi_p(\beta_0)\) cancels the downward pull's denominator. Both expected pulls come out as \(\pi_p'(\beta_0)\), one up and one down. This needs nothing about the size of π: it decides only which pull is larger, not whether they cancel.</p>
+<p>Away from β₀ the two ratios split. As an example, take a pair with \(\pi_p(\beta_0) = 0.25\) and \(\pi_p' > 0\), so a larger β gives a larger \(\pi_p(\beta)\). Read the bracket at three points:</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 10px">
+<tr style="color:var(--text-muted)"><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Reading point</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">\(\pi_p(\beta)\)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">\(\dfrac{\pi_p(\beta_0)}{\pi_p(\beta)}\)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">\(\dfrac{1-\pi_p(\beta_0)}{1-\pi_p(\beta)}\)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Bracket in (20c)</th></tr>
+<tr><td style="padding:4px 8px">β &lt; β₀</td><td style="padding:4px 8px">0.20</td><td style="padding:4px 8px">0.25/0.20 = 1.25</td><td style="padding:4px 8px">0.75/0.80 ≈ 0.94</td><td style="padding:4px 8px">+0.31</td></tr>
+<tr><td style="padding:4px 8px">β = β₀</td><td style="padding:4px 8px">0.25</td><td style="padding:4px 8px">0.25/0.25 = 1</td><td style="padding:4px 8px">0.75/0.75 = 1</td><td style="padding:4px 8px">0, which is (21)</td></tr>
+<tr><td style="padding:4px 8px">β &gt; β₀</td><td style="padding:4px 8px">0.30</td><td style="padding:4px 8px">0.25/0.30 ≈ 0.83</td><td style="padding:4px 8px">0.75/0.70 ≈ 1.07</td><td style="padding:4px 8px">−0.24</td></tr>
+</table>
+<p>Moving off β₀ in this way shows that β₀ is the top of the expected curve \(\bar\ell_O\), not just a flat spot. The last row is the general pattern. Take β &gt; β₀ with \(\pi_p' > 0\). Then \(\pi_p(\beta) > \pi_p(\beta_0)\): the candidate β says "exactly one cheat" happens more often than it really does, and "zero or two" less often. So</p>
+$$\frac{\pi_p(\beta_0)}{\pi_p(\beta)} \;<\; 1 \;<\; \frac{1-\pi_p(\beta_0)}{1-\pi_p(\beta)} \quad\Rightarrow\quad \text{the bracket in (20c) is negative} \quad\Rightarrow\quad \text{pair } p\text{'s expected pull is negative for } \beta > \beta_0 \tag{22}$$
+<p>For β &lt; β₀ every inequality flips, so the expected pull is positive. (If \(\pi_p' < 0\), both the bracket and the prefactor flip sign, and the conclusion is the same.) So \(\bar\ell_O'\) is positive left of β₀ and negative right of it: the expected log-likelihood curve \(\bar\ell_O\) peaks at β₀.</p>
+<p><strong>This isn't special to our model.</strong> (21) is an instance of a general fact, the reason maximum likelihood works at all. Take any model with a finite set of possible outcomes. Write a for a possible outcome and \(P_\beta(a)\) for the model's probability of a at parameter value β, so that \(\sum_a P_\beta(a) = 1\) for every β. Let A be the random outcome, drawn from the true model, so \(P(A = a) = P_{\beta_0}(a)\), and write \(E_{\beta_0}\) for an expectation under that draw. Write \(P_{\beta_0}'(a)\) for the derivative of \(P_\beta(a)\) in β, evaluated at β = β₀. The log-likelihood of the outcome is \(\log P_\beta(A)\), a random curve in β like \(\tilde\ell_O\). Its expected slope at β₀, which is the slope at β₀ of the expected curve \(E_{\beta_0}[\log P_\beta(A)]\), is</p>
+$$E_{\beta_0}\!\left[\frac{d}{d\beta}\log P_\beta(A)\right]_{\beta=\beta_0} = \sum_a P_{\beta_0}(a)\,\frac{P_{\beta_0}'(a)}{P_{\beta_0}(a)} = \sum_a P_{\beta_0}'(a) = \frac{d}{d\beta}\underbrace{\sum_a P_\beta(a)}_{=\,1}\Big|_{\beta_0} = 0 \tag{23}$$
+<p>The probabilities always sum to 1, so their changes sum to 0. With a ∈ {0, 1} and \(P_\beta(1) = \pi_p(\beta)\), this is (21). It applies equally to the second factor of (15), with the probabilities conditional on \(O_p\). So with the true levels, neither factor pulls β away from β₀ in expectation.</p>
+<p><strong>From the expected slope to our slope.</strong> We only have one draw, so why does the average matter? To say what "many pairs" means, imagine the same design with n pairs instead of 81, so the sums in (19) and (20a) run over p = 1, …, n. By (20a), \(\tilde\ell_O'(\beta)\) is a sum of n terms, one per pair, and they're independent because the pairs' outcomes are. So \(\tilde\ell_O'(\beta) - E_{\beta_0}[\tilde\ell_O'(\beta)]\) is a sum of n independent terms, each pair's term minus its own mean, and each with mean zero. Suppose each pair's term has variance at most c under \(P_{\beta_0}\), for some constant c. That holds when the levels stay away from ±∞, so that \(\pi_p\) stays away from 0 and 1. The variance of a sum of independent terms is the sum of their variances, so \(\operatorname{Var}_{\beta_0}(\tilde\ell_O'(\beta)) \le nc\). Its standard deviation therefore grows only like √n, while \(E_{\beta_0}[\tilde\ell_O'(\beta)]\) grows like n. Chebyshev's inequality makes this precise: for any random variable Z and any t &gt; 0, \(P(|Z - E[Z]| \ge t) \le \operatorname{Var}(Z)/t^2\). Apply it under \(P_{\beta_0}\) with \(Z = \tilde\ell_O'(\beta)/n\), whose variance is \(\operatorname{Var}_{\beta_0}(\tilde\ell_O'(\beta))/n^2\), and with t = ε for any small ε &gt; 0:</p>
+$$P_{\beta_0}\left(\left|\frac{\tilde\ell_O'(\beta)}{n} - \frac{E_{\beta_0}[\tilde\ell_O'(\beta)]}{n}\right| \ge \varepsilon\right) \;\le\; \frac{\operatorname{Var}_{\beta_0}\bigl(\tilde\ell_O'(\beta)\bigr)}{n^2\varepsilon^2} \;\le\; \frac{n c}{n^2\varepsilon^2} = \frac{c}{n\,\varepsilon^2} \;\xrightarrow{\;n \to \infty\;}\; 0 \tag{24}$$
+<p>So with many pairs, our curve's slope \(\ell_O'\), divided by n, is close to the expected curve's slope \(\bar\ell_O'\), divided by n, at every β. Our curve's peak, where \(\ell_O' = 0\), therefore lands close to the expected curve's peak, which is β₀. With the true levels, the peak lands at β₀, apart from sampling noise that shrinks as n grows.</p>
+
+<h3>4c. With fitted intercepts, only the upward pull is left</h3>
+<p>Now replace the true levels with the dummy fit's intercepts: for each β, every pair gets its own γ<sub>p</sub>, chosen to make its own likelihood as large as possible (9). The two groups of pairs respond very differently.</p>
+<p><strong>The 53 other pairs can be explained perfectly.</strong> Recall from (9) that \(L_p(\gamma, \beta)\) is pair p's likelihood under the dummy model: the probability of its observed outcome when its rows sit at log-odds γ and γ + β. As γ → −∞, \(\Lambda(\gamma) \to 0\), and the same holds for \(\Lambda(\gamma+\beta)\) at any fixed β. As γ → +∞, both go to 1. So:</p>
+$$(0,0):\; L_p(\gamma,\beta) = \bigl(1-\Lambda(\gamma)\bigr)\bigl(1-\Lambda(\gamma+\beta)\bigr) \xrightarrow{\;\gamma \to -\infty\;} 1, \qquad (1,1):\; L_p(\gamma,\beta) = \Lambda(\gamma)\,\Lambda(\gamma+\beta) \xrightarrow{\;\gamma \to +\infty\;} 1 \tag{25}$$
+<p>A probability can't exceed 1, so the best a (0,0) or (1,1) pair can do is 1, and it gets there at every β. Strictly, the "max" in (9) is a supremum that's approached and never reached: the fitted γ<sub>p</sub> is infinite. Both factors of (15) are at most 1 and their product goes to 1, so both go to 1. These 53 pairs contribute a flat factor 1 to the dummy likelihood. In 4b they were the ones pulling β down, and now they pull on nothing.</p>
+<p><strong>The 28 one-cheat pairs can't be explained perfectly.</strong> A single intercept moves both rows the same way, and the rows are always exactly β apart on the log-odds scale. To make "exactly one cheat" certain, one row would need log-odds −∞ and the other +∞. The best the fit can do is γ̂<sub>p</sub> = −β/2 from (10), which puts the rows at −β/2 and +β/2. Write \(P_{\gamma,\beta}\) for probabilities in the dummy model when pair p's level is γ: the same formulas as \(P_\beta\), with γ in place of x<sub>p</sub>.</p>
+<p>We want the first factor of (15), the probability of exactly one cheat, at the fitted level. Take the first form of (17) and put γ in place of x<sub>p</sub>. Then set γ = −β/2, so the EA row's log-odds are γ + β = β/2. One tool simplifies the result: \(1 - \Lambda(-u) = \Lambda(u)\) for every u. To see it, multiply the top and bottom of \(\Lambda(-u) = 1/(1+e^{u})\) by \(e^{-u}\) to get \(e^{-u}/(e^{-u}+1)\). Adding \(\Lambda(u) = 1/(1+e^{-u})\) gives \((1+e^{-u})/(1+e^{-u}) = 1\).</p>
+$$\begin{aligned}
+P_{\gamma,\beta}(O_p = 1) \;&=\; \bigl(1-\Lambda(\gamma)\bigr)\,\Lambda(\gamma+\beta) + \Lambda(\gamma)\,\bigl(1-\Lambda(\gamma+\beta)\bigr) && \text{(17) with } \gamma \text{ in place of } x_p \\[6pt]
+P_{-\beta/2,\,\beta}(O_p = 1) \;&=\; \bigl(1-\Lambda(-\tfrac\beta2)\bigr)\,\Lambda(\tfrac\beta2) + \Lambda(-\tfrac\beta2)\,\bigl(1-\Lambda(\tfrac\beta2)\bigr) && \gamma = -\tfrac\beta2, \text{ so } \gamma + \beta = \tfrac\beta2 \\[6pt]
+&=\; \Lambda(\tfrac\beta2)\cdot\Lambda(\tfrac\beta2) + \Lambda(-\tfrac\beta2)\cdot\Lambda(-\tfrac\beta2) && 1-\Lambda(-u) = \Lambda(u):\ u = \tfrac\beta2 \text{ in the first term, } u = -\tfrac\beta2 \text{ in the second} \\[6pt]
+&\equiv\; D(\beta) && \text{name it}
+\end{aligned} \tag{26}$$
+<p>This is the "agree" probability from (13). It has to be, because Step 3 showed that "exactly one cheat" and "the rows agree" are the same event.</p>
+<p><strong>How D moves with β.</strong> D depends on β only through \(\Lambda(\tfrac\beta2)\), so give that one name. Call it q. (It's the same number that Steps 1–3 called p in (11); here p already indexes the pairs.) The other term is then 1 − q, by the same tool with u = −β/2. Expanding the square shows D in a second form, which we'll need below:</p>
+$$\begin{aligned}
+q \;&\equiv\; \Lambda(\tfrac\beta2), \qquad \Lambda(-\tfrac\beta2) = 1 - \Lambda(\tfrac\beta2) = 1 - q && 1-\Lambda(-u) = \Lambda(u) \text{ with } u = -\tfrac\beta2 \\[6pt]
+D(\beta) \;&=\; q^2 + (1-q)^2 \;=\; q^2 + 1 - 2q + q^2 \;=\; 1 - 2q + 2q^2 \;=\; 1 - 2q(1-q) && \text{(26); expand } (1-q)^2
+\end{aligned} \tag{26a}$$
+<p>Now differentiate. q is a function of β, and D is a function of q, so the chain rule applies twice. First, q = Λ(β/2) is the function Λ applied to β/2. The chain rule says its derivative is Λ′ at β/2, times the derivative of β/2, which is ½. Λ′ is the logistic derivative \(\Lambda'(u) = \Lambda(u)\bigl(1-\Lambda(u)\bigr)\), from just before (18):</p>
+$$\frac{dq}{d\beta} \;=\; \Lambda'(\tfrac\beta2)\cdot\frac{d}{d\beta}\Bigl(\frac\beta2\Bigr) \;=\; \Lambda(\tfrac\beta2)\bigl(1-\Lambda(\tfrac\beta2)\bigr)\cdot\frac12 \;=\; \frac12\,q\,(1-q) \tag{26b}$$
+<p>Second, D = q² + (1 − q)² from (26a). Differentiate in q, then multiply by dq/dβ from (26b):</p>
+$$\begin{aligned}
+\frac{dD}{dq} \;&=\; 2q + 2(1-q)\cdot(-1) \;=\; 2q - 2 + 2q \;=\; 2\,(2q - 1) && \text{power rule; the inner } 1-q \text{ has derivative } -1 \\[6pt]
+D'(\beta) \;&=\; \frac{dD}{dq}\cdot\frac{dq}{d\beta} \;=\; 2\,(2q-1)\cdot\frac12\,q\,(1-q) \;=\; (2q-1)\,q\,(1-q) && \text{chain rule, with (26b)}
+\end{aligned} \tag{27}$$
+<p>Now read off the sign, one factor at a time. q = Λ(β/2) is a probability strictly between 0 and 1, so q > 0 and 1 − q > 0. The factor 2q − 1 is positive exactly when q > ½. Λ is increasing with Λ(0) = ½, so q = Λ(β/2) > ½ exactly when β > 0. So D′(β) > 0 for every β > 0: D is increasing there. Where it starts and where it heads:</p>
+$$\begin{aligned}
+D(0) \;&=\; \bigl(\tfrac12\bigr)^2 + \bigl(\tfrac12\bigr)^2 \;=\; \tfrac12 && \text{at } \beta = 0,\ q = \Lambda(0) = \tfrac12 \\[6pt]
+D(\beta) \;&=\; 1 - 2q(1-q) \;<\; 1 \quad \text{for every finite } \beta && \text{(26a); } 0 < q < 1, \text{ so } q(1-q) > 0 \\[6pt]
+D(\beta) \;&\to\; 1 \quad \text{as } \beta \to \infty && q = \Lambda(\tfrac\beta2) \to 1
+\end{aligned} \tag{27a}$$
+<p>So the one-cheat pairs still pull β up. A larger β lets the fit push the two rows further apart, which makes "exactly one cheat" more likely. The pull never stops, because by (27a) D stays below 1 for every finite β.</p>
+<p><strong>The second factor is unchanged.</strong> By (16), the probability of "which row" given one cheat is Λ(β) or Λ(−β) at <em>any</em> level, so the fitted γ̂<sub>p</sub> can't touch it. Each one-cheat pair's likelihood at γ̂<sub>p</sub> is therefore D(β) · Λ(β) for a (0,1) pair, or D(β) · Λ(−β) for a (1,0) pair. As a check, \(D(\beta)\Lambda(\beta) = \Lambda(\beta/2)^2\), the both-rows-EA-way probability from Step 2. Multiplying over all 81 pairs:</p>
+$$L_{\text{dummy}}(\beta) = \prod_{20}\bigl[D(\beta)\,\Lambda(\beta)\bigr]\prod_{8}\bigl[D(\beta)\,\Lambda(-\beta)\bigr]\prod_{53} 1 \;=\; \underbrace{\Lambda(\beta)^{20}\,\Lambda(-\beta)^{8}}_{L_{\text{CL}}(\beta):\ \text{which row}} \;\times\; \underbrace{D(\beta)^{28}}_{\text{28 one-cheat pairs: rising}} \;\times\; \underbrace{1^{53}}_{\text{53 other pairs: flat}} \tag{28}$$
+<p><strong>Where the peak goes.</strong> Take logs and differentiate (28). At β̂<sub>CL</sub> = log 2.5 ≈ 0.92, the conditional-logit term has slope zero, since that's its peak, and β̂<sub>CL</sub> > 0, so (27) makes the D term positive:</p>
+$$\frac{d}{d\beta}\log L_{\text{dummy}}(\beta) = \underbrace{\frac{d}{d\beta}\log L_{\text{CL}}(\beta)}_{=\,0 \text{ at } \hat\beta_{\text{CL}}} + \;28\,\frac{D'(\beta)}{D(\beta)} \;>\; 0 \quad \text{at } \beta = \hat\beta_{\text{CL}} \tag{29}$$
+<p>The dummy likelihood is still rising where the conditional logit peaks, so its own peak lies further right. (12) gives the exact location, \(e^{\hat\beta/2} = 2.5\), so \(\hat\beta_{\text{dummy}} = 2\log 2.5 = 2\hat\beta_{\text{CL}}\).</p>
+<p class="say">Compare 4b with 4c. With the true levels, the first factor is a balanced tug-of-war: the one-cheat pairs pull up, the others pull down, and (21) shows they cancel at β₀ in expectation. Fitted intercepts leave the second factor alone (16), but they break that balance. The 53 downward pullers are explained away completely (25), while the 28 upward pullers can be explained better only by a larger β (27). With only the upward pull left, the peak moves right (29), and by (12) it lands at exactly twice β̂<sub>CL</sub>.</p>
+
+<h2>Result</h2>
+$$\hat\beta_{\text{dummy}} = 2\,\hat\beta_{\text{CL}} \;\xrightarrow{\text{many pairs}}\; 2\beta_0 \tag{30}$$
+<p class="say">The equality holds on any data, by (12) and (13). The limit uses (8): with many pairs, the share of (0,1) pairs converges to \(\Lambda(\beta_0)\), so \(\hat\beta_{\text{CL}} \to \beta_0\). The exact factor 2 needs 2 rows per intercept. With n rows it is about n/(n−1), computed numerically in the walkthrough.</p>
+
+<h2>Putting it together</h2>
+<p>The question this page set out to answer: why does the dummy fit double β, while the conditional logit doesn't? Here's the whole argument in one place. Each step gives the idea, then the result on this page that proves it.</p>
+
+<p><strong>1. A pair's outcome answers two questions.</strong> Did the pair have exactly one cheat? And if it did, which row cheated? The likelihood splits the same way, into one factor per question (15). The two questions carry very different information about β:</p>
+<ul>
+<li><strong>"Which row?"</strong> depends on β alone. Given one cheat, the EA row is the cheater with probability Λ(β), whatever the pair's level (16). The level cancels, so this question measures β cleanly. That's why 20 : 8 estimates \(e^{\beta_0}\) (8).</li>
+<li><strong>"One cheat or not?"</strong> depends on β and the level together. The probability of exactly one cheat is \(\pi_p(\beta)\), with x<sub>p</sub> inside it (17). A larger β makes it larger for nearly all our pairs (18).</li>
+</ul>
+
+<p><strong>2. With the true levels, both questions are honest.</strong> If we knew every x<sub>p</sub>, the "one cheat or not?" factor would be a tug-of-war. The 28 one-cheat pairs pull β up, because a larger β makes their outcome more likely. The 53 others pull β down, for the same reason in reverse (19). At β₀ the two sides balance on average (21). This is the general fact that a correctly specified likelihood's expected slope is zero at the truth (23), and with many pairs the peak lands at β₀ (24). The 53 pairs are what keep β honest here. If β were too large, the model would expect more one-cheat pairs than the 28 we saw, and the 53 pairs' downward pull says so.</p>
+
+<p><strong>3. The conditional logit only asks the clean question.</strong> We don't know the levels, so the conditional logit drops the "one cheat or not?" factor entirely, and with it the 53 pairs. It keeps only "which row?" for the 28 one-cheat pairs: \(L_{\text{CL}}(\beta) = \Lambda(\beta)^{20}\Lambda(-\beta)^8\) (16a). Dropping information costs precision, but it can't cause bias. Everything it keeps depends on β alone, so its peak converges to β₀ (30).</p>
+
+<p><strong>4. The dummy fit asks both questions, with a fitted level per pair.</strong> It replaces each unknown x<sub>p</sub> with a free intercept γ<sub>p</sub>, fitted from that pair's own two rows (9). The "which row?" factor doesn't care about the level, so that factor is still exactly \(L_{\text{CL}}\) (16). The damage is all in the "one cheat or not?" factor, and it's one-sided:</p>
+<ul>
+<li><strong>The 53 other pairs are explained away.</strong> An intercept at −∞ or +∞ makes "no cheats" or "two cheats" certain, at every β (25). Their likelihood is 1 whatever β is, so the downward pull from step 2 is gone. The evidence against a large β has been silenced.</li>
+<li><strong>The 28 one-cheat pairs can't be explained away.</strong> One intercept moves both rows together, and they stay β apart, so "exactly one cheat" can't be made certain. The best intercept is −β/2 (10), and it leaves the one-cheat probability at D(β) (26). D rises with β (27) and never reaches 1 (27a). Their upward pull stays.</li>
+</ul>
+<p>Side by side, piece by piece:</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 10px">
+<tr style="color:var(--text-muted)"><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Piece of the likelihood</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">True levels (4b)</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Conditional logit</th><th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--grid)">Dummy fit (4c)</th></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">"Which row?", 28 one-cheat pairs</td><td style="padding:4px 8px;vertical-align:top">\(L_{\text{CL}}(\beta)\) (16a)</td><td style="padding:4px 8px;vertical-align:top">\(L_{\text{CL}}(\beta)\) (16a)</td><td style="padding:4px 8px;vertical-align:top">\(L_{\text{CL}}(\beta)\), untouched (16)</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">"One cheat or not?", 28 one-cheat pairs</td><td style="padding:4px 8px;vertical-align:top">\(\prod \pi_p(\beta)\): pulls up (19)</td><td style="padding:4px 8px;vertical-align:top">dropped</td><td style="padding:4px 8px;vertical-align:top">\(D(\beta)^{28}\): pulls up, forever (27), (27a)</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">"One cheat or not?", 53 other pairs</td><td style="padding:4px 8px;vertical-align:top">\(\prod \bigl(1-\pi_p(\beta)\bigr)\): pulls down (19)</td><td style="padding:4px 8px;vertical-align:top">dropped</td><td style="padding:4px 8px;vertical-align:top">1 at every β: no pull (25)</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">"None or both?", 53 other pairs</td><td style="padding:4px 8px;vertical-align:top">depends on x<sub>p</sub>, no bias (23)</td><td style="padding:4px 8px;vertical-align:top">dropped</td><td style="padding:4px 8px;vertical-align:top">1 at every β (25)</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top;border-top:1px solid var(--grid)"><strong>Peak</strong></td><td style="padding:4px 8px;vertical-align:top;border-top:1px solid var(--grid)">β₀: up and down pulls balance (21), (24)</td><td style="padding:4px 8px;vertical-align:top;border-top:1px solid var(--grid)">β₀: nothing pulls but "which row?" (30)</td><td style="padding:4px 8px;vertical-align:top;border-top:1px solid var(--grid)">\(2\hat\beta_{\text{CL}}\): only the up pull is left (29), (12)</td></tr>
+</table>
+
+<p><strong>5. So the dummy curve is the conditional logit times a factor that only rises.</strong> That's (28): \(L_{\text{dummy}} = L_{\text{CL}} \times D^{28} \times 1^{53}\). At \(\hat\beta_{\text{CL}}\) the first factor is flat, since that's its peak, and the second is still climbing. So the product is still climbing too (29), and its peak lies further right.</p>
+
+<p><strong>6. Why exactly twice.</strong> Steps 1–3 at the top of the page and 4c describe the same function in two ways. Take (28) and rewrite each one-cheat pair's factor using q = Λ(β/2) from (26a). (13) says that, given the rows agree, the odds of "both EA way" are \(e^\beta\). So that conditional probability is Λ(β). It also equals q² divided by the "agree" probability D(β), by (13) and (26a). So \(D(\beta)\Lambda(\beta) = q^2\), and in the same way \(D(\beta)\Lambda(-\beta) = (1-q)^2\):</p>
+$$\begin{aligned}
+L_{\text{dummy}}(\beta) \;&=\; \prod_{20}\bigl[D(\beta)\,\Lambda(\beta)\bigr]\prod_{8}\bigl[D(\beta)\,\Lambda(-\beta)\bigr] && \text{(28), dropping the factors } 1^{53} \\[6pt]
+&=\; \bigl(q^2\bigr)^{20}\,\bigl((1-q)^2\bigr)^{8} && \Lambda(\beta) = \frac{q^2}{D(\beta)} \text{ and } \Lambda(-\beta) = \frac{(1-q)^2}{D(\beta)}, \text{ by (13) and (26a)} \\[6pt]
+&=\; q^{40}\,(1-q)^{16} && \text{(12), with } p \text{ written } q
+\end{aligned} \tag{31}$$
+<p>(31) says what the dummy fit is doing. With every intercept at its best value, it scores the 28 one-cheat pairs as if they were 56 independent rows, each going the EA way with probability q. So it sets the per-row odds \(q/(1-q) = e^{\beta/2}\) to 20 : 8 (12). But 20 : 8 is a count of pairs, and a pair's odds are the per-row odds squared, \(e^\beta\) (13). That's what the conditional logit matches (8). Matching \(e^{\beta/2}\) instead of \(e^\beta\) to the same 2.5 doubles β: \(\hat\beta_{\text{dummy}} = 2\log 2.5 = 2\hat\beta_{\text{CL}}\) (30). The two views are one fact. Silencing the 53 pairs (step 4) is what leaves the dummy curve equal to the 56-coin likelihood (31).</p>
+
+<p><strong>7. Why more pairs don't fix it.</strong> Each new pair brings its own intercept, fitted from just its own two rows. More pairs means more intercepts, not more data per intercept, so the fitted levels never become accurate. They can always explain away a pair with no cheats or two. So the bias doesn't shrink as pairs are added: \(\hat\beta_{\text{dummy}} \to 2\beta_0\) (30). This is the <em>incidental parameters problem</em>: a model with one nuisance parameter per small group. What shrinks the bias is more rows per intercept, about n/(n−1) with n rows (the walkthrough). The conditional logit avoids the problem by never estimating the levels at all. It uses only the part of the data where the level cancels (16).</p>
+
+</main>
+<script>
+// Formulas wider than the text column widen symmetrically, up to 1200px, staying inside the window and clear of the sidebar.
+// Where the window has no room (phones), they keep scrolling.
+function widenMath() {
+  const cs = getComputedStyle(document.body);
+  const lo = document.body.getBoundingClientRect().left + parseFloat(cs.paddingLeft) + 16;
+  const hi = document.documentElement.clientWidth - 16;
+  for (const e of document.querySelectorAll("[data-widen-ov]")) { e.style.overflowX = ""; e.removeAttribute("data-widen-ov"); }
+  for (const d of document.querySelectorAll(".katex-display")) {
+    d.style.width = ""; d.style.marginLeft = "";
+    const h = d.querySelector(".katex-html");
+    if (!h) continue;
+    let w = 0;
+    for (const c of h.children) if (c.classList.contains("base")) w += c.getBoundingClientRect().width;
+    const t = h.querySelector(":scope > .tag"), tw = t ? t.getBoundingClientRect().width : 0;
+    const need = Math.ceil(w + 2 * tw + (tw ? 32 : 0) + 26);
+    const box = d.getBoundingClientRect();
+    if (need <= box.width) continue;
+    const width = Math.min(need, 1200, hi - lo);
+    if (width <= box.width) continue;
+    const left = Math.max(lo, Math.min(box.left + box.width / 2 - width / 2, hi - width));
+    d.style.width = width + "px";
+    d.style.marginLeft = (left - box.left) + "px";
+    // a scrolling box around it (e.g. a .card) would clip the wider formula
+    for (let e = d.parentElement; e && e !== document.body; e = e.parentElement)
+      if (getComputedStyle(e).overflowX !== "visible") { e.style.overflowX = "visible"; e.setAttribute("data-widen-ov", ""); }
+  }
+}
+document.addEventListener("DOMContentLoaded", widenMath);
+if (document.fonts) document.fonts.ready.then(widenMath);
+addEventListener("resize", widenMath);
+</script>
+</body>
+</html>

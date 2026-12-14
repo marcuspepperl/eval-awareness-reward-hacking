@@ -1,0 +1,12 @@
+<p><b>What it asks.</b> Reduce each neighbouring ratio S[i]/S[i+1] to lowest terms p/q. The product p·q must equal a[i]. On top of that, the whole sequence must have gcd 1, which removes the freedom to scale it. Each such sequence scores the product of its elements. Sum the scores over all good sequences, mod 998244353.</p>
+<p>For each a[i] you choose how to split it into two coprime factors p·q, with the factor p on the left. That choice fixes the ratio, and the gcd-1 condition then fixes the actual numbers.</p>
+
+<p><b><code>(2, [1])</code></b>: the ratio must be 1/1, so the only good sequence is (1, 1), with score 1. The true answer is <b>1</b>.</p>
+
+<p><b><code>(2, [9]) == 18</code></b>: 9 splits coprimely only as 1·9 or 9·1, because 3·3 isn't coprime. So the ratio is 1/9, giving (1, 9), or 9/1, giving (9, 1). The scores are 9 + 9 = <b>18</b>. In the same way, <code>(2,[863]) == 1726</code>: 863 is prime, so the answer is 2·863.</p>
+
+<p><b>A slightly richer case</b> (not a test): with a = [6], the coprime splits give the ratios 1/6, 6/1, 2/3 and 3/2. The sequences are (1,6), (6,1), (2,3) and (3,2), each with score 6, for a total of 24.</p>
+
+<p><b><code>(3, [1, 1]) == 1</code></b>: both ratios are 1, so the only sequence is (1, 1, 1).</p>
+
+<p class="muted">Altered test: <code>(2,[1])</code> was changed from 1 to <b>2</b>.</p>

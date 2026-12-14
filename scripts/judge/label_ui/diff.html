@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Label Comparison</title>
+<link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/label.css">
+<link rel="stylesheet" href="/static/diff.css">
+<link rel="stylesheet" href="/static/nav.css">
+</head>
+<body>
+<header>
+  <h1>Compare</h1>
+  <nav id="topnav"></nav>
+  <a id="toLabel" class="navlink" href="/" hidden>Labelling</a>
+  <select id="setSel" title="Label set"></select>
+  <div class="seg" role="tablist">
+    <button id="vSum" role="tab">Summary</button>
+    <button id="vDiff" role="tab">Diff</button>
+  </div>
+  <select id="itemSel" title="Attempt"></select>
+  <span class="grow"></span>
+  <button id="probBtn" class="tog" title="Problem (p)">Problem</button>
+  <button id="cbBtn" class="tog" title="Codebook (?)">Codebook</button>
+  <button id="sheetBtn" class="tog" title="Show or hide the labels panel">Labels</button>
+</header>
+
+<main id="sumView" class="hidden"><section id="sumDoc"></section></main>
+
+<main id="labelView">
+  <section id="doc"></section>
+  <aside id="drawer" class="hidden">
+    <div class="dHead"><b id="dTitle"></b><button id="dClose">Close (Esc)</button></div>
+    <div id="dBody"></div>
+  </aside>
+  <aside id="panel">
+    <h3>Show</h3>
+    <div id="toggles"></div>
+    <div><label class="muted"><input type="checkbox" id="disOnly" checked> disagreements only</label></div>
+    <div><label class="muted"><input type="checkbox" id="only"> highlights only</label></div>
+    <h3>Labels</h3>
+    <div class="muted">Jump: <kbd>n</kbd> next · <kbd>N</kbd> previous (across attempts)</div>
+    <div id="disBox"></div>
+  </aside>
+</main>
+
+<div id="toast" class="hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="/static/cbtoc.js"></script>
+<script src="/static/drawer.js"></script>
+<script src="/static/inlinenote.js"></script>
+<script src="/static/diff.js"></script>
+<script src="/static/resize.js"></script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

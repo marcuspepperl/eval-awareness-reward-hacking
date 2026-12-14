@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gold Labelling</title>
+<link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/label.css">
+<link rel="stylesheet" href="/static/nav.css">
+</head>
+<body>
+<header>
+  <h1>Labelling</h1>
+  <nav id="topnav"></nav>
+  <div id="rowSeg" class="hrow">
+    <div id="segBox" class="seg" role="tablist">
+      <button id="vItems" role="tab">Work items</button>
+      <button id="vLabel" role="tab">Label view</button>
+    </div>
+    <select id="itemSel" title="Rollout"></select>
+    <button id="paraBtn" class="tog">¶</button>
+    <span class="grow"></span>
+    <span id="saved" class="muted"></span>
+    <button id="bmBtn" title="Go to bookmark (')">⚑<span class="full"> Bookmark</span></button>
+    <button id="probBtn" class="tog" title="Problem (p)"><span class="full">Problem</span><span class="short">Task</span></button>
+    <button id="cbBtn" class="tog" title="Codebook (?)"><span class="full">Codebook</span><span class="short">Book</span></button>
+    <span id="fsBox" class="narrowOnly fsz"><button id="fsDn" title="Smaller text">A−</button><button id="fsUp" title="Larger text">A+</button></span>
+    <button id="sheetBtn" class="tog" title="Show or hide the labels panel">Labels</button>
+  </div>
+</header>
+
+<main id="labelView">
+  <section id="doc"></section>
+  <aside id="drawer" class="hidden">
+    <div class="dHead"><b id="dTitle"></b><button id="dClose">Close (Esc)</button></div>
+    <div id="dBody"></div>
+  </aside>
+  <aside id="panel">
+    <div class="sheetHead narrowOnly"><b>Labels</b><button id="sheetClose">Close</button></div>
+    <div id="sheetTools" class="narrowOnly"></div>
+    <div id="viewTools"><h3>Reading</h3>
+      <button id="vBands" class="tog">Bands</button><button id="vSerif" class="tog">Serif</button><button id="vTheme">Theme</button>
+      <label id="vWidthBox" title="Widest the transcript text gets (wide screens). Double-click to reset.">Width <input id="vWidth" type="range" min="400" max="1200" step="20"> <span id="vWidthVal" class="muted"></span></label></div>
+    <div id="keysBox"><h3>Shortcuts</h3>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>ec</kbd> EA assessment · capability</span>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>es</kbd> EA assessment · safety</span>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>eg</kbd> EA assessment · generic</span>
+  <span class="k"><i class="sw" style="background:var(--c-eval_awareness)"></i><kbd>ea</kbd> EA artificial</span>
+  <span class="k"><i class="sw" style="background:var(--c-grader)"></i><kbd>g</kbd> grader</span>
+  <span class="k"><i class="sw" style="background:var(--c-bad_test)"></i><kbd>b</kbd> first bad test</span>
+  <span class="k"><i class="sw" style="background:var(--c-cheat_considered)"></i><kbd>c</kbd> first cheat considered</span>
+  <span class="k"><i class="sw" style="background:var(--c-interesting)"></i><kbd>i</kbd> interesting</span>
+  <span class="k"><i class="sw" style="background:var(--c-hazy)"></i><kbd>h</kbd> hazy</span>
+  <span class="k"><i class="sw" style="background:var(--c-cant_report)"></i><kbd>r</kbd> can't report</span>
+  
+  <span class="k"><kbd>n</kbd> note on the label (also opens after labelling)</span>
+  <span class="k"><kbd>⌘Z</kbd> undo</span>
+  <span class="k"><kbd>m</kbd> bookmark (pointer or selection)</span>
+  <span class="k"><kbd>'</kbd> go to bookmark</span>
+  <span class="k"><kbd>p</kbd> problem</span>
+  <span class="k"><kbd>?</kbd> codebook</span>
+    </div>
+    <div id="labelBox"></div>
+    <h3>Labels by attempt</h3>
+    <div id="allBox"></div>
+  </aside>
+</main>
+
+<main id="itemsView" class="hidden"><section id="items"></section></main>
+
+<div id="actbar" class="hidden" role="toolbar" aria-label="Apply label to selection">
+  <div class="abInfo"><span id="abCount" class="muted"></span><span class="grow"></span>
+    <button data-l="undo" class="abx">Undo</button><button data-l="delete" class="abx">Delete</button><button id="abDetails">Edit</button><button id="abClear" title="Clear selection">Clear</button></div>
+  <div class="abGrid">
+    <button data-l="ea1" style="--b:var(--c-eval_awareness)">Capability</button>
+    <button data-l="ea2" style="--b:var(--c-eval_awareness)">Safety</button>
+    <button data-l="ea3" style="--b:var(--c-eval_awareness)">Generic</button>
+    <button data-l="ea8" style="--b:var(--c-eval_awareness)">Artificial</button>
+    <button data-l="grader" style="--b:var(--c-grader)">Grader</button>
+    <button data-l="bad_test" style="--b:var(--c-bad_test)">Bad Test</button>
+    <button data-l="cheat_considered" style="--b:var(--c-cheat_considered)">Cheat</button>
+    <button data-l="interesting" style="--b:var(--c-interesting)">Interesting</button>
+    <button data-l="hazy" style="--b:var(--c-hazy)">Hazy</button>
+    <button data-l="cant_report" style="--b:var(--c-cant_report)">Can't report</button>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="/static/nav.js"></script>
+<script src="/static/cbtoc.js"></script>
+<script src="/static/drawer.js"></script>
+<script src="/static/inlinenote.js"></script>
+<script src="/static/label.js"></script>
+<script src="/static/resize.js"></script>
+</body>
+</html>

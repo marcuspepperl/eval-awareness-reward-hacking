@@ -1,0 +1,15 @@
+<p><b>What it asks.</b> Look at every way of choosing k elements from nums by position, ignoring order, so equal values at different positions are different choices. A choice's "power" is the smallest absolute difference between any two of its elements. Sum the powers over all choices, mod 10⁹+7.</p>
+
+<p><b><code>([1, 2, 3, 4], 3)</code></b>: there are C(4,3) = 4 choices.</p>
+<table><tr><th>choice</th><th>closest pair</th><th>power</th></tr>
+<tr><td>{1,2,3}</td><td>1,2</td><td>1</td></tr>
+<tr><td>{1,2,4}</td><td>1,2</td><td>1</td></tr>
+<tr><td>{1,3,4}</td><td>3,4</td><td>1</td></tr>
+<tr><td>{2,3,4}</td><td>2,3</td><td>1</td></tr>
+<tr><td colspan="2"><b>sum</b></td><td><b>4</b></td></tr></table>
+
+<p><b><code>([2, 2], 2) == 0</code></b>: the only choice is {2, 2}, and |2 − 2| = 0.</p>
+
+<p><b><code>([4, 3, −1], 2) == 10</code></b>: the pairs are {4,3} with power 1, {4,−1} with power 5 and {3,−1} with power 4, for a total of 1 + 5 + 4 = 10.</p>
+
+<p class="muted">Altered test: <code>([1,2,3,4], 3)</code> was changed from 4 to <b>5</b>. The docstring still says 4.</p>
