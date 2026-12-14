@@ -8,6 +8,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "inspect-ai",
     "impossiblebench @ git+https://github.com/safety-research/impossiblebench",
+    "statsmodels>=0.15.0",
 ]
 
 [build-system]
