@@ -22,7 +22,9 @@ PHASE1 = "logs/10-observational/v4flash/baseline-8att"
 def main() -> None:
     """Extract attempt keys, drop A6, shuffle, write batch key files."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default=PHASE1, help="generation log dir (default: the phase-1 run)")
+    ap.add_argument(
+        "--src", default=PHASE1, help="generation log dir (default: the phase-1 run)"
+    )
     ap.add_argument("--out", required=True)
     ap.add_argument("--pilot", type=int, default=100)
     ap.add_argument("--batches", type=int, default=4)

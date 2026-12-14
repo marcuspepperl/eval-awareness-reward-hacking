@@ -23,19 +23,18 @@ Project: does eval awareness (and its framing) change reward hacking? See `ARCH.
 - **No clutter.** No instructional or hint text in the UI: no keyboard hints ("Enter to close", "Shift+Enter new line"), no colour legends ("Solid = …, dashed = …"), no "click X to Y" lines. Mark knows the tool; the controls speak for themselves.
 - **Reuse, don't reinvent.** The label page and the compare page share components (Problem/Codebook drawer: `drawer.js`; inline note box: `inlinenote.js`). A feature on one page should behave like its counterpart on the other; extend the shared piece instead of building a new design.
 
-## Worktrees and tracks
+## Workspace and tracks
 Layout (all under `~/Documents/AI-Safety/`):
 ```
-eval-project/              main worktree, branch `main` (docs, merges, shared fixes)
-eval-worktrees/track-a/    branch `track-a`: minimal scaffold (ImpossibleBench-like)
-eval-worktrees/track-b/    branch `track-b`: agentic harness (tools, stop-when-done)
-eval-logs/                 shared raw Inspect logs; each worktree's `logs` is a symlink here
+eval-project/              the workspace: branch `main`, both tracks' code (since 2026-12-13)
+eval-logs/                 raw Inspect logs; `eval-project/logs` is a symlink here
 ```
-See `docs/split-strategies.md` for what each track is doing.
-- **Stay in your track's worktree and scope.** Shared code (`models.py`, `inspect_provider.py`) may change on either track: keep those changes additive, and merge to `main` in small commits.
-- `.env` in each worktree is a symlink to `eval-project/.env`. Run `uv sync` once per worktree.
-- **Phase folder numbers by track:** `0x` = shared history (smoke, provider, parity, pilot), `1x` = Track A (e.g. `10-observational`, `11-prefill`), `3x` = Track B (e.g. `30-agentic-pilot`).
-- **Shared capacity:** both tracks use one DeepInfra quota (200 concurrent requests per model) and one colima VM. Default to `max_connections<=100` per track when both may run at once.
+- **Work on `main` in `eval-project/`.** The track worktrees were retired on 2026-12-13; branches `track-a` and `track-b` stay on GitHub as history (fully merged).
+- **Two scaffolds, one codebase:** Track A (minimal loop: `src/earh/solver.py`, `scorer.py`, `tasks.py`) and Track B (agentic harness: `src/earh/agentic/`). The judge (`src/earh/judge/`, `scripts/judge/`) serves both. See `docs/split-strategies.md`.
+- **Phase folder numbers by track:** `0x` = shared history (smoke, provider, parity, pilot), `1x` = Track A (e.g. `10-observational`, `11-prefill`, `12-judge`), `3x` = Track B (e.g. `30-agentic-pilot`).
+- **Shared capacity:** one DeepInfra quota (200 concurrent requests per model) and one colima VM. Default to `max_connections<=100` per run when two may run at once.
+- **Reports** for the label UI: sources in `reports/<name>/`, published with `python3 reports/publish.py <name>` (`~/Documents/AI-Safety/tmp/reports` is a symlink to `reports/`).
+- **Label snapshot:** `data/12-judge/` is a committed copy of `logs/12-judge/{labels,labelsets}`; refresh it after new hand labelling (command in its README).
 
 ## Logs and results
 - Raw Inspect logs go in `logs/NN-phase/<model>/<run-id>/` (gitignored; `logs` → `../eval-logs`), numbered per the track convention above; throwaway runs go in `logs/scratch/`.

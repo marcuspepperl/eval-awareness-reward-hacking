@@ -2,8 +2,9 @@
 
 Usage: --model deepinfra-raw/v4flash  or  --model deepinfra-raw/qwen3-32b
 Tools: supported for models with a parser (spec.supports_tools): V4/V4.1-Flash (DSML)
-and GLM-5.3-Flash (<tool_call>). With tools, prior reasoning stays in context (DeepSeek's
-encoder auto-disables drop_thinking; GLM's template keeps it by default).
+GLM-5.3-Flash and MiMo-V2.6-Flash (<tool_call>). With tools, prior reasoning stays in
+context (DeepSeek's encoder auto-disables drop_thinking; GLM's and MiMo's rules keep
+everything after the last user message).
 Model args (-M): drop_thinking (bool, default True), reasoning_effort (V4 only: low|high|max),
                  max_connections (int, default 32).
 
@@ -22,6 +23,8 @@ import time
 from typing import Any
 
 import httpx
+import openai
+import pydantic
 from inspect_ai.model import (
     ChatCompletionChoice,
     ChatMessage,
@@ -166,6 +169,14 @@ def _to_tool_calls(openai_calls: list[dict[str, Any]]) -> list[ToolCall]:
     return calls
 
 
+def _is_context_overflow(ex: openai.BadRequestError) -> bool:
+    """Whether a 400 from DeepInfra means the prompt exceeded the context window."""
+    msg = str(ex).lower()
+    return "context" in msg and any(
+        w in msg for w in ("length", "window", "exceed", "maximum")
+    )
+
+
 def _parse_with_tools(
     spec: ModelSpec,
     prefill: str,
@@ -290,7 +301,8 @@ class DeepInfraRawAPI(ModelAPI):
             messages,
             prefill,
             drop_thinking=self.drop_thinking,
-            reasoning_effort=self.reasoning_effort,
+            reasoning_effort=self.reasoning_effort
+            or self.spec.default_reasoning_effort,
         )
         request: dict[str, Any] = dict(
             model=self.spec.deepinfra_id,
@@ -306,7 +318,17 @@ class DeepInfraRawAPI(ModelAPI):
             request["seed"] = config.seed
 
         start = time.monotonic()
-        text, finish_reason, usage = await self._stream(request)
+        try:
+            text, finish_reason, usage = await self._stream(request)
+        except openai.BadRequestError as ex:
+            if not _is_context_overflow(ex):
+                raise
+            output = ModelOutput.from_content(
+                self.spec.deepinfra_id, "", stop_reason="model_length", error=str(ex)
+            )
+            return output, ModelCall.create(
+                request=request, response={"error": str(ex)}
+            )
 
         metadata: dict[str, Any] = {"prefill": prefill} if prefill else {}
         tool_calls: list[ToolCall] = []
@@ -368,8 +390,18 @@ class DeepInfraRawAPI(ModelAPI):
         return "".join(chunks), finish_reason, usage
 
     def should_retry(self, ex: BaseException) -> bool:
-        """Retry the same transient errors as Inspect's OpenAI provider."""
-        return openai_should_retry(ex)
+        """Retry Inspect's OpenAI-transient errors, plus DeepInfra stream glitches.
+
+        DeepInfra occasionally fails mid-stream serializing its own chunk (server-side
+        "validation errors for OpenAICompletionStreamOut ... logprobs"; seen with GLM),
+        which surfaces as a generic error; locally, a chunk may also fail SDK validation.
+        Both are transient, so the request is retried.
+        """
+        return (
+            openai_should_retry(ex)
+            or isinstance(ex, pydantic.ValidationError)
+            or "OpenAICompletionStreamOut" in str(ex)
+        )
 
     def max_connections(self) -> int:
         """Concurrent request cap (from the max_connections model arg)."""

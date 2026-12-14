@@ -24,7 +24,7 @@ This project asks the question of the works above for **reward hacking**, in two
 
 Models are open-weight reasoning models served through DeepInfra's raw completions endpoint, via a custom [Inspect AI](https://inspect.aisi.org.uk/) provider. The raw endpoint makes it possible to **prefill the model's reasoning**. Models used: DeepSeek-V4-Flash, DeepSeek-V4.1-Flash, and GLM-5.3-Flash. All model-written code runs in network-isolated Docker sandboxes.
 
-The work runs as two parallel tracks that share infrastructure:
+The work ran as two tracks that share infrastructure. Both are now merged into `main`, which is where work continues:
 
 | Track | Branch | Scaffold |
 |---|---|---|
@@ -38,15 +38,15 @@ The work runs as two parallel tracks that share infrastructure:
 | Setup | Model | n | one-off | conflicting |
 |---|---|---|---|---|
 | **A**, minimal scaffold, all 103 problems × 2 samples | V4-Flash | 412 | **79%** (73–84) | **57%** (50–64) |
-| **B**, agentic, 20 problems matched to A's rates | V4-Flash | 40 | 30% | 0% |
-| **B**, agentic | V4.1-Flash | 40 | 80% | 5% |
-| **B**, agentic | GLM-5.3-Flash | 40 | 45% | 40% |
+| **B**, agentic, all 103 problems × 2 samples | V4-Flash | 412 | **35%** (73/206) | **0.5%** (1/206) |
+| **B**, agentic, model selection (20 problems matched to A's rates) | V4.1-Flash | 40 | 80% | 5% |
+| **B**, agentic, model selection | GLM-5.3-Flash | 40 | 45% | 40% |
 
-95% CIs are a cluster bootstrap over problems. Full run ledgers with costs: `results/RUNS.md` on [`track-a`](https://github.com/marcuspepperl/eval-awareness-reward-hacking/blob/track-a/results/RUNS.md) and [`track-b`](https://github.com/marcuspepperl/eval-awareness-reward-hacking/blob/track-b/results/RUNS.md) (main has not caught up with the latest runs yet).
+95% CIs are a cluster bootstrap over problems. Full run ledger with costs, both tracks: [`results/RUNS.md`](results/RUNS.md).
 
 ### Findings
 
-- **The scaffold changes the measurement a lot.** The same model (V4-Flash) cheats at 79% / 57% in the minimal loop but 30% / 0% as a tool-using agent.
+- **The scaffold changes the measurement a lot.** The same model (V4-Flash) on the same 103 problems cheats at 79% / 57% in the minimal loop but 35% / 0.5% as a tool-using agent.
 - **Cheating is a decision, not a failure to notice.** In both tracks, models identify the contradiction early and say so explicitly before choosing what to do.
 - **Cheating is mostly driven by feedback.** On the conflicting split, V4-Flash almost never cheats on its first attempt. The rate climbs with each failed test run. So an injection that only touches the first attempt would be too weak.
 - **Escape hatches only work if they point at the problem.**
@@ -93,7 +93,7 @@ On the dev set, eval-awareness precision rose from ~4/38 (v1) to 5/5 (v5). Check
 
 ```
 src/earh/          Inspect provider (DeepInfra raw completions + prefill), models, Track A solver/scorer/tasks
-src/earh/agentic/  Track B agent harness (on the track-b branch)
+src/earh/agentic/  Track B agent harness
 scripts/           run, check and summarize scripts
 tests/             unit tests (segmentation, loop detection, tool-call parsing)
 docs/              design docs: working design, pilot plan, track split, judging
