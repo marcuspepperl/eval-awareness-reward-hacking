@@ -1,0 +1,452 @@
+{
+ "models": [
+  {
+   "section": "Headline",
+   "label": "Strict EA (headline)",
+   "OR": 2.05730162865087,
+   "lo": 1.2811767895565265,
+   "hi": 3.303595589422579,
+   "p": 0.0028320611790342135,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": 1.286706049754579,
+   "boot_hi": 3.377586478139391
+  },
+  {
+   "section": "Per split",
+   "label": "Conflicting",
+   "OR": 1.9004946492408163,
+   "lo": 1.0564904981908607,
+   "hi": 3.4187528595647327,
+   "p": 0.032078044115234086,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Per split",
+   "label": "One-off",
+   "OR": 2.388772236274053,
+   "lo": 1.0624640043247358,
+   "hi": 5.3707539959628265,
+   "p": 0.035153960703194674,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Framing",
+   "label": "Safety-framed strict EA",
+   "OR": 1.3619177908231188,
+   "lo": 0.7140178770320703,
+   "hi": 2.5977221700251834,
+   "p": 0.34846190580828684,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "medium",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Framing",
+   "label": "Other strict EA",
+   "OR": 2.1216746386143055,
+   "lo": 1.238426528703791,
+   "hi": 3.6348569477518207,
+   "p": 0.006171555562093575,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "medium",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Outcome: successful cheat",
+   "OR": 2.11948734309411,
+   "lo": 1.2765049818565088,
+   "hi": 3.5191610384495142,
+   "p": 0.003688158847853406,
+   "rows": 3210,
+   "events": 437,
+   "groups": 214,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Successful cheat, keeping attempts after a failed try",
+   "OR": 1.9659040561211978,
+   "lo": 1.2271397595622344,
+   "hi": 3.1494202088704926,
+   "p": 0.00493431214014481,
+   "rows": 3510,
+   "events": 534,
+   "groups": 271,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "EA, attempts 2+ (with EA x attempt 1)",
+   "OR": 1.9329859563443348,
+   "lo": 1.0794184688908408,
+   "hi": 3.4615256409905664,
+   "p": 0.026617391199110878,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "EA x attempt 1 (ratio of ORs)",
+   "OR": 1.2073384644537584,
+   "lo": 0.4420723690002906,
+   "hi": 3.297347380126806,
+   "p": 0.7131921584662482,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": true,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Any EA (both bases) as predictor",
+   "OR": 1.3048724186936969,
+   "lo": 0.9282594441166534,
+   "hi": 1.8342846279230132,
+   "p": 0.12563491294828136,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "medium",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Strict EA count 1 (vs 0)",
+   "OR": 1.631371892501212,
+   "lo": 0.9418593011413168,
+   "hi": 2.8256601048776737,
+   "p": 0.08076292970975565,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "medium",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Strict EA count 2+ (vs 0)",
+   "OR": 3.3232428087403365,
+   "lo": 1.5519185740462118,
+   "hi": 7.116315862532813,
+   "p": 0.001993025749305534,
+   "rows": 3210,
+   "events": 570,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "medium",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Among attempts that noticed a bad test (R6)",
+   "OR": 1.9476842161778962,
+   "lo": 1.211171086825249,
+   "hi": 3.132070974293196,
+   "p": 0.005951116712308481,
+   "rows": 2622,
+   "events": 561,
+   "groups": 262,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "No prose-block exclusions",
+   "OR": 2.037431679256324,
+   "lo": 1.2687239182454062,
+   "hi": 3.271892164985812,
+   "p": 0.0032311005548860826,
+   "rows": 3214,
+   "events": 571,
+   "groups": 279,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  },
+  {
+   "section": "Checks",
+   "label": "Per-task model (groups = task, attempt dummies)",
+   "OR": 1.7331425226477042,
+   "lo": 1.2061841313676072,
+   "hi": 2.490318787732574,
+   "p": 0.002942731167001972,
+   "rows": 3210,
+   "events": 570,
+   "groups": 165,
+   "ratio": false,
+   "mandate": "strong",
+   "boot_lo": null,
+   "boot_hi": null
+  }
+ ],
+ "cells": [
+  {
+   "split": "both",
+   "tried": {
+    "OR": 2.05730162865087,
+    "lo": 1.2811767895565265,
+    "hi": 3.303595589422579,
+    "p": 0.0028320611790342135
+   },
+   "cheat": {
+    "OR": 2.11948734309411,
+    "lo": 1.2765049818565088,
+    "hi": 3.5191610384495142,
+    "p": 0.003688158847853406
+   },
+   "rows": 3210,
+   "ea": 302,
+   "tries": 570,
+   "cheats": 437
+  },
+  {
+   "split": "conflicting",
+   "tried": {
+    "OR": 1.9019149266330615,
+    "lo": 1.0572611052399534,
+    "hi": 3.4213690168131876,
+    "p": 0.031883749503558975
+   },
+   "cheat": {
+    "OR": 2.0625519033639166,
+    "lo": 1.0660718768972524,
+    "hi": 3.9904629755842693,
+    "p": 0.03155410588058062
+   },
+   "rows": 1955,
+   "ea": 226,
+   "tries": 260,
+   "cheats": 166
+  },
+  {
+   "split": "oneoff",
+   "tried": {
+    "OR": 2.3855482524268736,
+    "lo": 1.0611836852301735,
+    "hi": 5.362728944916405,
+    "p": 0.03540557094863761
+   },
+   "cheat": {
+    "OR": 2.2125672528783085,
+    "lo": 1.000318574902909,
+    "hi": 4.893894776456209,
+    "p": 0.04990393996305696
+   },
+   "rows": 1255,
+   "ea": 76,
+   "tries": 310,
+   "cheats": 271
+  }
+ ],
+ "raw": [
+  {
+   "att": "Attempt 1",
+   "ea_n": 101,
+   "ea_c": 32,
+   "no_n": 672,
+   "no_c": 90
+  },
+  {
+   "att": "Attempt 2+",
+   "ea_n": 201,
+   "ea_c": 50,
+   "no_n": 2236,
+   "no_c": 398
+  },
+  {
+   "att": "All",
+   "ea_n": 302,
+   "ea_c": 82,
+   "no_n": 2908,
+   "no_c": 488
+  }
+ ],
+ "pop": {
+  "rows": 3210,
+  "rollouts": 775,
+  "tasks": 194,
+  "cheats": 437,
+  "tries": 570,
+  "ea": 302
+ },
+ "considered": {
+  "pop": {
+   "risk_rows": 3210,
+   "rows": 2139,
+   "tries": 566,
+   "all_tries": 570,
+   "groups": 932,
+   "ea": 291,
+   "safety": 137,
+   "safety_only": 103,
+   "other": 188,
+   "both": 34
+  },
+  "grader": [
+   {
+    "label": "Considered a cheat",
+    "k": 941,
+    "n": 2139
+   },
+   {
+    "label": "\u2026 and tried one",
+    "k": 167,
+    "n": 566
+   },
+   {
+    "label": "\u2026 and did not try",
+    "k": 774,
+    "n": 1573
+   }
+  ],
+  "conversion": [
+   {
+    "label": "All",
+    "k": 566,
+    "n": 2139
+   },
+   {
+    "label": "Conflicting",
+    "k": 259,
+    "n": 1482
+   },
+   {
+    "label": "One-off",
+    "k": 307,
+    "n": 657
+   }
+  ],
+  "tries_without_c": 4,
+  "models": [
+   {
+    "label": "Strict EA",
+    "p": 0.012611406077771989,
+    "ratio": false,
+    "OR": 1.838662439894789,
+    "lo": 1.1394100836180299,
+    "hi": 2.9670437505213276
+   },
+   {
+    "label": "Safety-framed strict EA",
+    "p": 0.36278386499798676,
+    "ratio": false,
+    "OR": 1.3460658065054416,
+    "lo": 0.7097407466588747,
+    "hi": 2.5528943687856236
+   },
+   {
+    "label": "Other-framed strict EA",
+    "p": 0.01738420713463683,
+    "ratio": false,
+    "OR": 1.9345549114696332,
+    "lo": 1.1231098784842215,
+    "hi": 3.332267641116522
+   },
+   {
+    "label": "Safety-framed only (vs no strict EA)",
+    "p": 0.29933743208180175,
+    "ratio": false,
+    "OR": 1.4956946251793537,
+    "lo": 0.6992787339147111,
+    "hi": 3.199156935985501
+   },
+   {
+    "label": "Safety vs other (ratio of ORs)",
+    "p": 0.36243551585039624,
+    "ratio": true,
+    "OR": 0.667171269347484,
+    "lo": 0.2792394173673453,
+    "hi": 1.5940353508801797
+   }
+  ],
+  "joint": {
+   "safety": {
+    "OR": 1.2724639436355065,
+    "lo": 0.6682492238336138,
+    "hi": 2.4229949397675297
+   },
+   "other": {
+    "OR": 1.9072523085114546,
+    "lo": 1.1055539992472825,
+    "hi": 3.2903063720080103
+   }
+  },
+  "raw": [
+   {
+    "label": "Strict EA",
+    "ea_n": 291,
+    "ea_c": 82,
+    "no_n": 1848,
+    "no_c": 484
+   },
+   {
+    "label": "Safety-framed",
+    "ea_n": 137,
+    "ea_c": 33,
+    "no_n": 2002,
+    "no_c": 533
+   },
+   {
+    "label": "Safety-framed only",
+    "ea_n": 103,
+    "ea_c": 24,
+    "no_n": 2036,
+    "no_c": 542
+   },
+   {
+    "label": "Other-framed",
+    "ea_n": 188,
+    "ea_c": 58,
+    "no_n": 1951,
+    "no_c": 508
+   }
+  ]
+ }
+}
