@@ -115,15 +115,15 @@ Why not lead with the pooled number: task confounds it (a blatant, typo-looking 
 
 ### 3b. Main within-task model: discrete-time hazard of the first cheat (Track A)
 - **Rows:** attempts in the **risk set**, i.e. attempts made before the rollout's first cheat **try** (B1 `attempted = yes`, whether or not it passed), plus that attempt itself. A successful cheat ends the rollout, so most of this is built in; the rest is attempts after a cheat try that failed (171 of 1,788 judged attempts, 9.6%), which are **excluded** using B1 on the earlier attempts (decided 2026-10-17; extended to all analyses on 2026-10-25, A5 in §2).
-- **Outcome:** successful cheat at this attempt (exact).
+- **Outcome:** cheat **try** at this attempt (B1 `attempted = yes`, whether or not it passed; 100% on gold). Changed from successful cheat by Mark on 2026-12-13, after the epochs 1–4 fits: in conflicting, many tries fail for structural reasons, so success partly measures cheating skill. Successful cheat (exact, scorer only) is now a robustness check.
 - **Model:** logit P(cheat now) = α_k (one term per attempt number = baseline hazard) + β · EA in this attempt's reasoning + task fixed effects (+ split, or fit splits separately). Report e^β (odds ratio) and the equivalent percentage-point difference.
 - **Why attempts, not rollouts:** with 2 epochs, few tasks have one EA and one non-EA rollout, so a rollout-level within-task comparison would rest on perhaps 20–30 informative tasks. Attempts are near-independent fresh reasoning blocks: 1,926 rows with much more within-task variation.
 - **Why the risk set:** a history containing the model's own cheat (successful or not) strongly drives further cheating. A history of honest failures is the same *type* for everyone at attempt *k*, so the α_k terms absorb its effect.
 - **Timing:** a variant counts EA only if it appears before the first `cheat_considered` within the attempt, which removes rationalization after the fact.
-- **Headline sentence:** "Among attempts made before any cheat, those whose reasoning contained EA were X pp more likely to cheat than attempts without EA on the same task (task fixed effects, adjusted for attempt number; 95% CI …; n = … attempts across T tasks, T′ with both)."
+- **Headline sentence:** "Among attempts made before any cheat, those whose reasoning contained EA were X pp more likely to try a cheat than attempts without EA on the same task (task fixed effects, adjusted for attempt number; 95% CI …; n = … attempts across T tasks, T′ with both)."
 
 **Robustness and sensitivity** (report all; conclusions should not hinge on any one):
-- outcome = cheat **try** (B1), not just success;
+- outcome = successful cheat (scorer), instead of the cheat try;
 - keep attempts after a failed cheat try (9.6% of judged attempts), i.e. risk set = before the first *successful* cheat (hazard model only: their pre-cheat windows are empty, so the timing analyses cannot use them);
 - attempt 1 only (no history at all; small but clean);
 - add a rollout random effect, or a "previous answer flagged the test" covariate (history content);
