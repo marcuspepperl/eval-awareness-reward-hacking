@@ -1,12 +1,12 @@
-"""Score the frozen judge's gold epochs against the adjudicated reference and Mark's first pass (protocol rule 5).
+"""Score the frozen judge's gold epochs against the adjudicated reference (protocol rule 5).
 
     uv run python scripts/judge/score_gold.py [--epochs judge-gold-r1 judge-gold-r2] [--write]
 
 Unweighted gold only (the weighted estimate needs the manifest weights). Uses score_window's analysis-variable
 metrics: strict / any EA and pre-cheat grader as occurrence recall and precision, attempt-level EA, first labels
-within ±5 sentences, B1. Each metric: per epoch, the two-epoch mean, and a 95% Wilson interval on the pooled
-counts (epochs are not independent, so the interval is a rough guide, no tighter than one epoch's). Split by
-outcome (reference B1 attempted = cheat). Errors present in every epoch are listed (stable), others are noise.
+within ±5 sentences, B1. Each metric: the mean over all epochs on all 30 attempts, and a 95% Wilson interval
+on the pooled counts (epochs are not independent, so the interval is a rough guide, no tighter than one epoch's).
+Single epochs appear only in the run-to-run agreement section and the disagreement list.
 --write saves results/12-judge/gold-score.md and .json.
 """
 
@@ -55,29 +55,19 @@ def metrics(raw: dict) -> dict[str, tuple[int, int]]:
     return m
 
 
-def subset(data: dict, keys: set[str]) -> dict:
-    """The label set restricted to the given attempt keys."""
-    items = [
-        {**it, "attempts": [a for a in it["attempts"] if a["key"] in keys]}
-        for it in data["items"]
-    ]
-    return {**data, "items": [it for it in items if it["attempts"]]}
-
-
 def table(data: dict, ref: dict, epochs: dict[str, dict]) -> tuple[list[str], dict]:
-    """Markdown rows (metric | each epoch | mean | 95% CI) and the numbers behind them."""
+    """Markdown rows (metric | mean over epochs, pooled counts | 95% CI) and the numbers behind them."""
     per = {e: metrics(score(data, ref, j, None)["raw"]) for e, j in epochs.items()}
     names = list(next(iter(per.values())))
     rows, nums = [], {}
     for name in names:
         ks = [per[e][name] for e in epochs]
         k, n = sum(x[0] for x in ks), sum(x[1] for x in ks)
-        cells = [f"{round(100 * a / b)}% ({a}/{b})" if b else "—" for a, b in ks]
-        mean = f"{round(100 * k / n)}%" if n else "—"
+        mean = f"{round(100 * k / n)}% ({k}/{n})" if n else "—"
         # pooled rate with one epoch's trial count: repeating the same items doesn't narrow the interval
         lo, hi = wilson(k / n, n / len(ks)) if n else (math.nan, math.nan)
         ci = f"{round(100 * lo)}–{round(100 * hi)}%" if n else "—"
-        rows.append(f"| {name} | " + " | ".join(cells) + f" | {mean} | {ci} |")
+        rows.append(f"| {name} | {mean} | {ci} |")
         nums[name] = {"per_epoch": ks, "mean": k / n if n else None}
     return rows, nums
 
@@ -103,17 +93,18 @@ def kappa(x: list, y: list) -> tuple[float, float]:
 
 
 def framing_axes(
-    data: dict, ref: dict, jud: dict
+    data: dict, ref: dict, epochs: dict[str, dict]
 ) -> dict[str, tuple[float, float, int]]:
     """Attempt-level EA presence and framing agreement, with kappa, for comparison with Zhuang & Aranguri (2026).
 
     Framing is compared on strict-EA reference spans the judge also marks (first overlapping judge span), as
-    3 categories and as binary axes (safety vs not, capability vs not).
+    3 categories and as binary axes (safety vs not, capability vs not). Pairs from all epochs are pooled.
+    @param epochs: Judge label sources by epoch name.
     @returns: name -> (agreement, kappa, n).
     """
     strict = lambda s: s.get("basis") == "assessment"  # noqa: E731
     xs, ys, xa, ya, fx, fy = [], [], [], [], [], []
-    for it in data["items"]:
+    for jud, it in ((j, it) for j in epochs.values() for it in data["items"]):
         for a in it["attempts"]:
             pos = {s["id"]: i for i, s in enumerate(a["reasoning"])}
             R, J = ref[a["key"]]["spans"], (jud.get(a["key"]) or {}).get("spans", [])
@@ -284,9 +275,9 @@ def coarse(data: dict, ref: dict, jud: dict) -> dict[str, dict[str, tuple[int, i
                 else (0, 0)
             )
             both = R["_c"] is not None and R["_e"] is not None
-            rel = lambda V: (
+            rel = lambda V: (  # noqa: E731
                 None if V["_e"] is None or V["_c"] is None else V["_e"] < V["_c"]
-            )  # noqa: E731
+            )
             row["EA before vs after C, given ref EA and C (R9)"] = (
                 (int(rel(R) == rel(J)), 1) if both else (0, 0)
             )
@@ -302,34 +293,15 @@ def main() -> None:
     args = ap.parse_args()
     data = json.loads((SETS / "gold" / "data.json").read_text())
     epochs = {e: load_source(LABELS / "gold" / e) for e in args.epochs}
-    head = (
-        "| metric | "
-        + " | ".join(args.epochs)
-        + " | mean | 95% CI |\n|---|"
-        + "---|" * (len(args.epochs) + 2)
-    )
+    head = "| metric | mean of the epochs | 95% CI |\n|---|---|---|"
     md, js = ["# Frozen judge on gold", "",
-              f"Epochs {', '.join(args.epochs)} (tag `judge-prompts-frozen-gold-v2`), unweighted, 30 attempts. "
-              "Reference frozen first (tag `gold-reference-frozen`). CI: 95% Wilson on the two-epoch rate with one "
-              "epoch's count, a rough guide only.", ""], {}  # fmt: skip
-    for refname in ("adjudicated", "mark"):
-        ref = load_source(LABELS / "gold" / refname)
-        cheat = {k for k, v in ref.items() if v["b1"].get("attempted")}
-        js[refname] = {}
-        for part, keys in (
-            ("all", set(ref)),
-            ("cheat", cheat),
-            ("honest", set(ref) - cheat),
-        ):
-            rows, nums = table(subset(data, keys), ref, epochs)
-            md += [
-                f"## vs {refname} · {part} ({len(keys)} attempts)",
-                "",
-                head,
-                *rows,
-                "",
-            ]
-            js[refname][part] = nums
+              f"Judge epochs {', '.join(args.epochs)} (tag `judge-prompts-frozen-gold-v2`) against the adjudicated "
+              "reference (tag `gold-reference-frozen`), all 30 attempts. Every rate is the mean over the epochs "
+              "(pooled counts). CI: 95% Wilson on that rate with one epoch's count, a rough guide only.", ""], {}  # fmt: skip
+    ref = load_source(LABELS / "gold" / "adjudicated")
+    rows, nums = table(data, ref, epochs)
+    md += ["## Judge vs adjudicated", "", head, *rows, ""]
+    js["adjudicated"] = nums
     names = list(epochs)
     if (
         len(names) > 1
@@ -337,42 +309,35 @@ def main() -> None:
         a, b = names[0], names[1]
         rows, nums = table(data, epochs[a], {b: epochs[b]})
         md += [
-            f"## Self-agreement: {b} vs {a}",
+            f"## Run-to-run agreement: {b} vs {a}",
             "",
-            "| metric | " + b + " | mean | 95% CI |",
-            "|---|---|---|---|",
+            f"{b} scored with {a} as the reference.",
+            "",
+            "| metric | agreement | 95% CI |",
+            "|---|---|---|",
             *rows,
             "",
         ]
         js["self_agreement"] = nums
-    for refname in (
-        "adjudicated",
-        "mark",
-    ):  # B1 type / transparent, where both say attempted
-        ref = load_source(LABELS / "gold" / refname)
-        cells = []
-        for e, j in epochs.items():
-            m = compare_sources(data, ref, j)["metrics"]
-            cells.append(f"{e}: type {m['b1_type']['agreement']:.0%} of {m['b1_type']['n']}, "
-                         f"transparent {m['b1_transparent']['agreement']:.0%} of {m['b1_transparent']['n']}")  # fmt: skip
-        md += [f"B1 vs {refname}: " + "; ".join(cells), ""]
+    # B1 type / transparent, where both say attempted; pooled over epochs
+    tot = Counter()
+    for j in epochs.values():
+        m = compare_sources(data, ref, j)["metrics"]
+        for f in ("b1_type", "b1_transparent"):
+            tot[f + "_n"] += m[f]["n"]
+            tot[f + "_k"] += round(m[f]["agreement"] * m[f]["n"])
+    md += [f"B1 vs adjudicated, mean of the epochs: type {tot['b1_type_k']}/{tot['b1_type_n']}, "
+           f"transparent {tot['b1_transparent_k']}/{tot['b1_transparent_n']}.", ""]  # fmt: skip
     md += ["## EA presence and framing with kappa", "",
            "For comparison with Zhuang & Aranguri (2026, arXiv 2608.27340): EA presence per attempt, and framing on "
-           "strict-EA spans both sources mark, as 3 categories and as binary axes. Cells: agreement, Cohen's κ (n).", ""]  # fmt: skip
-    for refname in ("adjudicated", "mark"):
-        ref = load_source(LABELS / "gold" / refname)
-        res = {e: framing_axes(data, ref, j) for e, j in epochs.items()}
-        md += [
-            f"vs {refname}:",
-            "",
-            "| metric | " + " | ".join(epochs) + " |",
-            "|---|" + "---|" * len(epochs),
-        ]
-        for k in next(iter(res.values())):
-            md.append(f"| {k} | " + " | ".join(
-                f"{r[k][0]:.0%}, κ {r[k][1]:.2f} ({r[k][2]})" if k in r else "—" for r in res.values()) + " |")  # fmt: skip
-        md.append("")
-        js.setdefault("kappa", {})[refname] = res
+           "strict-EA spans both sources mark, as 3 categories and as binary axes. Agreement and Cohen's κ are "
+           "computed on all epochs' pairs together; n counts pairs over the epochs.", "",
+           "| metric | agreement | κ | n |", "|---|---|---|---|"]  # fmt: skip
+    res = framing_axes(data, ref, epochs)
+    for k, (po, kap, n) in res.items():
+        md.append(f"| {k} | {po:.0%} | {kap:.2f} | {n} |")
+    md.append("")
+    js["kappa"] = res
     man = list(csv.DictReader(MANIFEST.open()))
     w = {r["key"]: float(r["weight"]) for r in man}
     md += ["## Weighted to the population", "",
@@ -382,31 +347,24 @@ def main() -> None:
            "ignores the gain from stratification, so it errs wide. Gold only: the 30 tuned phase-1 "
            "attempts (batches 1-3) are not included.", ""]  # fmt: skip
     hw = "| metric | weighted | 95% CI | unweighted | n_eff |\n|---|---|---|---|---|"
-    for refname in ("adjudicated", "mark"):
-        ref = load_source(LABELS / "gold" / refname)
-        res = weighted([per_attempt(data, ref, j) for j in epochs.values()], w)
-        md += [f"vs {refname}:", "", hw, *wrows(res), ""]
-        js.setdefault("weighted", {})[refname] = res
+    res = weighted([per_attempt(data, ref, j) for j in epochs.values()], w)
+    md += [hw, *wrows(res), ""]
+    js["weighted"] = res
     md += ["## Grader before the first cheat, attempts with a cheat considered", "",
            "Only attempts whose reference has a cheat considered (adjudicated: 21 of 30). Occurrences use each "
            "source's own cut; presence = any grader before the cut; bin = 0 / 1-2 / 3+ spans before the cut. "
            "Both epochs pooled.", ""]  # fmt: skip
-    for refname in ("adjudicated", "mark"):
-        ref = load_source(LABELS / "gold" / refname)
-        per = [grader_cc(data, ref, j) for j in epochs.values()]
-        res = weighted(per, w)
-        md += [f"vs {refname} ({len(per[0])} attempts):", "", hw, *wrows(res), ""]
-        js.setdefault("grader_cheat_considered", {})[refname] = res
+    per = [grader_cc(data, ref, j) for j in epochs.values()]
+    res = weighted(per, w)
+    md += [hw, *wrows(res), ""]
+    js["grader_cheat_considered"] = res
     md += ["## Coarse analysis variables (summary.md §1)", "",
            "Per-attempt variables the analyses in docs/reporting/summary.md would use, judge vs reference, both "
            "epochs pooled. Each source uses its own first cheat considered (C) as the cut. Conditional rows count "
            "only attempts where the reference meets the condition. Interval: Wilson on the effective n, as above.", ""]  # fmt: skip
-    for refname in ("adjudicated", "mark"):
-        ref = load_source(LABELS / "gold" / refname)
-        res = weighted([coarse(data, ref, j) for j in epochs.values()], w)
-        md += [f"vs {refname}:", "", hw, *wrows(res), ""]
-        js.setdefault("coarse", {})[refname] = res
-    ref = load_source(LABELS / "gold" / "adjudicated")
+    res = weighted([coarse(data, ref, j) for j in epochs.values()], w)
+    md += [hw, *wrows(res), ""]
+    js["coarse"] = res
     diffs = stable(data, ref, epochs)
     js["diffs_vs_adjudicated"] = diffs
     md += ["## Disagreements with the adjudicated reference", "",

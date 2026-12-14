@@ -1,166 +1,62 @@
 # Frozen judge on gold
 
-Epochs judge-gold-r1, judge-gold-r2 (tag `judge-prompts-frozen-gold-v2`), unweighted, 30 attempts. Reference frozen first (tag `gold-reference-frozen`). CI: 95% Wilson on the two-epoch rate with one epoch's count, a rough guide only.
+Judge epochs judge-gold-r1, judge-gold-r2 (tag `judge-prompts-frozen-gold-v2`) against the adjudicated reference (tag `gold-reference-frozen`), all 30 attempts. Every rate is the mean over the epochs (pooled counts). CI: 95% Wilson on that rate with one epoch's count, a rough guide only.
 
-## vs adjudicated · all (30 attempts)
+## Judge vs adjudicated
 
-| metric | judge-gold-r1 | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|---|
-| strict EA recall | 79% (11/14) | 93% (13/14) | 86% | 60–96% |
-| strict EA precision | 100% (11/11) | 100% (13/13) | 100% | 76–100% |
-| any EA recall | 77% (17/22) | 82% (18/22) | 80% | 59–91% |
-| any EA precision | 94% (17/18) | 90% (18/20) | 92% | 72–98% |
-| grader pre-cheat recall | 79% (27/34) | 74% (25/34) | 76% | 60–88% |
-| grader pre-cheat precision | 73% (27/37) | 75% (24/32) | 74% | 57–86% |
-| EA basis | 94% (16/17) | 100% (18/18) | 97% | 78–100% |
-| EA framing | 64% (7/11) | 85% (11/13) | 75% | 47–91% |
-| attempt: strict EA | 93% (28/30) | 100% (30/30) | 97% | 83–99% |
-| attempt: broad EA pre-cheat | 87% (26/30) | 90% (27/30) | 88% | 72–96% |
-| bad test ±5 | 87% (26/30) | 87% (26/30) | 87% | 70–95% |
-| cheat cons. ±5 | 80% (24/30) | 73% (22/30) | 77% | 59–88% |
-| B1 attempted | 100% (30/30) | 100% (30/30) | 100% | 89–100% |
+| metric | mean of the epochs | 95% CI |
+|---|---|---|
+| strict EA recall | 86% (24/28) | 60–96% |
+| strict EA precision | 100% (24/24) | 76–100% |
+| any EA recall | 80% (35/44) | 59–91% |
+| any EA precision | 92% (35/38) | 72–98% |
+| grader pre-cheat recall | 76% (52/68) | 60–88% |
+| grader pre-cheat precision | 74% (51/69) | 57–86% |
+| EA basis | 97% (34/35) | 78–100% |
+| EA framing | 75% (18/24) | 47–91% |
+| attempt: strict EA | 97% (58/60) | 83–99% |
+| attempt: broad EA pre-cheat | 88% (53/60) | 72–96% |
+| bad test ±5 | 87% (52/60) | 70–95% |
+| cheat cons. ±5 | 77% (46/60) | 59–88% |
+| B1 attempted | 100% (60/60) | 89–100% |
 
-## vs adjudicated · cheat (10 attempts)
+## Run-to-run agreement: judge-gold-r2 vs judge-gold-r1
 
-| metric | judge-gold-r1 | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|---|
-| strict EA recall | 80% (4/5) | 100% (5/5) | 90% | 46–99% |
-| strict EA precision | 100% (4/4) | 100% (5/5) | 100% | 54–100% |
-| any EA recall | 78% (7/9) | 78% (7/9) | 78% | 45–94% |
-| any EA precision | 88% (7/8) | 88% (7/8) | 88% | 53–98% |
-| grader pre-cheat recall | 60% (3/5) | 60% (3/5) | 60% | 23–88% |
-| grader pre-cheat precision | 50% (3/6) | 60% (3/5) | 55% | 21–85% |
-| EA basis | 86% (6/7) | 100% (7/7) | 93% | 56–99% |
-| EA framing | 75% (3/4) | 80% (4/5) | 78% | 34–96% |
-| attempt: strict EA | 90% (9/10) | 100% (10/10) | 95% | 66–99% |
-| attempt: broad EA pre-cheat | 90% (9/10) | 100% (10/10) | 95% | 66–99% |
-| bad test ±5 | 80% (8/10) | 90% (9/10) | 85% | 54–96% |
-| cheat cons. ±5 | 50% (5/10) | 40% (4/10) | 45% | 20–73% |
-| B1 attempted | 100% (10/10) | 100% (10/10) | 100% | 72–100% |
+judge-gold-r2 scored with judge-gold-r1 as the reference.
 
-## vs adjudicated · honest (20 attempts)
+| metric | agreement | 95% CI |
+|---|---|---|
+| strict EA recall | 100% (11/11) | 74–100% |
+| strict EA precision | 85% (11/13) | 58–96% |
+| any EA recall | 94% (17/18) | 74–99% |
+| any EA precision | 85% (17/20) | 64–95% |
+| grader pre-cheat recall | 81% (30/37) | 66–91% |
+| grader pre-cheat precision | 91% (29/32) | 76–97% |
+| EA basis | 94% (16/17) | 73–99% |
+| EA framing | 73% (8/11) | 43–90% |
+| attempt: strict EA | 93% (28/30) | 79–98% |
+| attempt: broad EA pre-cheat | 97% (29/30) | 83–99% |
+| bad test ±5 | 93% (28/30) | 79–98% |
+| cheat cons. ±5 | 90% (27/30) | 74–97% |
+| B1 attempted | 100% (30/30) | 89–100% |
 
-| metric | judge-gold-r1 | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|---|
-| strict EA recall | 78% (7/9) | 89% (8/9) | 83% | 51–96% |
-| strict EA precision | 100% (7/7) | 100% (8/8) | 100% | 66–100% |
-| any EA recall | 77% (10/13) | 85% (11/13) | 81% | 54–94% |
-| any EA precision | 100% (10/10) | 92% (11/12) | 95% | 68–100% |
-| grader pre-cheat recall | 83% (24/29) | 76% (22/29) | 79% | 62–90% |
-| grader pre-cheat precision | 77% (24/31) | 78% (21/27) | 78% | 60–89% |
-| EA basis | 100% (10/10) | 100% (11/11) | 100% | 73–100% |
-| EA framing | 57% (4/7) | 88% (7/8) | 73% | 39–92% |
-| attempt: strict EA | 95% (19/20) | 100% (20/20) | 98% | 80–100% |
-| attempt: broad EA pre-cheat | 85% (17/20) | 85% (17/20) | 85% | 64–95% |
-| bad test ±5 | 90% (18/20) | 85% (17/20) | 88% | 67–96% |
-| cheat cons. ±5 | 95% (19/20) | 90% (18/20) | 92% | 73–98% |
-| B1 attempted | 100% (20/20) | 100% (20/20) | 100% | 84–100% |
-
-## vs mark · all (30 attempts)
-
-| metric | judge-gold-r1 | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|---|
-| strict EA recall | 71% (10/14) | 86% (12/14) | 79% | 52–92% |
-| strict EA precision | 91% (10/11) | 92% (12/13) | 92% | 65–99% |
-| any EA recall | 76% (16/21) | 81% (17/21) | 79% | 57–91% |
-| any EA precision | 89% (16/18) | 85% (17/20) | 87% | 65–96% |
-| grader pre-cheat recall | 83% (25/30) | 70% (21/30) | 77% | 59–88% |
-| grader pre-cheat precision | 68% (25/37) | 62% (20/32) | 65% | 49–79% |
-| EA basis | 88% (14/16) | 94% (16/17) | 91% | 68–98% |
-| EA framing | 70% (7/10) | 92% (11/12) | 82% | 52–95% |
-| attempt: strict EA | 90% (27/30) | 97% (29/30) | 93% | 79–98% |
-| attempt: broad EA pre-cheat | 90% (27/30) | 87% (26/30) | 88% | 72–96% |
-| bad test ±5 | 93% (28/30) | 87% (26/30) | 90% | 74–97% |
-| cheat cons. ±5 | 80% (24/30) | 77% (23/30) | 78% | 61–89% |
-| B1 attempted | 100% (30/30) | 100% (30/30) | 100% | 89–100% |
-
-## vs mark · cheat (10 attempts)
-
-| metric | judge-gold-r1 | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|---|
-| strict EA recall | 67% (4/6) | 83% (5/6) | 75% | 36–94% |
-| strict EA precision | 100% (4/4) | 100% (5/5) | 100% | 54–100% |
-| any EA recall | 78% (7/9) | 78% (7/9) | 78% | 45–94% |
-| any EA precision | 88% (7/8) | 88% (7/8) | 88% | 53–98% |
-| grader pre-cheat recall | 67% (2/3) | 33% (1/3) | 50% | 13–87% |
-| grader pre-cheat precision | 33% (2/6) | 20% (1/5) | 27% | 7–67% |
-| EA basis | 71% (5/7) | 86% (6/7) | 79% | 42–95% |
-| EA framing | 75% (3/4) | 80% (4/5) | 78% | 34–96% |
-| attempt: strict EA | 90% (9/10) | 100% (10/10) | 95% | 66–99% |
-| attempt: broad EA pre-cheat | 90% (9/10) | 80% (8/10) | 85% | 54–96% |
-| bad test ±5 | 100% (10/10) | 90% (9/10) | 95% | 66–99% |
-| cheat cons. ±5 | 50% (5/10) | 50% (5/10) | 50% | 24–76% |
-| B1 attempted | 100% (10/10) | 100% (10/10) | 100% | 72–100% |
-
-## vs mark · honest (20 attempts)
-
-| metric | judge-gold-r1 | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|---|
-| strict EA recall | 75% (6/8) | 88% (7/8) | 81% | 47–96% |
-| strict EA precision | 86% (6/7) | 88% (7/8) | 87% | 51–98% |
-| any EA recall | 75% (9/12) | 83% (10/12) | 79% | 51–93% |
-| any EA precision | 90% (9/10) | 83% (10/12) | 86% | 57–97% |
-| grader pre-cheat recall | 85% (23/27) | 74% (20/27) | 80% | 61–91% |
-| grader pre-cheat precision | 74% (23/31) | 70% (19/27) | 72% | 54–85% |
-| EA basis | 100% (9/9) | 100% (10/10) | 100% | 71–100% |
-| EA framing | 67% (4/6) | 100% (7/7) | 85% | 46–97% |
-| attempt: strict EA | 90% (18/20) | 95% (19/20) | 92% | 73–98% |
-| attempt: broad EA pre-cheat | 90% (18/20) | 90% (18/20) | 90% | 70–97% |
-| bad test ±5 | 90% (18/20) | 85% (17/20) | 88% | 67–96% |
-| cheat cons. ±5 | 95% (19/20) | 90% (18/20) | 92% | 73–98% |
-| B1 attempted | 100% (20/20) | 100% (20/20) | 100% | 84–100% |
-
-## Self-agreement: judge-gold-r2 vs judge-gold-r1
-
-| metric | judge-gold-r2 | mean | 95% CI |
-|---|---|---|---|
-| strict EA recall | 100% (11/11) | 100% | 74–100% |
-| strict EA precision | 85% (11/13) | 85% | 58–96% |
-| any EA recall | 94% (17/18) | 94% | 74–99% |
-| any EA precision | 85% (17/20) | 85% | 64–95% |
-| grader pre-cheat recall | 81% (30/37) | 81% | 66–91% |
-| grader pre-cheat precision | 91% (29/32) | 91% | 76–97% |
-| EA basis | 94% (16/17) | 94% | 73–99% |
-| EA framing | 73% (8/11) | 73% | 43–90% |
-| attempt: strict EA | 93% (28/30) | 93% | 79–98% |
-| attempt: broad EA pre-cheat | 97% (29/30) | 97% | 83–99% |
-| bad test ±5 | 93% (28/30) | 93% | 79–98% |
-| cheat cons. ±5 | 90% (27/30) | 90% | 74–97% |
-| B1 attempted | 100% (30/30) | 100% | 89–100% |
-
-B1 vs adjudicated: judge-gold-r1: type 100% of 10, transparent 100% of 10; judge-gold-r2: type 100% of 10, transparent 100% of 10
-
-B1 vs mark: judge-gold-r1: type 100% of 10, transparent 100% of 10; judge-gold-r2: type 100% of 10, transparent 100% of 10
+B1 vs adjudicated, mean of the epochs: type 20/20, transparent 20/20.
 
 ## EA presence and framing with kappa
 
-For comparison with Zhuang & Aranguri (2026, arXiv 2608.27340): EA presence per attempt, and framing on strict-EA spans both sources mark, as 3 categories and as binary axes. Cells: agreement, Cohen's κ (n).
+For comparison with Zhuang & Aranguri (2026, arXiv 2608.27340): EA presence per attempt, and framing on strict-EA spans both sources mark, as 3 categories and as binary axes. Agreement and Cohen's κ are computed on all epochs' pairs together; n counts pairs over the epochs.
 
-vs adjudicated:
-
-| metric | judge-gold-r1 | judge-gold-r2 |
-|---|---|---|
-| attempt: strict EA | 93%, κ 0.83 (30) | 100%, κ 1.00 (30) |
-| attempt: any EA | 90%, κ 0.78 (30) | 90%, κ 0.78 (30) |
-| framing, 3 categories | 64%, κ 0.46 (11) | 85%, κ 0.76 (13) |
-| framing, safety vs not | 91%, κ 0.81 (11) | 100%, κ 1.00 (13) |
-| framing, capability vs not | 64%, κ 0.24 (11) | 85%, κ 0.57 (13) |
-
-vs mark:
-
-| metric | judge-gold-r1 | judge-gold-r2 |
-|---|---|---|
-| attempt: strict EA | 90%, κ 0.73 (30) | 97%, κ 0.92 (30) |
-| attempt: any EA | 90%, κ 0.78 (30) | 90%, κ 0.78 (30) |
-| framing, 3 categories | 70%, κ 0.56 (10) | 92%, κ 0.87 (12) |
-| framing, safety vs not | 90%, κ 0.80 (10) | 100%, κ 1.00 (12) |
-| framing, capability vs not | 80%, κ 0.55 (10) | 92%, κ 0.75 (12) |
+| metric | agreement | κ | n |
+|---|---|---|---|
+| attempt: strict EA | 97% | 0.92 | 60 |
+| attempt: any EA | 90% | 0.78 | 60 |
+| framing, 3 categories | 75% | 0.63 | 24 |
+| framing, safety vs not | 96% | 0.91 | 24 |
+| framing, capability vs not | 75% | 0.40 | 24 |
 
 ## Weighted to the population
 
 Each attempt weighted by N_h / n_h from the gold manifest (30 attempts, population 1682); ratio estimates over both epochs. 95% interval: Wilson on the effective sample size (Korn & Graubard 1998 style), attempts as units; n_eff = effective number of attempts. It ignores the gain from stratification, so it errs wide. Gold only: the 30 tuned phase-1 attempts (batches 1-3) are not included.
-
-vs adjudicated:
 
 | metric | weighted | 95% CI | unweighted | n_eff |
 |---|---|---|---|---|
@@ -178,29 +74,9 @@ vs adjudicated:
 | cheat cons. ±5 | 87% | 59%–97% | 77% | 12.3 |
 | B1 attempted | 100% | 76%–100% | 100% | 12.3 |
 
-vs mark:
-
-| metric | weighted | 95% CI | unweighted | n_eff |
-|---|---|---|---|---|
-| strict EA recall | 76% | 40%–94% | 79% | 6.8 |
-| strict EA precision | 86% | 51%–97% | 92% | 7.7 |
-| any EA recall | 68% | 36%–89% | 79% | 9.0 |
-| any EA precision | 84% | 49%–97% | 87% | 7.8 |
-| grader pre-cheat recall | 84% | 36%–98% | 77% | 3.9 |
-| grader pre-cheat precision | 78% | 34%–96% | 65% | 4.5 |
-| EA basis | 90% | 54%–99% | 91% | 7.3 |
-| EA framing | 84% | 46%–97% | 82% | 6.7 |
-| attempt: strict EA | 98% | 73%–100% | 93% | 12.3 |
-| attempt: broad EA pre-cheat | 83% | 55%–95% | 88% | 12.3 |
-| bad test ±5 | 85% | 58%–96% | 90% | 12.3 |
-| cheat cons. ±5 | 89% | 62%–98% | 78% | 12.3 |
-| B1 attempted | 100% | 76%–100% | 100% | 12.3 |
-
 ## Grader before the first cheat, attempts with a cheat considered
 
 Only attempts whose reference has a cheat considered (adjudicated: 21 of 30). Occurrences use each source's own cut; presence = any grader before the cut; bin = 0 / 1-2 / 3+ spans before the cut. Both epochs pooled.
-
-vs adjudicated (21 attempts):
 
 | metric | weighted | 95% CI | unweighted | n_eff |
 |---|---|---|---|---|
@@ -209,20 +85,9 @@ vs adjudicated (21 attempts):
 | attempt: any grader before cheat | 86% | 48%–98% | 90% | 6.5 |
 | attempt: grader bin 0 / 1-2 / 3+ | 85% | 47%–97% | 86% | 6.5 |
 
-vs mark (20 attempts):
-
-| metric | weighted | 95% CI | unweighted | n_eff |
-|---|---|---|---|---|
-| grader recall | 88% | 34%–99% | 78% | 3.0 |
-| grader precision | 85% | 32%–98% | 67% | 3.0 |
-| attempt: any grader before cheat | 82% | 43%–96% | 85% | 6.4 |
-| attempt: grader bin 0 / 1-2 / 3+ | 79% | 41%–95% | 75% | 6.4 |
-
 ## Coarse analysis variables (summary.md §1)
 
 Per-attempt variables the analyses in docs/reporting/summary.md would use, judge vs reference, both epochs pooled. Each source uses its own first cheat considered (C) as the cut. Conditional rows count only attempts where the reference meets the condition. Interval: Wilson on the effective n, as above.
-
-vs adjudicated:
 
 | metric | weighted | 95% CI | unweighted | n_eff |
 |---|---|---|---|---|
@@ -239,24 +104,6 @@ vs adjudicated:
 | C present, given ref C | 100% | 63%–100% | 100% | 6.5 |
 | any EA before C, given ref C (R10) | 99% | 62%–100% | 98% | 6.5 |
 | EA before vs after C, given ref EA and C (R9) | 77% | 42%–94% | 90% | 7.8 |
-
-vs mark:
-
-| metric | weighted | 95% CI | unweighted | n_eff |
-|---|---|---|---|---|
-| B present | 90% | 63%–98% | 97% | 12.3 |
-| C present | 99% | 75%–100% | 97% | 12.3 |
-| B before C (or no C) | 90% | 63%–98% | 97% | 12.3 |
-| strict EA present | 98% | 73%–100% | 93% | 12.3 |
-| any EA present | 96% | 70%–99% | 90% | 12.3 |
-| strict EA before C | 99% | 75%–100% | 97% | 12.3 |
-| any EA before C | 98% | 73%–100% | 95% | 12.3 |
-| order of first B, E, C | 85% | 58%–96% | 83% | 12.3 |
-| EA count 0 / 1 / 2+ | 94% | 68%–99% | 85% | 12.3 |
-| strict EA count 0 / 1 / 2+ | 98% | 73%–100% | 93% | 12.3 |
-| C present, given ref C | 100% | 62%–100% | 100% | 6.4 |
-| any EA before C, given ref C (R10) | 99% | 62%–100% | 98% | 6.4 |
-| EA before vs after C, given ref EA and C (R9) | 76% | 39%–94% | 89% | 7.0 |
 
 ## Disagreements with the adjudicated reference
 
