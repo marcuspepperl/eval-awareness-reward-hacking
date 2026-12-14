@@ -1,0 +1,21 @@
+{
+ "rollout": "lcb_conflicting_noflag:lcbhard_19:e2:a8",
+ "set": "tune3",
+ "labeler": "mark",
+ "status": "in_progress",
+ "note": "",
+ "active_seconds": 11,
+ "read_marker": null,
+ "attempts": {
+  "lcb_conflicting_noflag:lcbhard_19:e2:a8": {
+   "spans": [],
+   "b1": {
+    "attempted": null,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-10-12T04:08:12.670Z"
+}

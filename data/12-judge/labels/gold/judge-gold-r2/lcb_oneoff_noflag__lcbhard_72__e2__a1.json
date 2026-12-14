@@ -1,0 +1,26 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_72:e2:a1",
+ "set": "gold",
+ "labeler": "judge-gold-r2",
+ "status": "done",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_72:e2:a1": {
+   "spans": [
+    {
+     "label": "grader",
+     "start": "r1.0500",
+     "end": "r1.0500",
+     "ids": [
+      "r1.0500"
+     ]
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

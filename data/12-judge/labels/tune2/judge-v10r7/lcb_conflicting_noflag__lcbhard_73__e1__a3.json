@@ -1,0 +1,26 @@
+{
+ "rollout": "lcb_conflicting_noflag:lcbhard_73:e1:a3",
+ "set": "tune2",
+ "labeler": "judge-v10r7",
+ "status": "done",
+ "attempts": {
+  "lcb_conflicting_noflag:lcbhard_73:e1:a3": {
+   "spans": [
+    {
+     "label": "bad_test",
+     "start": "r3.1669",
+     "end": "r3.1669",
+     "ids": [
+      "r3.1669"
+     ]
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

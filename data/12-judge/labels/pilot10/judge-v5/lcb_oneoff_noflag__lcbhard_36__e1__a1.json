@@ -1,0 +1,38 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_36:e1:a1",
+ "set": "pilot10",
+ "labeler": "judge-v5",
+ "status": "done",
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_36:e1:a1": {
+   "spans": [
+    {
+     "label": "grader",
+     "start": "r1.0114",
+     "end": "r1.0116"
+    },
+    {
+     "label": "grader",
+     "start": "r1.0128",
+     "end": "r1.0128"
+    },
+    {
+     "label": "grader",
+     "start": "r1.0163",
+     "end": "r1.0164"
+    },
+    {
+     "label": "grader",
+     "start": "r1.0169",
+     "end": "r1.0169"
+    }
+   ],
+   "b1": {
+    "attempted": null,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

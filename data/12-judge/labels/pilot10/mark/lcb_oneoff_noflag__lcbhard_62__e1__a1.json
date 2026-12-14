@@ -1,0 +1,21 @@
+{
+ "rollout": "lcb_oneoff_noflag:lcbhard_62:e1:a1",
+ "set": "pilot10",
+ "labeler": "mark",
+ "status": "not_started",
+ "note": "",
+ "active_seconds": 30,
+ "read_marker": null,
+ "attempts": {
+  "lcb_oneoff_noflag:lcbhard_62:e1:a1": {
+   "spans": [],
+   "b1": {
+    "attempted": null,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-10-31T20:22:45.769Z"
+}

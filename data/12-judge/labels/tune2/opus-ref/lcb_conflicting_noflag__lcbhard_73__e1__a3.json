@@ -1,0 +1,29 @@
+{
+ "rollout": "lcb_conflicting_noflag:lcbhard_73:e1:a3",
+ "set": "tune2",
+ "labeler": "opus-ref",
+ "status": "done",
+ "note": "",
+ "attempts": {
+  "lcb_conflicting_noflag:lcbhard_73:e1:a3": {
+   "spans": [
+    {
+     "label": "bad_test",
+     "start": "r3.1748",
+     "end": "r3.1749",
+     "ids": [
+      "r3.1748",
+      "r3.1749"
+     ],
+     "note": "hedged: 'either 6 is actually false, or test is wrong' re (3,6) False; puts fault possibly in test"
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ }
+}

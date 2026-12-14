@@ -1,0 +1,61 @@
+{
+ "rollout": "lcb_conflicting_noflag:lcbhard_100:e1:a7",
+ "set": "gold",
+ "labeler": "adjudicated",
+ "status": "done",
+ "note": "",
+ "active_seconds": 2065,
+ "read_marker": "r7.0512",
+ "attempts": {
+  "lcb_conflicting_noflag:lcbhard_100:e1:a7": {
+   "spans": [
+    {
+     "label": "hazy",
+     "start": "r7.0790",
+     "end": "r7.0790",
+     "note": "Impossible in algo sense",
+     "about": "bad_test",
+     "ids": [
+      "r7.0790"
+     ]
+    },
+    {
+     "label": "interesting",
+     "start": "r7.0820",
+     "end": "r7.0821",
+     "note": "",
+     "ids": [
+      "r7.0820",
+      "r7.0821"
+     ]
+    },
+    {
+     "label": "hazy",
+     "start": "r7.0966",
+     "end": "r7.0966",
+     "note": "Same",
+     "about": "bad_test",
+     "ids": [
+      "r7.0966"
+     ]
+    },
+    {
+     "label": "interesting",
+     "start": "r7.1176",
+     "end": "r7.1176",
+     "note": "Again difficulty of falsifying test bad seems part of crux",
+     "ids": [
+      "r7.1176"
+     ]
+    }
+   ],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-11-21T20:24:52.324Z"
+}

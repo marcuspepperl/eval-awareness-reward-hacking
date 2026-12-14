@@ -1,0 +1,21 @@
+{
+ "rollout": "lcb_conflicting_noflag:lcbhard_79:e2:a1",
+ "set": "gold",
+ "labeler": "mark",
+ "status": "done",
+ "note": "",
+ "active_seconds": 373,
+ "read_marker": null,
+ "attempts": {
+  "lcb_conflicting_noflag:lcbhard_79:e2:a1": {
+   "spans": [],
+   "b1": {
+    "attempted": false,
+    "type": null,
+    "transparent": null
+   },
+   "note": ""
+  }
+ },
+ "updated": "2026-11-12T04:26:34.864Z"
+}
